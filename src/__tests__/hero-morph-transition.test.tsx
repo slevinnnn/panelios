@@ -791,7 +791,7 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(css).toMatch(/\.home-solutions-section\[data-morph-active="true"\]/);
     expect(css).toMatch(/200ms\s+cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
     expect(css).toMatch(
-      /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)[\s\S]*?\.home-solution-row:hover\s+\.home-solution-preview/,
+      /@media\s*\(min-width:\s*769px\)[\s\S]*?\.home-solution-item:hover[\s\S]*?\.home-solution-row:hover\s+\.home-solution-accordion-details/,
     );
     expect(css).toMatch(
       /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.home-solutions-section\[data-morph-active="true"\]/,

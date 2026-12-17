@@ -55,7 +55,7 @@ vi.mock("next/link", () => ({
 
 const DISCARDED_SEISMIC_FOURTH_SENTENCE =
   "El sol carga al atardecer; tus baterías mantienen el suministro cuando la red falla.";
-const VERIFIED_HOME_NUMBERS = new Set(["5", "100", "37", "24", "7"]);
+const VERIFIED_HOME_NUMBERS = new Set(["3", "5", "100", "37", "24", "7"]);
 
 function mockReducedMotion(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -573,7 +573,7 @@ describe("HomePage (Inicio)", () => {
       expect(tabbableNodes).toHaveLength(1);
     });
 
-    it("muestra la lista vertical de 3 filas residenciales en Soluciones (sin Financiamiento) con miniatura decorativa a la izquierda de la flecha y respaldo onError seguro (Spec 010: RF-14 a RF-17, CL-3)", () => {
+    it("muestra el acordeón fotográfico a pantalla completa de 3 soluciones residenciales (sin Financiamiento) con las 3 fotos oficiales, descripciones recicladas, pista Ver solución y respaldo onError seguro", () => {
       const { container } = render(<HomePage />);
       const solutions = container.querySelector<HTMLElement>("#soluciones");
       expect(solutions).not.toBeNull();
@@ -581,12 +581,12 @@ describe("HomePage (Inicio)", () => {
       expect(
         within(solutions!).getByRole("heading", {
           level: 2,
-          name: "Tres caminos pensados para la realidad eléctrica de tu casa",
+          name: "3 caminos pensados para la realidad eléctrica de tu casa",
         }),
       ).toBeInTheDocument();
       expect(
         within(solutions!).getByText(
-          "Cada vivienda tiene un perfil de consumo y un entorno distinto. Revisa nuestras tres alternativas residenciales y elige la que mejor acompaña a tu hogar.",
+          "Revisa nuestras 3 alternativas residenciales y elige la que mejor acompaña a tu hogar.",
         ),
       ).toBeInTheDocument();
 
@@ -621,19 +621,21 @@ describe("HomePage (Inicio)", () => {
         expect(within(row).getByText(expected.description)).toBeInTheDocument();
 
         const preview = row.querySelector<HTMLElement>(".home-solution-preview");
-        const arrow = row.querySelector<HTMLElement>(".home-solution-arrow");
+        const details = row.querySelector<HTMLElement>(
+          ".home-solution-accordion-details",
+        );
+        const ctaHint = row.querySelector<HTMLElement>(".home-solution-cta-hint");
         expect(preview).not.toBeNull();
-        expect(arrow).not.toBeNull();
+        expect(details).not.toBeNull();
+        expect(ctaHint).not.toBeNull();
         expect(preview).toHaveAttribute("aria-hidden", "true");
-        // La miniatura se ubica inmediatamente a la izquierda de la flecha
-        expect(preview!.nextElementSibling).toBe(arrow);
+        expect(ctaHint).toHaveAttribute("aria-hidden", "true");
+        expect(ctaHint?.textContent).toContain("Ver solución");
 
         const img = preview!.querySelector<HTMLImageElement>("img");
         expect(img).not.toBeNull();
         expect(img).toHaveAttribute("src", expectedPreviewPaths[i]);
         expect(img).toHaveAttribute("alt", "");
-        expect(img).toHaveAttribute("width", "148");
-        expect(img).toHaveAttribute("height", "96");
         expect(img).toHaveAttribute("loading", "lazy");
         expect(img).toHaveAttribute("decoding", "async");
 
@@ -643,10 +645,6 @@ describe("HomePage (Inicio)", () => {
         );
         expect(fs.existsSync(publicAssetPath)).toBe(true);
         expect(fs.statSync(publicAssetPath).size).toBeGreaterThan(0);
-
-        const arrowSvg = arrow!.querySelector("svg");
-        expect(arrowSvg).not.toBeNull();
-        expect(arrowSvg).toHaveAttribute("aria-hidden", "true");
       }
 
       // Respaldo seguro onError (CL-3): si una fotografía falla, no queda ícono roto
@@ -1392,13 +1390,16 @@ describe("HomePage (Inicio)", () => {
         /@media\s*\(max-width:\s*767px\)[\s\S]*?\.home-metric-item\s*\+\s*\.home-metric-item\s*\{[\s\S]*?border-top:\s*1px\s+solid[\s\S]*?#b6c2cc/i,
       );
       expect(css).toMatch(
-        /\.home-solution-preview\s*\{[\s\S]*?width:\s*148px[\s\S]*?height:\s*96px[\s\S]*?border-radius:\s*12px/i,
+        /\.home-solutions-section\s*\{[\s\S]*?min-height:\s*100svh/i,
       );
       expect(css).toMatch(
-        /@media\s*\(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*?\.home-solution-row:hover\s+\.home-solution-preview/i,
+        /\.home-solution-item\s*\{[\s\S]*?flex:\s*1\s+1\s+0%/i,
       );
       expect(css).toMatch(
-        /@media\s*\(hover:\s*none\)[\s\S]*?\.home-solution-preview\s*\{[\s\S]*?display:\s*none/i,
+        /@media\s*\(min-width:\s*769px\)[\s\S]*?\.home-solution-item:hover[\s\S]*?flex-grow:\s*1\.85/i,
+      );
+      expect(css).toMatch(
+        /@media\s*\(max-width:\s*768px\)[\s\S]*?\.home-solutions-list\s*\{[\s\S]*?flex-direction:\s*column/i,
       );
 
       // Sin reglas huérfanas de #ahorro ni #cierre en home.css (Spec 010: RF-20, RF-24)

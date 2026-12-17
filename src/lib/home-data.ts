@@ -230,9 +230,9 @@ export const HOME_COVERAGE: HomeCoverageContent = {
 };
 
 export const HOME_SOLUTIONS: HomeSolutionsContent = {
-  heading: "Tres caminos pensados para la realidad eléctrica de tu casa",
+  heading: "3 caminos pensados para la realidad eléctrica de tu casa",
   intro:
-    "Cada vivienda tiene un perfil de consumo y un entorno distinto. Revisa nuestras tres alternativas residenciales y elige la que mejor acompaña a tu hogar.",
+    "Revisa nuestras 3 alternativas residenciales y elige la que mejor acompaña a tu hogar.",
   items: [
     {
       id: "on-grid",

@@ -435,6 +435,7 @@ export default function HomePage() {
                   <ScrollReveal
                     key={item.id}
                     as="li"
+                    className="home-solution-item"
                     variant="card"
                     delayMs={SECTION_CASCADE_DELAYS_MS.cards}
                     staggerIndex={index}
@@ -445,8 +446,6 @@ export default function HomePage() {
                       data-hero-morph-trigger="true"
                       onClick={(event) => handleSolutionRowClick(event, item)}
                     >
-                      <h3 className="home-solution-title">{item.title}</h3>
-                      <p className="home-solution-desc">{item.description}</p>
                       <span
                         className={`home-solution-preview${
                           isPreviewFailed
@@ -459,8 +458,6 @@ export default function HomePage() {
                           <img
                             src={item.previewImageSrc}
                             alt=""
-                            width={148}
-                            height={96}
                             loading="lazy"
                             decoding="async"
                             className="home-solution-preview-img"
@@ -474,21 +471,27 @@ export default function HomePage() {
                           />
                         )}
                       </span>
-                      <span className="home-solution-arrow" aria-hidden="true">
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M5 12h14M13 5l7 7-7 7" />
-                        </svg>
-                      </span>
+                      <span
+                        className="home-solution-accordion-scrim"
+                        aria-hidden="true"
+                      />
+                      <div className="home-solution-accordion-content">
+                        <h3 className="home-solution-title">{item.title}</h3>
+                        <div className="home-solution-accordion-details">
+                          <div className="home-solution-accordion-details-inner">
+                            <p className="home-solution-desc">
+                              {item.description}
+                            </p>
+                            <span
+                              className="home-solution-cta-hint"
+                              aria-hidden="true"
+                            >
+                              <span>Ver solución</span>
+                              <span className="home-solution-arrow">↗</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </Link>
                   </ScrollReveal>
                 );
