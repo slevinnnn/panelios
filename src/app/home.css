@@ -369,7 +369,15 @@
   flex: 1 1 0%;
   min-width: 0;
   display: flex;
-  transition: flex-grow 540ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: flex-grow 950ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-solution-item.sw-scroll-reveal.sw-scroll-reveal--visible,
+.home-solution-item.sw-scroll-reveal[data-reveal-state="visible"] {
+  transition:
+    opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 1200ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    flex-grow 950ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
 }
 
 .home-solution-row {
@@ -389,8 +397,8 @@
   isolation: isolate;
   transition:
     opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
-    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .home-solutions-section[data-morph-active="true"] .home-section-header,
@@ -426,7 +434,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 48%;
-  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .home-solution-accordion-scrim {
@@ -469,9 +477,9 @@
   opacity: 0;
   transform: translateY(10px);
   transition:
-    grid-template-rows 460ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1) 50ms,
-    transform 460ms cubic-bezier(0.16, 1, 0.3, 1) 30ms;
+    grid-template-rows 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .home-solution-accordion-details-inner {
@@ -537,6 +545,10 @@
     grid-template-rows: 1fr;
     opacity: 1;
     transform: translateY(0);
+    transition:
+      grid-template-rows 780ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+      opacity 680ms cubic-bezier(0.22, 1, 0.36, 1) 160ms,
+      transform 760ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
   }
 
   .home-solution-row:hover .home-solution-arrow,
@@ -775,6 +787,8 @@
   .home-cta-arrow,
   .home-solutions-section .home-section-header,
   .home-solution-item,
+  .home-solution-item.sw-scroll-reveal.sw-scroll-reveal--visible,
+  .home-solution-item.sw-scroll-reveal[data-reveal-state="visible"],
   .home-solution-row,
   .home-solution-title,
   .home-solution-preview,
