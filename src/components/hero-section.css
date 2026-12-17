@@ -1,0 +1,318 @@
+/* Full-Viewport Hero — Port fiel 1:1 del HTML de referencia Panelios (Spec 006) */
+.hero {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #0b1526;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Auto-Fading Background Slideshow + asentamiento calibrado Openbrief (1350ms, opacity 0.12 -> 1, scale 0.94 -> 1, sin blur ni clip-path) sobre fondo oscuro #0b1526 sin flash blanco */
+@keyframes swHeroBackdropSettle {
+  from {
+    opacity: 0.12;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hero .hero-slides {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  transform-origin: center center;
+  animation: swHeroBackdropSettle 1350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero .slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.35s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+.hero .slide.active {
+  opacity: 1;
+  z-index: 1;
+}
+
+.hero .slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  transform: scale(1.0);
+  transition: transform 7s ease-out;
+}
+
+.hero .slide.active img {
+  transform: scale(1.06);
+}
+
+/* Relevo continuo desde Hero Morph sin doble efecto ni salto de escala (Spec 012: RF-6, RF-7, CL-6) */
+.hero[data-morph-arrival="true"] .hero-slides {
+  animation: none;
+  opacity: 1;
+  filter: none;
+  transform: scale(1);
+}
+
+.hero[data-ken-burns-hold="true"] .slide.active img {
+  transform: scale(1);
+  transition: none;
+}
+
+.hero[data-morph-cascade-ready="false"] .hero-body {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Architectural Gradient Scrim for 10/10 Text Contrast across Day & Sunset Photos */
+.hero .hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(8, 14, 26, 0.56) 0%, rgba(8, 14, 26, 0.16) 28%, rgba(8, 14, 26, 0.36) 62%, rgba(8, 14, 26, 0.78) 100%),
+    linear-gradient(95deg, rgba(8, 14, 26, 0.72) 0%, rgba(8, 14, 26, 0.36) 48%, rgba(8, 14, 26, 0.08) 100%);
+  pointer-events: none;
+}
+
+/* Hero Main Content — anchored lower so rooftops & solar panels remain completely clear */
+.hero .hero-body {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1260px;
+  margin: auto auto 0;
+  padding: 108px clamp(20px, 4vw, 48px) clamp(28px, 4vw, 42px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.hero .hero-copy {
+  max-width: 575px;
+  min-width: 0;
+  margin-bottom: clamp(24px, 4vh, 42px);
+}
+
+.hero .hero-right-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.hero .hero-title {
+  font-family: var(
+    --font-display,
+    var(--font-host-grotesk), "Host Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif
+  );
+  font-size: clamp(2.15rem, 4.3vw, 3.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  color: #ffffff;
+  margin: 0 0 14px;
+  text-shadow: 0 8px 32px rgba(8, 14, 26, 0.42);
+}
+
+/* Excepción tipográfica aprobada para la palabra "oasis" (RF-4, RNF-3) */
+.hero .oasis-accent {
+  background: linear-gradient(120deg, #fde68a 0%, #fbbf24 55%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero .hero-subtitle {
+  font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+  line-height: 1.58;
+  color: rgba(241, 245, 249, 0.84);
+  max-width: 520px;
+  margin: 0;
+  font-weight: 400;
+}
+
+.hero .btn-primary {
+  appearance: none;
+  border: none;
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 15px 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  box-shadow: 0 14px 36px rgba(8, 14, 26, 0.32);
+  transition:
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.hero .btn-primary svg {
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.hero .btn-primary:hover {
+  background: #f1f5f9;
+  color: #0b1526;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(8, 14, 26, 0.42);
+}
+
+.hero .btn-primary:hover svg {
+  transform: translateX(3px);
+}
+
+.hero .btn-primary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Slideshow Indicators */
+.hero .slide-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero .slide-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero .slide-bar {
+  appearance: none;
+  border: none;
+  width: 30px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.26);
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.hero .slide-bar.active {
+  width: 44px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.hero .slide-bar:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.hero .slide-bar-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: #ffffff;
+  border-radius: 999px;
+}
+
+.hero .pause-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(11, 21, 38, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  padding: 0;
+  margin-left: 4px;
+  transition: background 0.2s ease;
+}
+
+.hero .pause-btn:hover {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+.hero .pause-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Reduced motion live flag (CL-2, RF-12) */
+.hero[data-reduced-motion="true"] .hero-slides,
+.hero[data-reduced-motion="true"] .slide,
+.hero[data-reduced-motion="true"] .slide img,
+.hero[data-reduced-motion="true"] .slide.active img,
+.hero[data-reduced-motion="true"] .btn-primary,
+.hero[data-reduced-motion="true"] .btn-primary:hover,
+.hero[data-reduced-motion="true"] .btn-primary svg,
+.hero[data-reduced-motion="true"] .btn-primary:hover svg {
+  animation: none;
+  transform: none;
+  transition: none;
+}
+
+@media (max-width: 860px) {
+  .hero .hero-body {
+    padding-top: 104px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero .slide-bar {
+    width: 20px;
+  }
+
+  .hero .slide-bar.active {
+    width: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero .hero-slides,
+  .hero .slide,
+  .hero .slide img,
+  .hero .slide.active img,
+  .hero .btn-primary,
+  .hero .btn-primary svg,
+  .hero .slide-bar,
+  .hero .pause-btn {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,1387 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Activity,
+  BarChart3,
+  Download,
+  FileText,
+  LogOut,
+  Menu,
+  SlidersHorizontal,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  AdminAccountsView,
+  type AccountActionResult,
+  type CreateAdminAccountInput,
+} from "@/components/AdminAccountsView";
+import { AdminDashboardView } from "@/components/AdminDashboardView";
+import type { QuoteActionResult } from "@/components/AdminLeadDrawer";
+import { AdminLeadsView } from "@/components/AdminLeadsView";
+import { AdminPeriodFilterBar } from "@/components/AdminPeriodFilterBar";
+import {
+  AdminPlatformView,
+  type BackupDownloadResult,
+  type SwitchToggleResult,
+} from "@/components/AdminPlatformView";
+import {
+  AdminPricingView,
+  type PricingSaveResult,
+} from "@/components/AdminPricingView";
+import { PaneliosLogo } from "@/components/PaneliosLogo";
+import { getInitialsFromName } from "@/lib/admin-auth-logic";
+import {
+  INITIAL_PERIOD_FILTER,
+  filterQuotes,
+  filterQuotesByPeriod,
+  formatPeriodLabel,
+  getAvailableYears,
+  isPeriodFilterActive,
+  resolvePeriodSelection,
+} from "@/lib/admin-quotes-logic";
+import type {
+  AdminAccountStatus,
+  AuditEntry,
+  EditableUtilityTariffs,
+  LeadStatus,
+  NormalizedQuote,
+  PeriodFilter,
+  PlatformConfig,
+  PlatformSwitches,
+  PricingConfig,
+  PublicAdminAccount,
+  QuoteFilters,
+} from "@/lib/admin-types";
+import "./admin-panel.css";
+
+export type AdminViewId =
+  | "dashboard"
+  | "leads"
+  | "admins"
+  | "pricing"
+  | "platform";
+
+export interface AdminPanelAppProps {
+  user: PublicAdminAccount;
+  initialQuotes: NormalizedQuote[];
+  initialConfig: PlatformConfig;
+  initialAccounts?: PublicAdminAccount[];
+  initialAudit?: AuditEntry[];
+}
+
+interface ViewMeta {
+  title: string;
+  subtitle: string;
+}
+
+const VIEW_META: Readonly<Record<AdminViewId, ViewMeta>> = {
+  dashboard: {
+    title: "Resumen y estadísticas",
+    subtitle:
+      "Indicadores comerciales, demanda por comuna y distribución de soluciones reales.",
+  },
+  leads: {
+    title: "Base de cotizaciones",
+    subtitle:
+      "Seguimiento comercial, filtros en vivo, detalle técnico y notas internas.",
+  },
+  admins: {
+    title: "Administradores y roles",
+    subtitle:
+      "Gestión de cuentas internas y control de acceso para Admin y Super Admin.",
+  },
+  pricing: {
+    title: "Precios y tarifas",
+    subtitle:
+      "Parámetros comerciales y tarifas eléctricas vigentes aplicadas al cotizador.",
+  },
+  platform: {
+    title: "Auditoría y plataforma",
+    subtitle:
+      "Interruptores globales en vivo, respaldo de datos e historial de actividad.",
+  },
+};
+
+const EMPTY_CSV_MESSAGE =
+  "No hay cotizaciones para exportar con los filtros actuales";
+
+const INITIAL_QUOTE_FILTERS: QuoteFilters = {
+  query: "",
+  sistema: "Todas",
+  techo: "Todos",
+  status: "Todos",
+};
+
+interface FeedbackBanner {
+  tone: "info" | "error";
+  message: string;
+}
+
+function buildExportUrl(
+  activeView: AdminViewId,
+  filters: QuoteFilters,
+  period: PeriodFilter,
+): string {
+  const params = new URLSearchParams();
+
+  if (period.year !== "all") {
+    params.set("year", String(period.year));
+    if (period.month !== "all") {
+      params.set("month", String(period.month));
+    }
+  }
+
+  if (activeView === "leads") {
+    if (filters.query && filters.query.trim()) {
+      params.set("q", filters.query.trim());
+    }
+    if (filters.sistema && filters.sistema !== "Todas") {
+      params.set("system", filters.sistema);
+    }
+    if (filters.techo && filters.techo !== "Todos") {
+      params.set("roof", filters.techo);
+    }
+    if (filters.status && filters.status !== "Todos") {
+      params.set("status", filters.status);
+    }
+  }
+
+  const qs = params.toString();
+  return qs
+    ? `/api/admin/cotizaciones/export?${qs}`
+    : "/api/admin/cotizaciones/export";
+}
+
+function extractDownloadFilename(
+  contentDisposition: string | null,
+  fallback: string,
+): string {
+  if (!contentDisposition) return fallback;
+  const match = /filename="?([^";]+)"?/i.exec(contentDisposition);
+  return match?.[1]?.trim() || fallback;
+}
+
+export function AdminPanelApp({
+  user,
+  initialQuotes,
+  initialConfig,
+  initialAccounts = [],
+  initialAudit = [],
+}: AdminPanelAppProps) {
+  const router = useRouter();
+  const isSuperAdmin = user.role === "Super Admin";
+
+  const [activeView, setActiveView] = useState<AdminViewId>("dashboard");
+  const [quotes, setQuotes] = useState<NormalizedQuote[]>(initialQuotes);
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>(
+    INITIAL_PERIOD_FILTER,
+  );
+  const [quoteFilters, setQuoteFilters] =
+    useState<QuoteFilters>(INITIAL_QUOTE_FILTERS);
+  const [pendingStatusIds, setPendingStatusIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [config, setConfig] = useState<PlatformConfig>(initialConfig);
+  const [accounts, setAccounts] = useState<PublicAdminAccount[]>(
+    isSuperAdmin ? initialAccounts : [],
+  );
+  const [audit, setAudit] = useState<AuditEntry[]>(
+    isSuperAdmin ? initialAudit : [],
+  );
+  const [pendingAccountIds, setPendingAccountIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [pendingSwitchKeys, setPendingSwitchKeys] = useState<
+    Set<keyof PlatformSwitches>
+  >(() => new Set());
+  const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackBanner | null>(null);
+
+  const availableYears = useMemo(() => getAvailableYears(quotes), [quotes]);
+  const periodQuotes = useMemo(
+    () => filterQuotesByPeriod(quotes, periodFilter),
+    [quotes, periodFilter],
+  );
+  const isPeriodActive = isPeriodFilterActive(periodFilter);
+  const periodLabel = isPeriodActive ? formatPeriodLabel(periodFilter) : null;
+
+  function handleYearChange(nextYear: number | "all") {
+    setPeriodFilter((prev) => resolvePeriodSelection(prev, { year: nextYear }));
+  }
+
+  function handleMonthChange(nextMonth: number | "all") {
+    setPeriodFilter((prev) =>
+      resolvePeriodSelection(prev, { month: nextMonth }),
+    );
+  }
+
+  function handleResetPeriod() {
+    setPeriodFilter(INITIAL_PERIOD_FILTER);
+  }
+
+  function handleResetAllFilters() {
+    setQuoteFilters(INITIAL_QUOTE_FILTERS);
+    setPeriodFilter(INITIAL_PERIOD_FILTER);
+  }
+
+  function notifyPlatformConfigUpdated(nextSwitches: PlatformSwitches) {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(
+      new CustomEvent("panelios:platform-config-updated", {
+        detail: {
+          maintenanceMode: nextSwitches.maintenanceMode,
+          cotizadorActive: nextSwitches.cotizadorActive,
+          showPricesToClient: nextSwitches.showPricesToClient,
+        },
+      }),
+    );
+  }
+
+  async function refreshAudit() {
+    if (!isSuperAdmin) return;
+    try {
+      const response = await fetch("/api/admin/audit", { method: "GET" });
+      if (!response) return;
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return;
+      }
+      if (!response.ok) return;
+      const payload = (await response.json()) as { entries?: AuditEntry[] };
+      if (Array.isArray(payload?.entries)) {
+        setAudit(payload.entries);
+      }
+    } catch {
+      // No interrumpir una operación ya confirmada si falla el refresco de auditoría
+    }
+  }
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  function handleSelectView(view: AdminViewId) {
+    if (
+      !isSuperAdmin &&
+      (view === "admins" || view === "pricing" || view === "platform")
+    ) {
+      return;
+    }
+    setActiveView(view);
+    setMobileMenuOpen(false);
+    setFeedback(null);
+  }
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch("/api/admin/auth/logout", {
+        method: "POST",
+      });
+
+      if (!response.ok && response.status !== 401) {
+        setFeedback({
+          tone: "error",
+          message:
+            "No fue posible cerrar sesión en el servidor. Inténtalo nuevamente.",
+        });
+        setIsLoggingOut(false);
+        return;
+      }
+
+      router.push("/ingresar");
+      router.refresh();
+    } catch {
+      setFeedback({
+        tone: "error",
+        message:
+          "No fue posible conectar con el servidor para cerrar sesión. Inténtalo nuevamente.",
+      });
+      setIsLoggingOut(false);
+    }
+  }
+
+  async function handleExportCsv() {
+    if (isExportingCsv) return;
+
+    const visibleQuotes =
+      activeView === "leads"
+        ? filterQuotes(periodQuotes, quoteFilters)
+        : periodQuotes;
+
+    if (visibleQuotes.length === 0) {
+      setFeedback({
+        tone: "info",
+        message: EMPTY_CSV_MESSAGE,
+      });
+      return;
+    }
+
+    setIsExportingCsv(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(
+        buildExportUrl(activeView, quoteFilters, periodFilter),
+        {
+          method: "GET",
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return;
+      }
+
+      if (!response.ok) {
+        let errorMessage =
+          "No fue posible exportar las cotizaciones. Inténtalo nuevamente.";
+        try {
+          const payload = (await response.json()) as { error?: string };
+          if (payload?.error) errorMessage = payload.error;
+        } catch {
+          // Mantener mensaje por defecto
+        }
+        setFeedback({
+          tone: response.status === 409 ? "info" : "error",
+          message: errorMessage,
+        });
+        return;
+      }
+
+      const blob = await response.blob();
+      const filename = extractDownloadFilename(
+        response.headers.get("Content-Disposition"),
+        "panelios-cotizaciones.csv",
+      );
+
+      if (
+        typeof window !== "undefined" &&
+        typeof window.URL?.createObjectURL === "function"
+      ) {
+        const objectUrl = window.URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.URL.revokeObjectURL(objectUrl);
+      }
+
+      setFeedback({
+        tone: "info",
+        message: `Se exportaron ${visibleQuotes.length} ${
+          visibleQuotes.length === 1 ? "cotización" : "cotizaciones"
+        } en CSV.`,
+      });
+      void refreshAudit();
+    } catch {
+      setFeedback({
+        tone: "error",
+        message:
+          "Error de conexión al exportar el archivo CSV. Inténtalo nuevamente.",
+      });
+    } finally {
+      setIsExportingCsv(false);
+    }
+  }
+
+  async function handleUpdateQuoteStatus(
+    quoteId: string,
+    nextStatus: LeadStatus,
+    options?: { silentBanner?: boolean },
+  ): Promise<QuoteActionResult> {
+    const existing = quotes.find((q) => q.id === quoteId);
+    if (!existing) {
+      return { ok: false, error: "Cotización no encontrada." };
+    }
+
+    const previousStatus = existing.status;
+    if (previousStatus === nextStatus) {
+      return { ok: true };
+    }
+
+    // Actualización optimista para feedback inmediato en tabla, drawer y dashboard
+    setQuotes((prev) =>
+      prev.map((q) => (q.id === quoteId ? { ...q, status: nextStatus } : q)),
+    );
+    setPendingStatusIds((prev) => {
+      const next = new Set(prev);
+      next.add(quoteId);
+      return next;
+    });
+    if (!options?.silentBanner) {
+      setFeedback(null);
+    }
+
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+
+      if (response.status === 401) {
+        setQuotes((prev) =>
+          prev.map((q) =>
+            q.id === quoteId ? { ...q, status: previousStatus } : q,
+          ),
+        );
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      if (!response.ok) {
+        let errorMessage =
+          "No fue posible actualizar el estado comercial. Se revirtió al último valor confirmado.";
+        try {
+          const payload = (await response.json()) as { error?: string };
+          if (payload?.error) errorMessage = payload.error;
+        } catch {
+          // Mantener mensaje por defecto
+        }
+
+        setQuotes((prev) =>
+          prev.map((q) =>
+            q.id === quoteId ? { ...q, status: previousStatus } : q,
+          ),
+        );
+        if (!options?.silentBanner) {
+          setFeedback({ tone: "error", message: errorMessage });
+        }
+        return { ok: false, error: errorMessage };
+      }
+
+      let syncedQuote: NormalizedQuote | null = null;
+      try {
+        const payload = (await response.json()) as { quote?: NormalizedQuote };
+        if (payload?.quote) syncedQuote = payload.quote;
+      } catch {
+        // Mantener valor optimista si no viene cuerpo JSON
+      }
+
+      if (syncedQuote) {
+        const confirmed = syncedQuote;
+        setQuotes((prev) =>
+          prev.map((q) => (q.id === quoteId ? confirmed : q)),
+        );
+      }
+
+      if (!options?.silentBanner) {
+        setFeedback({
+          tone: "info",
+          message: `Estado de ${quoteId} actualizado a "${nextStatus}".`,
+        });
+      }
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      const errorMessage =
+        "Error de conexión al guardar el estado comercial. Se revirtió al último valor confirmado.";
+      setQuotes((prev) =>
+        prev.map((q) =>
+          q.id === quoteId ? { ...q, status: previousStatus } : q,
+        ),
+      );
+      if (!options?.silentBanner) {
+        setFeedback({ tone: "error", message: errorMessage });
+      }
+      return { ok: false, error: errorMessage };
+    } finally {
+      setPendingStatusIds((prev) => {
+        const next = new Set(prev);
+        next.delete(quoteId);
+        return next;
+      });
+    }
+  }
+
+  async function handleSaveQuoteNotes(
+    quoteId: string,
+    notes: string,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notes }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      if (!response.ok) {
+        let errorMessage =
+          "No fue posible guardar la nota interna. Tu texto fue conservado.";
+        try {
+          const payload = (await response.json()) as { error?: string };
+          if (payload?.error) errorMessage = payload.error;
+        } catch {
+          // Mantener mensaje por defecto
+        }
+        return { ok: false, error: errorMessage };
+      }
+
+      let syncedQuote: NormalizedQuote | null = null;
+      try {
+        const payload = (await response.json()) as { quote?: NormalizedQuote };
+        if (payload?.quote) syncedQuote = payload.quote;
+      } catch {
+        // Respaldo con texto local guardado
+      }
+
+      setQuotes((prev) =>
+        prev.map((q) =>
+          q.id === quoteId ? (syncedQuote ?? { ...q, notes }) : q,
+        ),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al guardar la nota interna. Tu texto fue conservado.",
+      };
+    }
+  }
+
+  async function handleCreateAccount(
+    input: CreateAdminAccountInput,
+  ): Promise<AccountActionResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let payload: {
+        ok?: boolean;
+        account?: PublicAdminAccount;
+        error?: string;
+        errors?: Record<string, string>;
+      } | null = null;
+      try {
+        payload = (await response.json()) as {
+          ok?: boolean;
+          account?: PublicAdminAccount;
+          error?: string;
+          errors?: Record<string, string>;
+        };
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.ok || !payload.account) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "No fue posible crear la cuenta administradora. Inténtalo nuevamente.",
+          errors: payload?.errors,
+        };
+      }
+
+      const created = payload.account;
+      setAccounts((prev) => [...prev, created]);
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al crear la cuenta administradora. Tus datos fueron conservados.",
+      };
+    }
+  }
+
+  async function handleUpdateAccountStatus(
+    accountId: string,
+    nextStatus: AdminAccountStatus,
+  ): Promise<AccountActionResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    setPendingAccountIds((prev) => {
+      const next = new Set(prev);
+      next.add(accountId);
+      return next;
+    });
+
+    try {
+      const response = await fetch(
+        `/api/admin/accounts/${encodeURIComponent(accountId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let payload: {
+        ok?: boolean;
+        account?: PublicAdminAccount;
+        error?: string;
+      } | null = null;
+      try {
+        payload = (await response.json()) as {
+          ok?: boolean;
+          account?: PublicAdminAccount;
+          error?: string;
+        };
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.ok) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "No fue posible actualizar el estado de la cuenta administradora.",
+        };
+      }
+
+      const updatedAccount = payload.account;
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc.id === accountId
+            ? (updatedAccount ?? { ...acc, status: nextStatus })
+            : acc,
+        ),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al actualizar el estado de la cuenta. Inténtalo nuevamente.",
+      };
+    } finally {
+      setPendingAccountIds((prev) => {
+        const next = new Set(prev);
+        next.delete(accountId);
+        return next;
+      });
+    }
+  }
+
+  async function handleRevokeAccount(
+    accountId: string,
+  ): Promise<AccountActionResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    setPendingAccountIds((prev) => {
+      const next = new Set(prev);
+      next.add(accountId);
+      return next;
+    });
+
+    try {
+      const response = await fetch(
+        `/api/admin/accounts/${encodeURIComponent(accountId)}`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let payload: { ok?: boolean; error?: string } | null = null;
+      try {
+        payload = (await response.json()) as { ok?: boolean; error?: string };
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.ok) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "No fue posible revocar la cuenta administradora. Inténtalo nuevamente.",
+        };
+      }
+
+      setAccounts((prev) => prev.filter((acc) => acc.id !== accountId));
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al revocar la cuenta administradora. Inténtalo nuevamente.",
+      };
+    } finally {
+      setPendingAccountIds((prev) => {
+        const next = new Set(prev);
+        next.delete(accountId);
+        return next;
+      });
+    }
+  }
+
+  async function handleSavePricingAndTariffs(payload: {
+    pricing: PricingConfig;
+    tariffs: EditableUtilityTariffs;
+  }): Promise<PricingSaveResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    try {
+      const response = await fetch("/api/admin/platform-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let body: {
+        ok?: boolean;
+        config?: PlatformConfig;
+        error?: string;
+        errors?: Record<string, string>;
+      } | null = null;
+      try {
+        body = (await response.json()) as {
+          ok?: boolean;
+          config?: PlatformConfig;
+          error?: string;
+          errors?: Record<string, string>;
+        };
+      } catch {
+        body = null;
+      }
+
+      if (!response.ok || !body?.ok || !body.config) {
+        return {
+          ok: false,
+          error:
+            body?.error ??
+            "No fue posible guardar los precios y tarifas. Tus cambios siguen en pantalla.",
+          errors: body?.errors,
+        };
+      }
+
+      setConfig(body.config);
+      notifyPlatformConfigUpdated(body.config.switches);
+      void refreshAudit();
+      return { ok: true, config: body.config };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al guardar los precios y tarifas. Tus cambios siguen en pantalla.",
+      };
+    }
+  }
+
+  async function handleRestorePricingDefaults(): Promise<PricingSaveResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    try {
+      const response = await fetch("/api/admin/platform-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore-defaults" }),
+      });
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let body: {
+        ok?: boolean;
+        config?: PlatformConfig;
+        error?: string;
+      } | null = null;
+      try {
+        body = (await response.json()) as {
+          ok?: boolean;
+          config?: PlatformConfig;
+          error?: string;
+        };
+      } catch {
+        body = null;
+      }
+
+      if (!response.ok || !body?.ok || !body.config) {
+        return {
+          ok: false,
+          error:
+            body?.error ??
+            "No fue posible restaurar los valores por defecto. Inténtalo nuevamente.",
+        };
+      }
+
+      setConfig(body.config);
+      notifyPlatformConfigUpdated(body.config.switches);
+      void refreshAudit();
+      return { ok: true, config: body.config };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al restaurar los valores por defecto. Inténtalo nuevamente.",
+      };
+    }
+  }
+
+  async function handleTogglePlatformSwitch(
+    key: keyof PlatformSwitches,
+    nextValue: boolean,
+  ): Promise<SwitchToggleResult> {
+    if (!isSuperAdmin) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    const previousValue = config.switches[key];
+
+    // Actualización optimista con reversión garantizada ante fallo (CL-10)
+    setConfig((prev) => ({
+      ...prev,
+      switches: {
+        ...prev.switches,
+        [key]: nextValue,
+      },
+    }));
+    setPendingSwitchKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+
+    try {
+      const response = await fetch("/api/admin/platform-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ switches: { [key]: nextValue } }),
+      });
+
+      if (response.status === 401) {
+        setConfig((prev) => ({
+          ...prev,
+          switches: {
+            ...prev.switches,
+            [key]: previousValue,
+          },
+        }));
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      let body: {
+        ok?: boolean;
+        config?: PlatformConfig;
+        error?: string;
+      } | null = null;
+      try {
+        body = (await response.json()) as {
+          ok?: boolean;
+          config?: PlatformConfig;
+          error?: string;
+        };
+      } catch {
+        body = null;
+      }
+
+      if (!response.ok || !body?.ok) {
+        setConfig((prev) => ({
+          ...prev,
+          switches: {
+            ...prev.switches,
+            [key]: previousValue,
+          },
+        }));
+        return {
+          ok: false,
+          error:
+            body?.error ??
+            "No fue posible actualizar el interruptor. Se revirtió al último estado confirmado.",
+        };
+      }
+
+      const savedConfig: PlatformConfig = body.config ?? {
+        ...config,
+        switches: {
+          ...config.switches,
+          [key]: nextValue,
+        },
+      };
+
+      setConfig(savedConfig);
+      notifyPlatformConfigUpdated(savedConfig.switches);
+      void refreshAudit();
+      return { ok: true, config: savedConfig };
+    } catch {
+      setConfig((prev) => ({
+        ...prev,
+        switches: {
+          ...prev.switches,
+          [key]: previousValue,
+        },
+      }));
+      return {
+        ok: false,
+        error:
+          "Error de conexión al guardar el interruptor. Se revirtió al último estado confirmado.",
+      };
+    } finally {
+      setPendingSwitchKeys((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  }
+
+  async function handleDownloadBackup(): Promise<BackupDownloadResult> {
+    if (!isSuperAdmin || isDownloadingBackup) {
+      return { ok: false, error: "Acceso denegado." };
+    }
+
+    setIsDownloadingBackup(true);
+
+    try {
+      const response = await fetch("/api/admin/backup", { method: "GET" });
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      if (!response.ok) {
+        let errorMessage =
+          "No fue posible descargar el respaldo JSON. Inténtalo nuevamente.";
+        try {
+          const payload = (await response.json()) as { error?: string };
+          if (payload?.error) errorMessage = payload.error;
+        } catch {
+          // Mantener mensaje por defecto
+        }
+        return { ok: false, error: errorMessage };
+      }
+
+      const blob = await response.blob();
+      const filename = extractDownloadFilename(
+        response.headers.get("Content-Disposition"),
+        "panelios-respaldo.json",
+      );
+
+      if (
+        typeof window !== "undefined" &&
+        typeof window.URL?.createObjectURL === "function"
+      ) {
+        const objectUrl = window.URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.URL.revokeObjectURL(objectUrl);
+      }
+
+      void refreshAudit();
+      return { ok: true, filename };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al descargar el respaldo JSON. Inténtalo nuevamente.",
+      };
+    } finally {
+      setIsDownloadingBackup(false);
+    }
+  }
+
+  const initials = getInitialsFromName(user.name);
+  const currentMeta = VIEW_META[activeView];
+  const isCommercialView = activeView === "dashboard" || activeView === "leads";
+
+  return (
+    <div
+      className="pnl-admin-shell"
+      data-admin-authenticated="true"
+      data-admin-role={user.role}
+    >
+      {/* Barra superior móvil (<= 900 px) */}
+      <div className="pnl-admin-mobile-bar">
+        <span className="pnl-admin-mobile-brand">PANELIOS</span>
+        <button
+          type="button"
+          className="pnl-admin-mobile-toggle"
+          aria-label={
+            mobileMenuOpen
+              ? "Cerrar menú de navegación"
+              : "Abrir menú de navegación"
+          }
+          aria-expanded={mobileMenuOpen}
+          aria-controls="pnl-admin-sidebar"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          {mobileMenuOpen ? (
+            <X size={20} aria-hidden="true" />
+          ) : (
+            <Menu size={20} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {mobileMenuOpen && (
+        <div
+          className="pnl-admin-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar carbono (#0c1317) */}
+      <aside
+        id="pnl-admin-sidebar"
+        className={`pnl-admin-sidebar${mobileMenuOpen ? " is-open" : ""}`}
+        data-admin-sidebar="carbon"
+      >
+        <div className="pnl-admin-sidebar-top">
+          <div className="pnl-admin-brand-row">
+            <div className="pnl-admin-brand">
+              <PaneliosLogo
+                width={34}
+                height={21}
+                className="pnl-admin-brand-logo"
+              />
+              <span className="pnl-admin-brand-wordmark">PANELIOS</span>
+            </div>
+            <button
+              type="button"
+              className="pnl-admin-sidebar-close"
+              aria-label="Cerrar menú lateral"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <nav
+            className="pnl-admin-nav"
+            aria-label="Navegación del panel"
+          >
+            <div className="pnl-admin-nav-group">
+              <p className="pnl-admin-nav-group-label">Operación comercial</p>
+
+              <button
+                type="button"
+                className={`pnl-admin-nav-btn${
+                  activeView === "dashboard" ? " is-active" : ""
+                }`}
+                aria-current={activeView === "dashboard" ? "page" : undefined}
+                onClick={() => handleSelectView("dashboard")}
+              >
+                <span className="pnl-admin-nav-btn-main">
+                  <BarChart3 size={18} aria-hidden="true" />
+                  <span className="pnl-admin-nav-btn-label">
+                    Resumen y estadísticas
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`pnl-admin-nav-btn${
+                  activeView === "leads" ? " is-active" : ""
+                }`}
+                aria-current={activeView === "leads" ? "page" : undefined}
+                onClick={() => handleSelectView("leads")}
+              >
+                <span className="pnl-admin-nav-btn-main">
+                  <FileText size={18} aria-hidden="true" />
+                  <span className="pnl-admin-nav-btn-label">
+                    Base de cotizaciones
+                  </span>
+                </span>
+                <span className="pnl-admin-nav-count tabular-num">
+                  {periodQuotes.length}
+                </span>
+              </button>
+            </div>
+
+            {isSuperAdmin && (
+              <div className="pnl-admin-nav-group">
+                <p className="pnl-admin-nav-group-label">
+                  Control de plataforma
+                </p>
+
+                <button
+                  type="button"
+                  className={`pnl-admin-nav-btn${
+                    activeView === "admins" ? " is-active" : ""
+                  }`}
+                  aria-current={activeView === "admins" ? "page" : undefined}
+                  onClick={() => handleSelectView("admins")}
+                >
+                  <span className="pnl-admin-nav-btn-main">
+                    <Users size={18} aria-hidden="true" />
+                    <span className="pnl-admin-nav-btn-label">
+                      Administradores y roles
+                    </span>
+                  </span>
+                  <span className="pnl-admin-nav-count tabular-num">
+                    {accounts.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`pnl-admin-nav-btn${
+                    activeView === "pricing" ? " is-active" : ""
+                  }`}
+                  aria-current={activeView === "pricing" ? "page" : undefined}
+                  onClick={() => handleSelectView("pricing")}
+                >
+                  <span className="pnl-admin-nav-btn-main">
+                    <SlidersHorizontal size={18} aria-hidden="true" />
+                    <span className="pnl-admin-nav-btn-label">
+                      Precios y tarifas
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`pnl-admin-nav-btn${
+                    activeView === "platform" ? " is-active" : ""
+                  }`}
+                  aria-current={activeView === "platform" ? "page" : undefined}
+                  onClick={() => handleSelectView("platform")}
+                >
+                  <span className="pnl-admin-nav-btn-main">
+                    <Activity size={18} aria-hidden="true" />
+                    <span className="pnl-admin-nav-btn-label">
+                      Auditoría y plataforma
+                    </span>
+                  </span>
+                </button>
+              </div>
+            )}
+          </nav>
+        </div>
+
+        <div className="pnl-admin-sidebar-footer">
+          <div className="pnl-admin-user-card">
+            <span className="pnl-admin-avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <div className="pnl-admin-user-meta">
+              <span className="pnl-admin-user-name">{user.name}</span>
+              <span
+                className={`pnl-admin-role-pill ${
+                  isSuperAdmin ? "is-super" : "is-admin"
+                }`}
+              >
+                {user.role}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="pnl-admin-logout-btn"
+            disabled={isLoggingOut}
+            aria-busy={isLoggingOut}
+            onClick={handleLogout}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span>{isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Área principal de trabajo */}
+      <div className="pnl-admin-workspace">
+        <header className="pnl-admin-header">
+          <div className="pnl-admin-header-text">
+            <h1 className="pnl-admin-title">{currentMeta.title}</h1>
+            <p className="pnl-admin-subtitle">{currentMeta.subtitle}</p>
+          </div>
+
+          <div className="pnl-admin-header-actions">
+            <span
+              className={`pnl-admin-header-role-badge ${
+                isSuperAdmin ? "is-super" : "is-admin"
+              }`}
+            >
+              {user.role}
+            </span>
+
+            {isCommercialView && (
+              <button
+                type="button"
+                className="pnl-admin-primary-btn"
+                disabled={isExportingCsv}
+                aria-busy={isExportingCsv}
+                onClick={handleExportCsv}
+              >
+                <Download size={16} aria-hidden="true" />
+                <span>{isExportingCsv ? "Exportando..." : "Exportar CSV"}</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        <main className="pnl-admin-content">
+          {feedback && (
+            <div
+              className={`pnl-admin-feedback ${
+                feedback.tone === "error" ? "is-error" : "is-info"
+              }`}
+              role={feedback.tone === "error" ? "alert" : "status"}
+              aria-live={feedback.tone === "error" ? "assertive" : "polite"}
+            >
+              <span>{feedback.message}</span>
+              <button
+                type="button"
+                className="pnl-admin-feedback-close"
+                aria-label="Cerrar aviso"
+                onClick={() => setFeedback(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {isCommercialView && (
+            <AdminPeriodFilterBar
+              period={periodFilter}
+              availableYears={availableYears}
+              onYearChange={handleYearChange}
+              onMonthChange={handleMonthChange}
+              onReset={handleResetPeriod}
+            />
+          )}
+
+          {activeView === "dashboard" && (
+            <AdminDashboardView
+              quotes={periodQuotes}
+              periodLabel={periodLabel}
+              totalHistoricalCount={quotes.length}
+            />
+          )}
+
+          {activeView === "leads" && (
+            <AdminLeadsView
+              quotes={periodQuotes}
+              filters={quoteFilters}
+              onFiltersChange={setQuoteFilters}
+              onUpdateStatus={handleUpdateQuoteStatus}
+              onSaveNotes={handleSaveQuoteNotes}
+              pendingStatusIds={pendingStatusIds}
+              totalHistoricalCount={quotes.length}
+              periodLabel={periodLabel}
+              isPeriodActive={isPeriodActive}
+              onResetAllFilters={handleResetAllFilters}
+            />
+          )}
+
+          {isSuperAdmin && activeView === "admins" && (
+            <AdminAccountsView
+              currentUserId={user.id}
+              accounts={accounts}
+              pendingAccountIds={pendingAccountIds}
+              onCreateAccount={handleCreateAccount}
+              onUpdateAccountStatus={handleUpdateAccountStatus}
+              onRevokeAccount={handleRevokeAccount}
+            />
+          )}
+
+          {isSuperAdmin && activeView === "pricing" && (
+            <AdminPricingView
+              config={config}
+              onSavePricingAndTariffs={handleSavePricingAndTariffs}
+              onRestoreDefaults={handleRestorePricingDefaults}
+            />
+          )}
+
+          {isSuperAdmin && activeView === "platform" && (
+            <AdminPlatformView
+              switches={config.switches}
+              audit={audit}
+              pendingSwitchKeys={pendingSwitchKeys}
+              isDownloadingBackup={isDownloadingBackup}
+              onToggleSwitch={handleTogglePlatformSwitch}
+              onDownloadBackup={handleDownloadBackup}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

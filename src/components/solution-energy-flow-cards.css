@@ -1,0 +1,354 @@
+/* ==========================================================================
+   Panelios — Feature 16 (corriente recta continua atravesando 3 tarjetas)
+   Réplica nativa fiel en Vanilla CSS · Paleta luminosa Platino & Aqua Volt
+   ========================================================================== */
+
+.energy-flow-shell.features-16-stage {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+
+/* Haz estrictamente horizontal alineado al eje central (y=59px) de las 3 ventanas */
+.energy-flow-beam-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 118px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.energy-flow-track-path {
+  opacity: 0.55;
+}
+
+.energy-flow-current-glow {
+  stroke-dasharray: 220 980;
+  stroke-dashoffset: 0;
+  opacity: 0.24;
+  animation: energyCurrentFlow 3.6s linear infinite;
+}
+
+.energy-flow-current-path {
+  stroke-dasharray: 200 1000;
+  stroke-dashoffset: 0;
+  opacity: 0.92;
+  animation: energyCurrentFlow 3.6s linear infinite;
+}
+
+.energy-flow-grid {
+  position: relative;
+  z-index: 1;
+  gap: 24px;
+}
+
+.energy-flow-card {
+  --card-tint: #2a7d81;
+  --card-ink: #2a7d81;
+  --card-tint-soft: #eef8f9;
+  --card-aura: rgba(42, 125, 129, 0.22);
+  --card-spot: rgba(42, 125, 129, 0.11);
+  --card-delay: 0s;
+  --spot-x: 50%;
+  --spot-y: 20%;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 24px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 40px rgba(15, 23, 42, 0.055);
+  justify-content: space-between;
+  gap: 0;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s ease,
+    box-shadow 0.26s ease;
+}
+
+.energy-flow-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    300px circle at var(--spot-x) var(--spot-y),
+    var(--card-spot) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  transition: opacity 0.28s ease;
+}
+
+.energy-flow-card[data-flow-step="02"] {
+  --card-delay: 0.9s;
+}
+
+.energy-flow-card[data-flow-step="03"] {
+  --card-delay: 1.8s;
+}
+
+.energy-flow-card[data-tint="solar"] {
+  --card-tint: #f5c842;
+  --card-ink: #92400e;
+  --card-tint-soft: #fef3c7;
+  --card-aura: rgba(245, 200, 66, 0.34);
+  --card-spot: rgba(245, 200, 66, 0.18);
+}
+
+.energy-flow-card[data-tint="electric"] {
+  --card-tint: #2a7d81;
+  --card-ink: #2a7d81;
+  --card-tint-soft: #eef8f9;
+  --card-aura: rgba(42, 125, 129, 0.24);
+  --card-spot: rgba(42, 125, 129, 0.12);
+}
+
+.energy-flow-card[data-tint="grid"] {
+  --card-tint: #0284c7;
+  --card-ink: #0369a1;
+  --card-tint-soft: #e0f2fe;
+  --card-aura: rgba(2, 132, 199, 0.24);
+  --card-spot: rgba(2, 132, 199, 0.12);
+}
+
+.energy-flow-card[data-tint="battery"] {
+  --card-tint: #059669;
+  --card-ink: #047857;
+  --card-tint-soft: #d1fae5;
+  --card-aura: rgba(5, 150, 105, 0.24);
+  --card-spot: rgba(5, 150, 105, 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .energy-flow-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--card-tint);
+    box-shadow:
+      0 2px 6px rgba(15, 23, 42, 0.05),
+      0 24px 50px rgba(15, 23, 42, 0.085);
+  }
+
+  .energy-flow-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Banda superior de luz tintada por tarjeta perfectamente alineada al haz recto */
+.energy-flow-card-window {
+  position: relative;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    180deg,
+    var(--card-tint-soft) 0%,
+    rgba(248, 250, 252, 0.6) 100%
+  );
+  border-bottom: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.energy-flow-card-window::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background-color: rgba(148, 163, 184, 0.28);
+}
+
+.energy-flow-window-aura {
+  position: absolute;
+  width: 146px;
+  height: 146px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    var(--card-aura) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  animation: energyAuraPulse 3.6s ease-in-out infinite;
+  animation-delay: var(--card-delay);
+}
+
+.energy-flow-window-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2.5px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    var(--card-tint) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: energyRimSweep 3.6s linear infinite;
+  animation-delay: var(--card-delay);
+}
+
+.energy-flow-node-badge {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-platinum, #b6c2cc);
+  color: var(--card-ink);
+  box-shadow:
+    0 6px 20px rgba(15, 23, 42, 0.08),
+    0 0 0 6px rgba(255, 255, 255, 0.72);
+}
+
+.energy-flow-card-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 26px 28px;
+}
+
+.energy-flow-card-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.energy-flow-step-numeral {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: var(--card-tint-soft);
+}
+
+.energy-flow-badge {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-secondary, #475569);
+}
+
+.energy-flow-card-title {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary, #0f172a);
+}
+
+.energy-flow-card-body {
+  margin-top: 2px;
+  font-size: 0.96875rem;
+  line-height: 1.58;
+  color: var(--ink-secondary, #475569);
+}
+
+@keyframes energyCurrentFlow {
+  from {
+    stroke-dashoffset: 1200;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes energyAuraPulse {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.55;
+  }
+  45% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes energyRimSweep {
+  0% {
+    transform: translate(-100%, -50%);
+    opacity: 0.2;
+  }
+  45%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(100%, -50%);
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 768px) {
+  .energy-flow-beam-svg {
+    display: none;
+  }
+
+  .energy-flow-grid {
+    gap: 16px;
+    padding-left: 16px;
+  }
+
+  .energy-flow-grid::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f5c842 0%, #2a7d81 52%, #059669 100%);
+  }
+
+  .energy-flow-card-window {
+    height: 92px;
+  }
+
+  .energy-flow-card-copy {
+    padding: 20px 20px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energy-flow-current-glow,
+  .energy-flow-current-path,
+  .energy-flow-window-aura,
+  .energy-flow-window-beam {
+    animation: none;
+  }
+
+  .energy-flow-window-beam {
+    transform: translateY(-50%);
+    opacity: 0.65;
+  }
+
+  .energy-flow-card,
+  .energy-flow-card::before {
+    transition: none;
+  }
+
+  .energy-flow-card:hover {
+    transform: none;
+  }
+
+  .energy-flow-card:hover::before {
+    opacity: 0;
+  }
+}

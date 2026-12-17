@@ -1,0 +1,561 @@
+/* ==========================================================================
+   Panelios — Pie de página panorámico estilo Openbrief (Spec 010)
+   Paleta Platino & Aqua Splash (#85ced1 / #9edcdf / #6bbec2 / #04262b)
+   RF-22, RF-23, RF-25, RNF-1, RNF-3, RNF-5, CL-3, CL-5, CL-6, CL-8
+   ========================================================================== */
+
+.sw-footer {
+  --sw-footer-bg: var(--bg-carbon, #0c1317);
+  --sw-footer-surface-solid: var(--bg-carbon-elevated, #142026);
+  --sw-footer-border: var(--border-platinum, #b6c2cc);
+  --sw-footer-accent: var(--accent-electric, #2a7d81);
+  --sw-footer-aqua: var(--accent-aqua, #85ced1);
+  --sw-footer-aqua-hover: var(--accent-aqua-hover, #9edcdf);
+  --sw-footer-aqua-active: var(--accent-aqua-active, #6bbec2);
+  --sw-footer-ink-on-aqua: var(--ink-on-aqua, #04262b);
+  width: 100%;
+  background-color: #0c1317;
+  padding: 0;
+  font-family: inherit;
+}
+
+.sw-footer-surface {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background-color: #0c1317;
+  color: var(--ink-on-dark, #f8fafc);
+  isolation: isolate;
+}
+
+.sw-footer-surface--fallback {
+  background:
+    radial-gradient(
+      68% 240px at 50% 0%,
+      rgba(42, 125, 129, 0.24),
+      rgba(12, 19, 23, 0) 74%
+    ),
+    linear-gradient(180deg, #142026 0%, #0c1317 55%, #0c1317 100%);
+}
+
+.sw-footer-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sw-footer-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      70% 50% at 50% 18%,
+      rgba(12, 19, 23, 0.32),
+      rgba(12, 19, 23, 0.62) 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 19, 23, 0.68) 0%,
+      rgba(12, 19, 23, 0.56) 36%,
+      rgba(12, 19, 23, 0.82) 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sw-footer-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 108px 36px 28px;
+}
+
+/* --------------------------------------------------------------------------
+   Nivel 1 — Invitación CTA centrada sobre la fotografía crepuscular (escala Openbrief)
+   -------------------------------------------------------------------------- */
+
+.sw-footer-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 22px;
+  max-width: 1180px;
+  margin: 0 auto 88px;
+}
+
+.sw-footer-cta-pill {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background-color: rgba(12, 19, 23, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.sw-footer-cta-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #85ced1;
+  flex-shrink: 0;
+}
+
+.sw-footer-cta-heading {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(1.95rem, 4.1vw, 3.65rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 100%;
+}
+
+.sw-footer-cta-heading .sw-footer-cta-line-secondary {
+  display: block;
+}
+
+.sw-footer-cta-subtitle {
+  margin: 0;
+  color: rgba(248, 250, 252, 0.88);
+  font-size: clamp(0.95rem, 1.15vw, 1.05rem);
+  line-height: 1.56;
+  max-width: 48ch;
+  text-wrap: pretty;
+}
+
+.sw-footer-cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.sw-footer-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 7px 8px 7px 24px;
+  border-radius: 999px;
+  background-color: #85ced1;
+  color: #04262b;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  box-shadow: 0 14px 30px rgba(12, 19, 23, 0.28);
+  transition:
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-footer-cta-primary:hover {
+  background-color: #9edcdf;
+  color: #04262b;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px rgba(12, 19, 23, 0.34);
+}
+
+.sw-footer-cta-primary:active {
+  background-color: #6bbec2;
+  color: #04262b;
+  transform: translateY(0);
+}
+
+.sw-footer-cta-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: #04262b;
+  color: #85ced1;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-footer-cta-primary:hover .sw-footer-cta-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* --------------------------------------------------------------------------
+   Nivel 2 — Panel glassmorphism inferior (distribución y tamaños Openbrief)
+   -------------------------------------------------------------------------- */
+
+.sw-footer-glass {
+  border-radius: 24px;
+  background-color: rgba(12, 19, 23, 0.44);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 60px rgba(12, 19, 23, 0.32);
+  padding: 28px 36px 0;
+  overflow: hidden;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .sw-footer-glass {
+    background-color: #142026;
+  }
+}
+
+.sw-footer-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 36px;
+  color: rgba(248, 250, 252, 0.78);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sw-footer-copyright-left,
+.sw-footer-copyright-right {
+  white-space: nowrap;
+}
+
+.sw-footer-copyright-divider {
+  flex: 1 1 24px;
+  height: 1px;
+  min-width: 16px;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.sw-footer-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.65fr)
+    minmax(0, 0.72fr)
+    minmax(0, 0.72fr)
+    minmax(0, 1.08fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.sw-footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sw-footer-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 44px;
+  border-radius: 10px;
+  color: #ffffff;
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sw-footer-brand-link:hover {
+  color: #85ced1;
+}
+
+.sw-footer-brand-icon {
+  width: 34px;
+  height: 21px;
+  color: #ffffff;
+  display: block;
+  flex-shrink: 0;
+}
+
+.sw-footer-brand-name {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.sw-footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sw-footer-heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(248, 250, 252, 0.56);
+  line-height: 1.3;
+}
+
+.sw-footer-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sw-footer-nav-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 30px;
+  padding: 3px 0;
+  color: #f8fafc;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.3;
+  border-radius: 6px;
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sw-footer-nav-link:hover {
+  color: #85ced1;
+}
+
+.sw-footer-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sw-footer-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sw-footer-contact-btn:hover {
+  background-color: rgba(133, 206, 209, 0.2);
+  border-color: #85ced1;
+  color: #ffffff;
+}
+
+.sw-footer-schedule {
+  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: rgba(248, 250, 252, 0.74);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.sw-footer-contact-icon {
+  color: #85ced1;
+  flex-shrink: 0;
+}
+
+.sw-footer-schedule .sw-footer-contact-icon {
+  margin-top: 2px;
+}
+
+.sw-footer-social-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sw-footer-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: rgba(20, 32, 38, 0.65);
+  border: 1px solid rgba(182, 194, 204, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  transition:
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sw-footer-social-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.sw-footer-social-btn[aria-disabled="true"]:hover {
+  background-color: rgba(42, 125, 129, 0.24);
+  border-color: rgba(133, 206, 209, 0.56);
+}
+
+/* Marca monumental PANELIOS en blanco sólido visible por completo */
+.sw-footer-wordmark {
+  width: 100%;
+  max-width: 100%;
+  margin: 40px 0 0;
+  padding-bottom: 14px;
+  color: #ffffff;
+  font-size: clamp(3.1rem, 15.2vw, 13.6rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Indicadores visibles de foco por teclado (RNF-1, RNF-3) */
+.sw-footer-cta-primary:focus-visible,
+.sw-footer-brand-link:focus-visible,
+.sw-footer-nav-link:focus-visible,
+.sw-footer-contact-btn:focus-visible,
+.sw-footer-social-btn:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 3px;
+}
+
+/* Tablet Layout (<= 1024px) */
+@media (max-width: 1024px) {
+  .sw-footer {
+    padding: 0;
+  }
+
+  .sw-footer-inner {
+    padding: 72px 24px 24px;
+  }
+
+  .sw-footer-glass {
+    padding: 28px 28px 0;
+  }
+
+  .sw-footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+
+  .sw-footer-brand-col {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Narrow Tablet & Mobile Layout (<= 640px, down to 360px — CL-5) */
+@media (max-width: 640px) {
+  .sw-footer {
+    padding: 0;
+  }
+
+  .sw-footer-surface {
+    border-radius: 0;
+  }
+
+  .sw-footer-inner {
+    padding: 56px 16px 18px;
+  }
+
+  .sw-footer-cta {
+    margin-bottom: 44px;
+    gap: 16px;
+  }
+
+  .sw-footer-cta-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .sw-footer-cta-primary {
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .sw-footer-glass {
+    padding: 24px 20px 0;
+  }
+
+  .sw-footer-meta-bar {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding-bottom: 22px;
+  }
+
+  .sw-footer-copyright-left,
+  .sw-footer-copyright-right {
+    white-space: normal;
+  }
+
+  .sw-footer-copyright-divider {
+    display: none;
+  }
+
+  .sw-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .sw-footer-nav-link {
+    min-height: 44px;
+  }
+
+  .sw-footer-wordmark {
+    margin: 24px 0 0;
+    padding-bottom: 10px;
+    font-size: clamp(2.4rem, 13.4vw, 5.2rem);
+  }
+}
+
+/* Reduced Motion Preference (RNF-4) */
+@media (prefers-reduced-motion: reduce) {
+  .sw-footer-cta-primary,
+  .sw-footer-cta-arrow,
+  .sw-footer-brand-link,
+  .sw-footer-nav-link,
+  .sw-footer-contact-btn,
+  .sw-footer-social-btn {
+    transition: none;
+    transform: none;
+  }
+
+  .sw-footer-cta-primary:hover,
+  .sw-footer-cta-primary:hover .sw-footer-cta-arrow {
+    transform: none;
+  }
+}

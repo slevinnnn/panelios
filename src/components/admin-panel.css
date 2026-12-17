@@ -1,0 +1,2481 @@
+/* ==========================================================================
+   Panelios — Panel de Administración /administrador (Spec 009 — T7)
+   Identidad Platino & Aqua Volt + módulo oscuro carbono de ruta privada
+   (RF-12, RF-13, RF-14, RF-15, RF-16, RNF-1, RNF-3, RNF-4)
+   ========================================================================== */
+
+.pnl-admin-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  background: #edf1f4;
+  color: #0f172a;
+  font-family:
+    var(--font-host-grotesk), "Host Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.pnl-admin-shell .tabular-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Barra superior móvil (visible únicamente en <= 900 px)
+   -------------------------------------------------------------------------- */
+.pnl-admin-mobile-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 16px;
+  background: #0c1317;
+  color: #f8fafc;
+  border-bottom: 1px solid #b6c2cc;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pnl-admin-mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.pnl-admin-mobile-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(182, 194, 204, 0.45);
+  background: #142026;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.pnl-admin-mobile-toggle:hover {
+  border-color: #85ced1;
+  color: #85ced1;
+}
+
+.pnl-admin-mobile-toggle:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 2px;
+}
+
+.pnl-admin-backdrop {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Barra lateral carbono (#0c1317) — Módulo oscuro de ruta privada
+   -------------------------------------------------------------------------- */
+.pnl-admin-sidebar {
+  width: 276px;
+  flex-shrink: 0;
+  background: #0c1317;
+  color: #f8fafc;
+  border-right: 1px solid #b6c2cc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.pnl-admin-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 20px;
+  gap: 24px;
+}
+
+.pnl-admin-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 8px 18px;
+  border-bottom: 1px solid rgba(182, 194, 204, 0.24);
+}
+
+.pnl-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #ffffff;
+}
+
+.pnl-admin-brand-logo {
+  width: 34px;
+  height: 21px;
+  display: block;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.pnl-admin-brand-wordmark {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.pnl-admin-sidebar-close {
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(182, 194, 204, 0.35);
+  background: #142026;
+  color: #f8fafc;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pnl-admin-sidebar-close:hover {
+  border-color: #85ced1;
+  color: #85ced1;
+}
+
+.pnl-admin-sidebar-close:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 2px;
+}
+
+.pnl-admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pnl-admin-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pnl-admin-nav-group-label {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #cbd5e1;
+}
+
+.pnl-admin-nav-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pnl-admin-nav-btn-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pnl-admin-nav-btn-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pnl-admin-nav-btn:hover {
+  background: #142026;
+  color: #f8fafc;
+}
+
+.pnl-admin-nav-btn.is-active {
+  background: #142026;
+  color: #85ced1;
+  border-color: rgba(133, 206, 209, 0.42);
+  font-weight: 600;
+}
+
+.pnl-admin-nav-btn.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 999px;
+  background: #85ced1;
+}
+
+.pnl-admin-nav-btn:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 2px;
+}
+
+.pnl-admin-nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #142026;
+  border: 1px solid rgba(182, 194, 204, 0.35);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.pnl-admin-nav-btn.is-active .pnl-admin-nav-count {
+  background: #85ced1;
+  border-color: #85ced1;
+  color: #04262b;
+}
+
+/* Pie de sidebar: ficha de usuario + cerrar sesión */
+.pnl-admin-sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid rgba(182, 194, 204, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #0c1317;
+}
+
+.pnl-admin-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #142026;
+  border: 1px solid rgba(182, 194, 204, 0.26);
+}
+
+.pnl-admin-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #85ced1;
+  color: #04262b;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pnl-admin-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pnl-admin-user-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pnl-admin-role-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pnl-admin-role-pill.is-super {
+  background: #85ced1;
+  color: #04262b;
+}
+
+.pnl-admin-role-pill.is-admin {
+  background: #0c1317;
+  color: #f8fafc;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-admin-logout-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(182, 194, 204, 0.45);
+  background: #142026;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.pnl-admin-logout-btn:hover:not(:disabled) {
+  border-color: #85ced1;
+  color: #85ced1;
+}
+
+.pnl-admin-logout-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pnl-admin-logout-btn:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Área principal de trabajo (superficie clara #edf1f4 / #ffffff)
+   -------------------------------------------------------------------------- */
+.pnl-admin-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pnl-admin-header {
+  background: #ffffff;
+  border-bottom: 1px solid #b6c2cc;
+  padding: 22px clamp(20px, 3vw, 36px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pnl-admin-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pnl-admin-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.pnl-admin-subtitle {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.pnl-admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pnl-admin-header-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pnl-admin-header-role-badge.is-super {
+  background: #85ced1;
+  color: #04262b;
+  border: 1px solid #6bbec2;
+}
+
+.pnl-admin-header-role-badge.is-admin {
+  background: #eef8f9;
+  color: #2a7d81;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-admin-primary-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: #85ced1;
+  color: #04262b;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pnl-admin-primary-btn:hover:not(:disabled) {
+  background: #6bbec2;
+  color: #04262b;
+}
+
+.pnl-admin-primary-btn:active:not(:disabled) {
+  background: #6bbec2;
+  color: #04262b;
+}
+
+.pnl-admin-primary-btn:disabled {
+  background: #edf1f4;
+  color: #475569;
+  border-color: #b6c2cc;
+  cursor: not-allowed;
+}
+
+.pnl-admin-primary-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-admin-secondary-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.pnl-admin-secondary-btn:hover:not(:disabled) {
+  border-color: #2a7d81;
+  color: #2a7d81;
+  background: #eef8f9;
+}
+
+.pnl-admin-secondary-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-admin-content {
+  padding: 24px clamp(16px, 3vw, 36px) 40px;
+  width: 100%;
+  max-width: 1440px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Banner de feedback accesible */
+.pnl-admin-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.pnl-admin-feedback.is-info {
+  background: #eef8f9;
+  color: #0f172a;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-admin-feedback.is-error {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+}
+
+.pnl-admin-feedback-close {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pnl-admin-feedback-close:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Vista 1 — Resumen y estadísticas (4 KPIs + 4 gráficos)
+   -------------------------------------------------------------------------- */
+.pnl-dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.pnl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pnl-kpi-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pnl-kpi-label {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.pnl-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #eef8f9;
+  color: #2a7d81;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pnl-kpi-value {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-kpi-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grilla de 4 bloques analíticos */
+.pnl-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.pnl-chart-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-chart-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pnl-chart-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.pnl-chart-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.pnl-chart-empty {
+  padding: 24px 16px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #b6c2cc;
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* Bloque 1: Dona SVG de soluciones */
+.pnl-donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pnl-donut-wrap {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  flex-shrink: 0;
+}
+
+.pnl-donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pnl-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pnl-donut-total {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-donut-caption {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.pnl-donut-legend {
+  flex: 1 1 180px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pnl-donut-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-donut-legend-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-donut-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.pnl-donut-legend-val {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bloques 2, 3 y 4: Barras horizontales */
+.pnl-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pnl-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pnl-bar-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pnl-bar-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.pnl-bar-value {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pnl-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #edf1f4;
+  overflow: hidden;
+}
+
+.pnl-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.pnl-bar-fill.is-roof {
+  background: #0f172a;
+}
+
+.pnl-bar-fill.is-comuna {
+  background: #2a7d81;
+}
+
+.pnl-bar-fill.is-aesthetic-primary {
+  background: #216468;
+}
+
+.pnl-bar-fill.is-aesthetic-aqua {
+  background: #85ced1;
+}
+
+.pnl-bar-fill.is-utility {
+  background: #216468;
+}
+
+/* Subsecciones de Bloque 4 */
+.pnl-split-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pnl-split-divider {
+  height: 1px;
+  background: #b6c2cc;
+  margin: 2px 0;
+}
+
+.pnl-subsection-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-subsection-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------------------
+   Vista 2 — Base de cotizaciones (Filtros, tabla y badges Platino & Aqua Volt)
+   -------------------------------------------------------------------------- */
+.pnl-leads-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pnl-filters-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-filters-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) repeat(3, minmax(150px, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.pnl-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pnl-filter-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.pnl-search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pnl-search-icon {
+  position: absolute;
+  left: 13px;
+  color: #475569;
+  pointer-events: none;
+}
+
+.pnl-filter-input,
+.pnl-filter-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.pnl-filter-input {
+  padding-left: 38px;
+}
+
+.pnl-filter-input::placeholder {
+  color: #64748b;
+}
+
+.pnl-filter-input:focus-visible,
+.pnl-filter-select:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-color: #2a7d81;
+}
+
+.pnl-filters-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid #edf1f4;
+}
+
+.pnl-filters-count {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.pnl-clear-filters-btn {
+  min-height: 44px;
+}
+
+/* Tarjeta y tabla desplazable */
+.pnl-table-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pnl-leads-table {
+  width: 100%;
+  min-width: 1040px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.pnl-leads-table thead th {
+  padding: 14px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #b6c2cc;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.pnl-leads-table tbody td {
+  padding: 14px 14px;
+  border-bottom: 1px solid #edf1f4;
+  vertical-align: middle;
+  font-size: 0.88rem;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.pnl-leads-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pnl-leads-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.pnl-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pnl-cell-primary {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-cell-sub {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #475569;
+  word-break: break-word;
+}
+
+.pnl-cell-muted {
+  color: #475569;
+}
+
+.pnl-cell-amount {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* Badges de solución en paleta Panelios */
+.pnl-solution-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pnl-solution-badge.is-on-grid {
+  background: #eef8f9;
+  color: #2a7d81;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-solution-badge.is-hibrido {
+  background: #85ced1;
+  color: #04262b;
+  border: 1px solid #6bbec2;
+}
+
+.pnl-solution-badge.is-off-grid {
+  background: #0c1317;
+  color: #f8fafc;
+  border: 1px solid #0c1317;
+}
+
+/* Selector de estado en línea (tabla y drawer) */
+.pnl-status-select {
+  min-height: 44px;
+  min-width: 146px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.pnl-status-select.is-nuevo {
+  background: #eef8f9;
+  color: #2a7d81;
+  border-color: #2a7d81;
+}
+
+.pnl-status-select.is-contactado {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #64748b;
+}
+
+.pnl-status-select.is-visita {
+  background: #f8fafc;
+  color: #216468;
+  border-color: #216468;
+}
+
+.pnl-status-select.is-cerrado {
+  background: #85ced1;
+  color: #04262b;
+  border-color: #6bbec2;
+}
+
+.pnl-status-select.is-descartado {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #dc2626;
+}
+
+.pnl-status-select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.pnl-status-select:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-table-detail-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.pnl-table-detail-btn:hover {
+  border-color: #2a7d81;
+  color: #2a7d81;
+  background: #eef8f9;
+}
+
+.pnl-table-detail-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+/* Estado vacío de la tabla */
+.pnl-table-empty {
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.pnl-table-empty-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-table-empty-text {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Drawer lateral de detalle (AdminLeadDrawer — RF-21, RNF-3)
+   -------------------------------------------------------------------------- */
+.pnl-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pnl-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 19, 23, 0.56);
+  z-index: 80;
+}
+
+.pnl-drawer-panel {
+  position: relative;
+  z-index: 90;
+  width: min(500px, 100vw);
+  height: 100vh;
+  height: 100svh;
+  background: #ffffff;
+  border-left: 1px solid #b6c2cc;
+  box-shadow: -12px 0 36px rgba(12, 19, 23, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pnl-drawer-header {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #b6c2cc;
+  background: #f8fafc;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.pnl-drawer-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pnl-drawer-folio {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pnl-drawer-title {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.pnl-drawer-date {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.pnl-drawer-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.pnl-drawer-close-btn:hover {
+  border-color: #2a7d81;
+  color: #2a7d81;
+  background: #eef8f9;
+}
+
+.pnl-drawer-close-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pnl-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #edf1f4;
+}
+
+.pnl-drawer-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.pnl-drawer-section-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-drawer-status-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pnl-drawer-status-field {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pnl-drawer-status-field .pnl-status-select {
+  width: 100%;
+}
+
+.pnl-drawer-solution-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+.pnl-drawer-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pnl-drawer-dl-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  font-size: 0.88rem;
+}
+
+.pnl-drawer-dl-row dt {
+  color: #475569;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.pnl-drawer-dl-row dd {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.pnl-drawer-dl-row.is-highlight {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef8f9;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-drawer-dl-row.is-highlight dt {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pnl-drawer-dl-row.is-highlight dd {
+  color: #2a7d81;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.pnl-drawer-maps-link {
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #2a7d81;
+  background: #eef8f9;
+  color: #2a7d81;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pnl-drawer-maps-link:hover {
+  background: #2a7d81;
+  color: #ffffff;
+}
+
+.pnl-drawer-maps-link:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-drawer-maps-unavailable {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px dashed #b6c2cc;
+  color: #475569;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pnl-drawer-notes-label {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-drawer-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 0.16s ease;
+}
+
+.pnl-drawer-textarea::placeholder {
+  color: #64748b;
+}
+
+.pnl-drawer-textarea:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-color: #2a7d81;
+}
+
+.pnl-drawer-notes-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Vistas exclusivas de Super Admin (T9 — RF-23..RF-31, RNF-1, RNF-3, RNF-4)
+   -------------------------------------------------------------------------- */
+.pnl-super-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pnl-super-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-super-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pnl-super-card-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.pnl-super-card-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.48;
+}
+
+.pnl-inline-feedback-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pnl-table-card-head {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #edf1f4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pnl-table-card-banner {
+  padding: 14px 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Formularios de Super Admin */
+.pnl-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pnl-account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pnl-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pnl-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pnl-text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.pnl-text-input::placeholder {
+  color: #64748b;
+}
+
+.pnl-text-input:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-color: #2a7d81;
+}
+
+.pnl-text-input[aria-invalid="true"] {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.pnl-text-input:disabled {
+  background: #edf1f4;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+.pnl-password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pnl-password-input {
+  padding-right: 48px;
+}
+
+.pnl-password-toggle-btn {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 0 10px 10px 0;
+  background: transparent;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.pnl-password-toggle-btn:hover:not(:disabled) {
+  color: #2a7d81;
+}
+
+.pnl-password-toggle-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: -2px;
+}
+
+.pnl-field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.pnl-field-error {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #dc2626;
+  line-height: 1.35;
+}
+
+.pnl-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Tablas de Super Admin */
+.pnl-super-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.pnl-accounts-table {
+  min-width: 860px;
+}
+
+.pnl-tariffs-table {
+  min-width: 640px;
+}
+
+.pnl-audit-table {
+  min-width: 720px;
+}
+
+.pnl-super-table thead th {
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #b6c2cc;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.pnl-super-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf1f4;
+  vertical-align: middle;
+  font-size: 0.88rem;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.pnl-super-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pnl-super-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.pnl-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pnl-role-badge.is-super {
+  background: #85ced1;
+  color: #04262b;
+  border: 1px solid #6bbec2;
+}
+
+.pnl-role-badge.is-admin {
+  background: #eef8f9;
+  color: #2a7d81;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-role-badge.is-system {
+  background: #edf1f4;
+  color: #475569;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-account-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pnl-account-status-badge.is-active {
+  background: #eef8f9;
+  color: #2a7d81;
+  border: 1px solid #2a7d81;
+}
+
+.pnl-account-status-badge.is-suspended {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+}
+
+.pnl-permissions-text {
+  display: block;
+  max-width: 34ch;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.pnl-protected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pnl-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pnl-row-action-btn {
+  padding: 8px 12px;
+  font-size: 0.84rem;
+}
+
+/* Botón destructivo Revocar: #dc2626 sobre #fef2f2 (contraste 4.95:1) */
+.pnl-danger-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pnl-danger-btn:hover:not(:disabled) {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.pnl-danger-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pnl-danger-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+/* Diálogo modal accesible de confirmación */
+.pnl-confirm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pnl-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 19, 23, 0.56);
+  z-index: 90;
+}
+
+.pnl-confirm-dialog {
+  position: relative;
+  z-index: 100;
+  width: min(460px, 100%);
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 48px rgba(12, 19, 23, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pnl-confirm-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pnl-confirm-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.pnl-confirm-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.pnl-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Vista 4 — Precios y tarifas */
+.pnl-tariff-input {
+  max-width: 190px;
+}
+
+.pnl-pricing-note-wrap {
+  padding: 16px 22px 20px;
+  border-top: 1px solid #edf1f4;
+}
+
+.pnl-pricing-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef8f9;
+  border: 1px solid #2a7d81;
+  color: #0f172a;
+}
+
+.pnl-pricing-note-icon {
+  color: #2a7d81;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pnl-pricing-note-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #0f172a;
+}
+
+.pnl-pricing-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Vista 5 — Interruptores globales, respaldo JSON y auditoría */
+.pnl-switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pnl-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-switch-row.is-maintenance-on {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+.pnl-switch-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pnl-switch-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pnl-switch-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.pnl-switch-state-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pnl-switch-state-pill.is-on {
+  background: #85ced1;
+  color: #04262b;
+  border: 1px solid #6bbec2;
+}
+
+.pnl-switch-state-pill.is-off {
+  background: #edf1f4;
+  color: #475569;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-switch-state-pill.is-danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+}
+
+.pnl-switch-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.48;
+  max-width: 68ch;
+}
+
+/* Interruptor accesible con área táctil >= 44px */
+.pnl-switch {
+  position: relative;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pnl-switch::before {
+  content: "";
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #edf1f4;
+  border: 1px solid #64748b;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.pnl-switch.is-checked::before {
+  background: #2a7d81;
+  border-color: #2a7d81;
+}
+
+.pnl-switch.is-checked.is-danger::before {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.pnl-switch-thumb {
+  position: absolute;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #64748b;
+  box-shadow: 0 2px 6px rgba(12, 19, 23, 0.16);
+  transition: transform 0.18s ease;
+}
+
+.pnl-switch.is-checked .pnl-switch-thumb {
+  transform: translateX(22px);
+  border-color: transparent;
+}
+
+.pnl-switch:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.pnl-switch:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.pnl-backup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.pnl-backup-btn {
+  flex-shrink: 0;
+}
+
+.pnl-audit-time {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.pnl-audit-action {
+  font-size: 0.88rem;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Barra de filtro por período (Año / Mes) — Spec 014 (Platino & Aqua Splash)
+   -------------------------------------------------------------------------- */
+.pnl-period-bar {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 8px 22px rgba(12, 19, 23, 0.05);
+}
+
+.pnl-period-bar-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pnl-period-bar-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eef8f9;
+  color: #2a7d81;
+  border: 1px solid #85ced1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pnl-period-bar-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pnl-period-bar-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.2;
+}
+
+.pnl-period-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-period-bar-badge.is-active {
+  background: #eef8f9;
+  border-color: #85ced1;
+  color: #04262b;
+}
+
+.pnl-period-bar-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.pnl-period-bar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 156px;
+}
+
+.pnl-period-bar-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0b1526;
+  line-height: 1.2;
+}
+
+.pnl-period-bar-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.pnl-period-bar-select:hover {
+  border-color: #2a7d81;
+}
+
+.pnl-period-bar-select:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-color: #2a7d81;
+}
+
+.pnl-period-bar-reset {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Responsividad (<= 1200 px, <= 960 px, <= 900 px, <= 600 px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1200px) {
+  .pnl-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pnl-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .pnl-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .pnl-admin-shell {
+    flex-direction: column;
+  }
+
+  .pnl-admin-mobile-bar {
+    display: flex;
+  }
+
+  .pnl-admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    z-index: 70;
+    box-shadow: 0 18px 42px rgba(12, 19, 23, 0.35);
+  }
+
+  .pnl-admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .pnl-admin-sidebar-close {
+    display: inline-flex;
+  }
+
+  .pnl-admin-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 19, 23, 0.56);
+    z-index: 60;
+  }
+
+  .pnl-admin-header {
+    padding: 18px 16px;
+  }
+
+  .pnl-admin-content {
+    padding: 18px 16px 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  .pnl-period-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pnl-period-bar-controls {
+    width: 100%;
+  }
+
+  .pnl-period-bar-field {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .pnl-account-form-grid,
+  .pnl-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pnl-switch-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .pnl-period-bar {
+    padding: 14px;
+  }
+
+  .pnl-period-bar-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pnl-period-bar-field {
+    min-width: 0;
+  }
+
+  .pnl-period-bar-reset {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .pnl-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pnl-filters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pnl-donut-layout {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pnl-donut-legend {
+    width: 100%;
+  }
+
+  .pnl-admin-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pnl-drawer-panel {
+    width: 100vw;
+  }
+
+  .pnl-drawer-dl-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .pnl-drawer-dl-row dd {
+    text-align: left;
+  }
+
+  .pnl-pricing-actions,
+  .pnl-confirm-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .pnl-pricing-actions > button,
+  .pnl-confirm-actions > button,
+  .pnl-backup-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .pnl-period-bar-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pnl-admin-sidebar,
+  .pnl-admin-nav-btn,
+  .pnl-admin-logout-btn,
+  .pnl-admin-primary-btn,
+  .pnl-admin-secondary-btn,
+  .pnl-admin-mobile-toggle,
+  .pnl-period-bar-select,
+  .pnl-bar-fill,
+  .pnl-filter-input,
+  .pnl-filter-select,
+  .pnl-status-select,
+  .pnl-table-detail-btn,
+  .pnl-drawer-close-btn,
+  .pnl-drawer-maps-link,
+  .pnl-drawer-textarea,
+  .pnl-text-input,
+  .pnl-password-toggle-btn,
+  .pnl-danger-btn,
+  .pnl-switch::before,
+  .pnl-switch-thumb {
+    transition: none;
+  }
+}

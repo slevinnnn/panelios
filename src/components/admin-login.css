@@ -1,0 +1,279 @@
+/* ==========================================================================
+   Panelios — Pantalla dedicada de ingreso administrativo /ingresar (Spec 009)
+   Sistema visual Platino & Aqua Volt (RF-7, RNF-1, RNF-3, RNF-4)
+   ========================================================================== */
+
+.pnl-login-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  background: #edf1f4;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  font-family:
+    var(--font-host-grotesk), "Host Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.pnl-login-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 20px;
+  padding: clamp(24px, 5vw, 40px);
+  box-shadow: 0 12px 30px rgba(12, 19, 23, 0.08);
+}
+
+.pnl-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #0b1526;
+  margin-bottom: 22px;
+}
+
+.pnl-login-logo {
+  width: 44px;
+  height: 28px;
+  display: block;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.pnl-login-wordmark {
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  color: #0b1526;
+}
+
+.pnl-login-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+.pnl-login-subtitle {
+  margin: 0 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.pnl-login-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.pnl-login-alert-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pnl-login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.pnl-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.pnl-login-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pnl-login-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.96rem;
+  line-height: 1.4;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.pnl-login-input::placeholder {
+  color: #64748b;
+}
+
+.pnl-login-input:focus,
+.pnl-login-input:focus-visible {
+  outline: none;
+  border-color: #2a7d81;
+  box-shadow: 0 0 0 3px rgba(42, 125, 129, 0.18);
+}
+
+.pnl-login-input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.pnl-login-input[aria-invalid="true"]:focus,
+.pnl-login-input[aria-invalid="true"]:focus-visible {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.pnl-login-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pnl-login-password-input {
+  padding-right: 48px;
+}
+
+.pnl-login-toggle {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.pnl-login-toggle:hover {
+  color: #0f172a;
+  background: #edf1f4;
+}
+
+.pnl-login-toggle:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: -2px;
+}
+
+.pnl-login-field-error {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #dc2626;
+}
+
+.pnl-login-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: #85ced1;
+  color: #04262b;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.pnl-login-submit:hover:not(:disabled) {
+  background: #6bbec2;
+  color: #04262b;
+}
+
+.pnl-login-submit:active:not(:disabled) {
+  background: #6bbec2;
+  color: #04262b;
+}
+
+.pnl-login-submit:disabled {
+  background: #edf1f4;
+  color: #475569;
+  border-color: #b6c2cc;
+  cursor: not-allowed;
+}
+
+.pnl-login-submit:focus-visible,
+.pnl-login-back-link:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-login-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #b6c2cc;
+  display: flex;
+  justify-content: center;
+}
+
+.pnl-login-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: #2a7d81;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.pnl-login-back-link:hover {
+  color: #216468;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pnl-login-input,
+  .pnl-login-toggle,
+  .pnl-login-submit,
+  .pnl-login-back-link {
+    transition: none;
+  }
+}

@@ -1,0 +1,901 @@
+/* ==========================================================================
+   Panelios — Páginas de Detalle de Soluciones (/soluciones/on-grid, off-grid, hibrido)
+   Arquitectura inspirada en Rebuild + React Bits (Feature 16, CircularCarousel)
+   Paleta Platino & Aqua Volt · RF-17..RF-19, RNF-1..RNF-5, CL-4
+   ========================================================================== */
+
+.solution-detail-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-canvas, #ffffff);
+  color: var(--ink-primary, #0f172a);
+  width: 100%;
+  overflow-x: clip;
+}
+
+.solution-detail-main {
+  flex: 1 0 auto;
+  width: 100%;
+  display: block;
+}
+
+.solution-detail-body {
+  width: 100%;
+  background-color: var(--bg-canvas, #ffffff);
+  color: var(--ink-primary, #0f172a);
+}
+
+.solution-detail-container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: clamp(68px, 8vw, 108px) 24px clamp(76px, 8.5vw, 112px);
+  width: 100%;
+}
+
+/* Ritmo vertical editorial amplio estilo Rebuild */
+.solution-overview-section,
+.solution-stage-section,
+.solution-includes-section,
+.solution-seismic-section,
+.solution-faq-section {
+  margin-bottom: clamp(80px, 9vw, 120px);
+}
+
+.solution-steps-section {
+  margin-bottom: clamp(116px, 13vw, 172px);
+}
+
+.solution-overview-header,
+.solution-section-header {
+  max-width: 64ch;
+  margin-bottom: 36px;
+}
+
+.solution-section-header-centered {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+  max-width: 56ch;
+}
+
+.solution-overview-summary,
+.solution-section-intro {
+  margin-bottom: 0;
+  color: var(--ink-secondary, #475569);
+}
+
+/* Base compartida para la grilla de 3 beneficios (refinada por solution-energy-flow-cards.css) */
+.solution-benefits-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.solution-benefit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.solution-benefit-index {
+  font-weight: 600;
+}
+
+.solution-benefit-text {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--ink-secondary, #475569);
+}
+
+/* Maqueta isométrica 2.5D protagonista 100 % limpia (RF-18) */
+.solution-stage-section {
+  background-color: var(--bg-canvas, #ffffff);
+  color: var(--ink-primary, #0f172a);
+}
+
+.solution-stage-section .flow-stage-title {
+  color: var(--ink-primary, #0f172a);
+  margin: 0;
+}
+
+.solution-stage-section .flow-canvas-grid {
+  display: block;
+  width: 100%;
+  margin-top: 28px;
+}
+
+/* ==========================================================================
+   Tu casa solar en 4 pasos — Patrón Rebuild Services (Foto + Acordeón + 10 s)
+   ========================================================================== */
+
+.solution-steps-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 48px);
+  align-items: stretch;
+}
+
+.solution-steps-media {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  background-color: #edf1f4;
+  border: 1px solid #e2e8f0;
+  min-height: 430px;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    0 20px 48px rgba(15, 23, 42, 0.08);
+}
+
+.solution-steps-photo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.solution-steps-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.solution-steps-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.solution-step-row {
+  position: relative;
+  border-radius: 20px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.solution-step-row.is-active {
+  background-color: #ffffff;
+  border-color: #2a7d81;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 16px 36px rgba(42, 125, 129, 0.09);
+}
+
+.solution-step-heading {
+  margin: 0;
+}
+
+.solution-step-trigger {
+  width: 100%;
+  min-height: 64px;
+  padding: 20px 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary, #0f172a);
+  font-family: inherit;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.solution-step-trigger:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: -3px;
+  border-radius: 18px;
+}
+
+.solution-step-title {
+  color: var(--ink-primary, #0f172a);
+}
+
+.solution-step-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background-color: #edf1f4;
+  color: #475569;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.solution-step-row.is-active .solution-step-plus {
+  transform: rotate(45deg);
+  background-color: #2a7d81;
+  color: #ffffff;
+}
+
+.solution-step-panel-shell,
+.solution-step-panel-motion {
+  overflow: hidden;
+}
+
+.solution-step-description {
+  margin: 0;
+  padding: 0 24px 24px;
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: var(--ink-secondary, #475569);
+}
+
+.solution-step-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: #e2e8f0;
+  overflow: hidden;
+}
+
+.solution-step-progress-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #2a7d81 0%, #85ced1 100%);
+  animation: installStepProgress 10s linear forwards;
+}
+
+.solution-step-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes installStepProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ==========================================================================
+   Bento 5 Bloques estilo Archun Why Choose Us + Gran Imagen Vertical Derecha
+   ========================================================================== */
+
+.solution-includes-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.solution-includes-header .section-heading {
+  margin: 0;
+  max-width: 18ch;
+}
+
+.solution-includes-intro {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--ink-secondary, #475569);
+}
+
+.solution-includes-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.66fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.solution-includes-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: minmax(224px, 1fr) minmax(268px, 1.18fr);
+  gap: 16px;
+}
+
+.solution-include-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 22px;
+  border-radius: 20px;
+  background-color: #f4f6f8;
+  color: var(--ink-primary, #0f172a);
+}
+
+.solution-include-card[data-bento-slot="1"],
+.solution-include-card[data-bento-slot="2"] {
+  grid-column: span 3;
+}
+
+.solution-include-card[data-bento-slot="3"],
+.solution-include-card[data-bento-slot="4"],
+.solution-include-card[data-bento-slot="5"] {
+  grid-column: span 2;
+}
+
+.solution-include-card[data-archun-tone="dark"] {
+  background-color: #0c1317;
+  color: #ffffff;
+}
+
+.solution-include-card[data-archun-tone="accent"] {
+  background-color: #85ced1;
+  color: #04262b;
+}
+
+.solution-include-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.solution-include-figure {
+  font-size: clamp(2.25rem, 3.4vw, 3.05rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+
+.solution-include-divider {
+  width: 100%;
+  height: 1px;
+  margin-top: auto;
+  margin-bottom: 16px;
+  opacity: 0.22;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    currentColor 50%,
+    transparent 100%
+  );
+}
+
+.solution-include-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.solution-includes-media {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #edf1f4;
+  min-height: 508px;
+}
+
+.solution-includes-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* ==========================================================================
+   Sección Amplia Anclaje Antisísmico Grado 9+ (Rebuild Process + Why Choose Us)
+   ========================================================================== */
+
+.solution-seismic-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: #eef8f9;
+  border: 1px solid #b6c2cc;
+  color: #2a7d81;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.solution-seismic-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.92fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.solution-seismic-hero-media {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  background-color: #edf1f4;
+  border: 1px solid #e2e8f0;
+  min-height: 390px;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 20px 50px rgba(15, 23, 42, 0.08);
+}
+
+.solution-seismic-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.solution-seismic-hero-media:hover .solution-seismic-hero-img {
+  transform: scale(1.03);
+}
+
+.solution-seismic-dark-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(30px, 4vw, 40px);
+  border-radius: 26px;
+  background: linear-gradient(155deg, #0c1317 0%, #142026 100%);
+  border: 1px solid var(--border-platinum, #b6c2cc);
+  color: #f8fafc;
+  box-shadow:
+    0 20px 50px rgba(12, 19, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.solution-seismic-dark-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.solution-seismic-dark-figure {
+  font-size: clamp(3.75rem, 6.5vw, 5.25rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: #85ced1;
+}
+
+.solution-seismic-dark-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.solution-seismic-dark-copy {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: #cbd5e1;
+}
+
+.solution-seismic-dark-specs {
+  list-style: none;
+  margin: 0;
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.solution-seismic-dark-spec {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #f8fafc;
+}
+
+.solution-seismic-dark-spec::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #85ced1;
+  flex-shrink: 0;
+}
+
+.solution-seismic-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.solution-seismic-detail-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 36px rgba(15, 23, 42, 0.05);
+}
+
+.solution-seismic-detail-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: #edf1f4;
+}
+
+.solution-seismic-detail-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.solution-seismic-detail-card:hover .solution-seismic-detail-img {
+  transform: scale(1.03);
+}
+
+.solution-seismic-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 26px 28px;
+}
+
+.solution-seismic-detail-code {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2a7d81;
+}
+
+.solution-seismic-detail-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary, #0f172a);
+}
+
+.solution-seismic-detail-copy {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--ink-secondary, #475569);
+}
+
+/* ==========================================================================
+   Preguntas Frecuentes — Acordeón editorial minimalista en 2 columnas
+   ========================================================================== */
+
+.solution-faq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.42fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: start;
+}
+
+.solution-faq-sidebar {
+  position: sticky;
+  top: 120px;
+}
+
+.solution-faq-intro {
+  margin-top: 12px;
+  margin-bottom: 0;
+  color: var(--ink-secondary, #475569);
+}
+
+.solution-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #e2e8f0;
+}
+
+.solution-faq-item {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.solution-faq-heading {
+  margin: 0;
+}
+
+.solution-faq-trigger {
+  width: 100%;
+  min-height: 60px;
+  padding: 20px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary, #0f172a);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.solution-faq-trigger:hover {
+  color: #2a7d81;
+}
+
+.solution-faq-trigger:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.solution-faq-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #2a7d81;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.solution-faq-item.is-open .solution-faq-plus {
+  transform: rotate(45deg);
+  background-color: #2a7d81;
+  color: #ffffff;
+}
+
+.solution-faq-panel-shell,
+.solution-faq-panel-motion {
+  overflow: hidden;
+}
+
+.solution-faq-answer {
+  margin: 0;
+  padding: 0 36px 22px 4px;
+  font-size: 0.96875rem;
+  line-height: 1.65;
+  color: var(--ink-secondary, #475569);
+  max-width: 60ch;
+}
+
+/* ==========================================================================
+   Explora otras soluciones — Carrusel Circular 3D hacia afuera a pantalla completa
+   ========================================================================== */
+
+.solution-cross-section {
+  position: relative;
+  left: 50%;
+  margin-left: -50vw;
+  width: 100vw;
+  min-height: 100svh;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: clamp(64px, 8vh, 96px) 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.solution-cross-header {
+  max-width: 640px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.solution-cross-heading {
+  font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+  margin: 0 0 12px;
+}
+
+.solution-carousel-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 64vh, 640px);
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.solution-circular-carousel {
+  width: 100%;
+  height: 100%;
+}
+
+.solution-cross-sr-links {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.solution-cross-sr-link:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 3px;
+}
+
+/* Adaptación móvil y pantallas estrechas desde 360 px (RNF-4, CL-4) */
+@media (max-width: 768px) {
+  .solution-detail-container {
+    padding: 52px 16px 68px;
+  }
+
+  .solution-overview-section,
+  .solution-stage-section,
+  .solution-includes-section,
+  .solution-seismic-section,
+  .solution-faq-section {
+    margin-bottom: 60px;
+  }
+
+  .solution-steps-section {
+    margin-bottom: 88px;
+  }
+
+  .solution-section-header-centered {
+    text-align: left;
+    margin-left: 0;
+  }
+
+  .solution-benefits-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .solution-steps-split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .solution-steps-media {
+    min-height: 270px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .solution-step-trigger {
+    padding: 16px 18px;
+  }
+
+  .solution-step-description {
+    padding: 0 18px 20px;
+  }
+
+  .solution-includes-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .solution-includes-split {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .solution-includes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 12px;
+  }
+
+  .solution-include-card,
+  .solution-include-card[data-bento-slot="1"],
+  .solution-include-card[data-bento-slot="2"],
+  .solution-include-card[data-bento-slot="3"],
+  .solution-include-card[data-bento-slot="4"] {
+    grid-column: span 1;
+    min-height: 176px;
+    padding: 20px 18px;
+  }
+
+  .solution-include-card[data-bento-slot="5"] {
+    grid-column: span 2;
+    min-height: 168px;
+    padding: 20px 18px;
+  }
+
+  .solution-includes-media {
+    min-height: 320px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .solution-seismic-hero-grid,
+  .solution-seismic-details-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .solution-seismic-hero-media {
+    min-height: 250px;
+    aspect-ratio: 16 / 10;
+  }
+
+  .solution-faq-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .solution-faq-sidebar {
+    position: static;
+  }
+
+  .solution-faq-answer {
+    padding: 0 4px 20px;
+  }
+
+  .solution-cross-section {
+    min-height: 82svh;
+    padding: 48px 0;
+  }
+
+  .solution-carousel-stage {
+    height: 360px;
+  }
+}
+
+/* Movimiento reducido acotado exclusivamente a transiciones locales (RNF-5) */
+@media (prefers-reduced-motion: reduce) {
+  .solution-step-progress-fill {
+    animation: none;
+  }
+
+  .solution-step-row,
+  .solution-step-plus,
+  .solution-include-card,
+  .solution-seismic-hero-img,
+  .solution-seismic-detail-img,
+  .solution-faq-trigger,
+  .solution-faq-plus {
+    transition: none;
+    transform: none;
+  }
+
+  .solution-step-row.is-active .solution-step-plus,
+  .solution-faq-item.is-open .solution-faq-plus {
+    transform: rotate(45deg);
+  }
+
+  .solution-include-card:hover,
+  .solution-seismic-hero-media:hover .solution-seismic-hero-img,
+  .solution-seismic-detail-card:hover .solution-seismic-detail-img {
+    transform: none;
+  }
+}

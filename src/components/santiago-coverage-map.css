@@ -1,0 +1,295 @@
+.sw-coverage-map {
+  position: relative;
+  width: 100%;
+  max-width: 1160px;
+  margin: 14px auto 0;
+  flex: 1 1 auto;
+  min-height: clamp(320px, 54svh, 660px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--bg-carbon, #0c1317);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.sw-coverage-map-svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1000 / 820;
+  max-height: min(68svh, 660px);
+  display: block;
+  overflow: visible;
+}
+
+/* Estado 1A: Divisiones internas entre las 37 comunas (platino sutil, decorativo) */
+.sw-map-commune-base {
+  fill: transparent;
+  stroke: #b6c2cc;
+  stroke-opacity: 0.34;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Estado 1B: Matriz de puntos contenida en los 37 polígonos (platino atenuado, decorativo) */
+.sw-map-matrix-dot {
+  fill: #b6c2cc;
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+/* Estado 1C: Contorno exterior nítido del Gran Santiago (platino destacado) */
+.sw-map-outer-contour {
+  fill: none;
+  stroke: #b6c2cc;
+  stroke-opacity: 0.84;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Arcos estáticos deterministas para movimiento reducido (RF-18) */
+.sw-map-static-arc {
+  fill: none;
+  stroke: #85ced1;
+  stroke-opacity: 0.34;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 4 5;
+  pointer-events: none;
+}
+
+/* Haces curvos luminosos en Aqua Volt (RF-11) */
+.sw-map-beam-guide {
+  fill: none;
+  stroke: #85ced1;
+  stroke-opacity: 0.1;
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.sw-map-beam-trail {
+  fill: none;
+  stroke: #85ced1;
+  stroke-opacity: 0.88;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.sw-map-beam-core {
+  fill: none;
+  stroke: #f8fafc;
+  stroke-opacity: 0.72;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.sw-map-beam-head {
+  fill: #85ced1;
+  pointer-events: none;
+}
+
+.sw-map-beam-head-spark {
+  fill: #f8fafc;
+  pointer-events: none;
+}
+
+/* Estado 3: Impacto transitorio y ola expansiva radial recortada a la comuna destino (0,7 s, RF-12) */
+.sw-map-wave-surface,
+.sw-map-wave-fill,
+.sw-map-wave-border {
+  pointer-events: none;
+}
+
+.sw-map-ripple-ring {
+  fill: none;
+  stroke: #85ced1;
+  pointer-events: none;
+}
+
+.sw-map-impact-core {
+  fill: #85ced1;
+  pointer-events: none;
+}
+
+/* Polígonos y nodos comunales interactivos (Estados 2, 3 y 4) */
+.sw-map-node {
+  cursor: pointer;
+}
+
+.sw-map-node:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sw-map-node:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 2px;
+}
+
+.sw-map-commune-polygon {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: all;
+  transition: fill 160ms ease, stroke 160ms ease, stroke-width 160ms ease;
+}
+
+.sw-map-node.is-active .sw-map-commune-polygon {
+  fill: rgba(133, 206, 209, 0.14);
+  stroke: #85ced1;
+  stroke-width: 1.75;
+}
+
+.sw-map-node.is-focused .sw-map-commune-polygon,
+.sw-map-node:focus-visible .sw-map-commune-polygon {
+  stroke: #85ced1;
+  stroke-width: 2;
+}
+
+/* Estado 2: Nodo central comunal en reposo (#b6c2cc sobre #0c1317 -> contraste >= 3:1) */
+.sw-map-node-core {
+  fill: #b6c2cc;
+  opacity: 1;
+  transition: fill 160ms ease, opacity 160ms ease;
+}
+
+/* Estado 3: Nodo impactado transitoriamente por un haz de luz (RF-5, RF-12) */
+.sw-map-node.is-impacted .sw-map-node-core {
+  fill: #85ced1;
+}
+
+/* Estado 4: Nodo activo (hover, fijado por clic/toque o foco de teclado) */
+.sw-map-node.is-active .sw-map-node-core {
+  fill: #85ced1;
+}
+
+.sw-map-node-halo {
+  fill: rgba(133, 206, 209, 0.18);
+  stroke: #85ced1;
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+
+.sw-map-node-focus-ring {
+  fill: none;
+  stroke: #85ced1;
+  stroke-width: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.sw-map-node:focus-visible .sw-map-node-focus-ring,
+.sw-map-node.is-focused .sw-map-node-focus-ring {
+  opacity: 1;
+}
+
+/* Etiqueta flotante de comuna (RF-5, RF-14, RF-15, RF-16, RNF-1, RNF-5, WCAG 1.4.13) */
+.sw-map-tooltip {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  background-color: #142026;
+  color: #f8fafc;
+  border: 1px solid #b6c2cc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 26px rgba(12, 19, 23, 0.45);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  width: max-content;
+  max-width: min(260px, calc(100% - 24px));
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* Puente invisible para mantener el puntero sobre la etiqueta sin parpadeos (WCAG 1.4.13) */
+.sw-map-tooltip[data-placement="above"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+}
+
+.sw-map-tooltip[data-placement="below"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 18px;
+}
+
+.sw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Adaptabilidad responsiva (RF-19, RNF-5) */
+@media (max-width: 1023px) {
+  .sw-coverage-map {
+    min-height: clamp(300px, 48svh, 540px);
+    margin-top: 12px;
+  }
+
+  .sw-coverage-map-svg {
+    max-height: min(58svh, 540px);
+  }
+}
+
+@media (max-width: 480px) {
+  .sw-coverage-map {
+    min-height: clamp(260px, 44svh, 400px);
+    margin-top: 8px;
+  }
+
+  .sw-coverage-map-svg {
+    max-height: min(50svh, 380px);
+  }
+
+  .sw-map-tooltip {
+    padding: 7px 12px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-height: 680px) {
+  .sw-coverage-map {
+    min-height: 280px;
+  }
+
+  .sw-coverage-map-svg {
+    max-height: 460px;
+  }
+}
+
+/* Preferencia de movimiento reducido (RF-18) */
+@media (prefers-reduced-motion: reduce) {
+  .sw-map-commune-polygon,
+  .sw-map-node-core,
+  .sw-map-node-halo,
+  .sw-map-node-focus-ring,
+  .sw-map-tooltip {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,211 @@
+[
+  {
+    "source": "cotizador-interactivo-panelios",
+    "owner": "owner",
+    "ubicacion": {
+      "comuna": "Peñalolén",
+      "address": "valle hermoso 1373",
+      "lat": -33.4729992,
+      "lng": -70.5325382,
+      "utility": "Enel"
+    },
+    "consumo": {
+      "billMode": "clp",
+      "billClp": 10000,
+      "kwhMonth": 41
+    },
+    "sistema": "Off-Grid",
+    "techo": "zinc",
+    "estetica": 8,
+    "calculo": {
+      "panels": 2,
+      "panelWatts": 445,
+      "panelType": "Full Black 445W",
+      "kwp": 0.89,
+      "estKwhMonth": 112,
+      "inverterLabel": "Inversor Off-Grid 3 kW",
+      "batteryCount": 1,
+      "batteryKwh": 6,
+      "totalCostClp": 2118800,
+      "monthlyBenefitClp": 10000,
+      "annualSavingsClp": 120000,
+      "surplusClpMonth": 0,
+      "paybackYears": 17.656666666666666
+    },
+    "contacto": {
+      "nombre": "nicolas soto",
+      "telefono": "+56983308180",
+      "email": "nicolas.soto.c.99@gmail.com"
+    },
+    "id": "PNL-1797026907680",
+    "createdAt": "2026-12-11T22:08:27.680Z",
+    "status": "Contactado",
+    "notes": "",
+    "notifyTargets": {
+      "email": "gmromanivan@gmail.com",
+      "whatsapp": "+569 65919089"
+    }
+  },
+  {
+    "id": "PNL-1796608078054",
+    "createdAt": "2026-12-07T01:47:58.054Z",
+    "status": "Cerrado",
+    "notifyTargets": {
+      "email": "gmromanivan@gmail.com",
+      "whatsapp": "+569 65919089"
+    },
+    "source": "cotizador-interactivo-panelios",
+    "owner": "owner",
+    "ubicacion": {
+      "comuna": "El Bosque",
+      "address": "rio tolten 5058",
+      "lat": -34.3849562,
+      "lng": -70.8504533,
+      "utility": "CGE"
+    },
+    "consumo": {
+      "billMode": "clp",
+      "billClp": 85000,
+      "kwhMonth": 342
+    },
+    "sistema": "Off-Grid",
+    "techo": "losa-cemento",
+    "estetica": 5,
+    "calculo": {
+      "panels": 9,
+      "panelWatts": 580,
+      "panelType": "Tier 1 Monocristalino 580W",
+      "kwp": 5.22,
+      "estKwhMonth": 658,
+      "inverterLabel": "Inversor Off-Grid 8 kW",
+      "batteryCount": 1,
+      "batteryKwh": 6,
+      "totalCostClp": 6102400,
+      "monthlyBenefitClp": 85000,
+      "annualSavingsClp": 1020000,
+      "surplusClpMonth": 0,
+      "paybackYears": 5.982745098039215
+    },
+    "contacto": {
+      "nombre": "daniel ayala",
+      "telefono": "+56942962046",
+      "email": "danielbm3012@gmail.com"
+    }
+  },
+  {
+    "id": "PNL-1795879079232",
+    "createdAt": "2026-11-28T15:17:59.232Z",
+    "status": "Aún sin contactar",
+    "notifyTargets": {
+      "email": "gmromanivan@gmail.com",
+      "whatsapp": "+569 65919089"
+    },
+    "source": "cotizador-interactivo-panelios",
+    "owner": "owner",
+    "ubicacion": {
+      "comuna": "Las Condes",
+      "address": "",
+      "lat": -33.4117,
+      "lng": -70.5669,
+      "utility": "Enel"
+    },
+    "consumo": {
+      "billMode": "clp",
+      "billClp": 70000,
+      "kwhMonth": 284
+    },
+    "sistema": "Híbrido",
+    "techo": "teja-asfaltica",
+    "estetica": 5,
+    "calculo": {
+      "panels": 7,
+      "panelWatts": 580,
+      "panelType": "Tier 1 Monocristalino 580W",
+      "kwp": 4.06,
+      "estKwhMonth": 512,
+      "inverterLabel": "Inversor Híbrido 5 kW",
+      "batteryCount": 1,
+      "batteryKwh": 6,
+      "totalCostClp": 5035200,
+      "monthlyBenefitClp": 71151,
+      "annualSavingsClp": 853812,
+      "surplusClpMonth": 1151,
+      "paybackYears": 5.897316973760032
+    },
+    "contacto": {
+      "nombre": "daniel ayala",
+      "telefono": "+56942962046",
+      "email": "danielbm3012@gmail.com"
+    }
+  },
+  {
+    "id": "PNL-1795756216561",
+    "createdAt": "2026-11-27T05:10:16.562Z",
+    "status": "Aún sin contactar",
+    "notifyTargets": {
+      "email": "gmromanivan@gmail.com",
+      "whatsapp": "+569 65919089"
+    },
+    "nombre": "Prueba Verificacion",
+    "telefono": "+56912345678",
+    "email": "prueba@example.com",
+    "comuna": "Providencia",
+    "tipoVivienda": "casa",
+    "tipoTecho": "teja",
+    "gastoMensualClp": 120000,
+    "tipoSistema": "hibrido",
+    "aceptaContacto": true
+  },
+  {
+    "id": "SW-1793294298981",
+    "createdAt": "2026-10-29T17:18:18.982Z",
+    "status": "Aún sin contactar",
+    "notifyTargets": {
+      "email": "gmromanivan@gmail.com",
+      "whatsapp": "+569 65919089"
+    },
+    "ubicacion": {
+      "region": "Región de Valparaíso",
+      "comuna": "Calera de Tango",
+      "direccion": "rio tolten 5058",
+      "roofPin": {
+        "lat": -33.408677,
+        "lng": -70.56712,
+        "xPercent": 49.15201099246252,
+        "yPercent": 44.68332926432292
+      }
+    },
+    "sistema": "On-Grid",
+    "horasAutonomia": null,
+    "tipoVivienda": "Casa",
+    "relacionPropiedad": "Dueño",
+    "materialTecho": "Teja chilena",
+    "distanciaMedidorMetros": 10,
+    "empresaElectrica": "Enel",
+    "consumo": {
+      "modo": "clp",
+      "boletaMensualClp": 80000,
+      "consumoMensualKwh": 400
+    },
+    "metodoPago": "Al contado",
+    "plazoInstalacion": "Ya",
+    "importanciaEstetica": 7,
+    "contacto": {
+      "telefono": "+56942962046",
+      "email": "daniel.ayala@ug.uchile.cl",
+      "aceptaContacto": true
+    },
+    "calculo": {
+      "panelCount": 8,
+      "panelWatts": 580,
+      "totalWatts": 4640,
+      "totalKwp": 4.64,
+      "panelUnitPriceClp": 680000,
+      "referenceWattValueClp": 17647,
+      "panelsSubtotalClp": 5440000,
+      "meterTranches": 1,
+      "meterDistanceCostClp": 50000,
+      "totalEstimadoClp": 5490000
+    }
+  }
+]

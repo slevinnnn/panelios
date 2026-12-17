@@ -1,0 +1,106 @@
+[
+  {
+    "id": "AUD-1797485439619-8afa84b5",
+    "timestamp": "2026-12-17T05:30:39.619Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cerró sesión en el panel"
+  },
+  {
+    "id": "AUD-1797485354655-f64003aa",
+    "timestamp": "2026-12-17T05:29:14.655Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cambió el estado de PNL-1797026907680 de \"Descartado\" a \"Contactado\""
+  },
+  {
+    "id": "AUD-1797485325037-4ddd15c5",
+    "timestamp": "2026-12-17T05:28:45.037Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Inició sesión en el panel"
+  },
+  {
+    "id": "AUD-1797028525228-8acc2f19",
+    "timestamp": "2026-12-11T22:35:25.228Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cerró sesión en el panel"
+  },
+  {
+    "id": "AUD-1797028313232-902ad0f5",
+    "timestamp": "2026-12-11T22:31:53.232Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cambió el estado de PNL-1797026907680 de \"Nuevo\" a \"Descartado\""
+  },
+  {
+    "id": "AUD-1797028286083-b9c0e9f2",
+    "timestamp": "2026-12-11T22:31:26.083Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Inició sesión en el panel"
+  },
+  {
+    "id": "AUD-1797020712517-f27ef999",
+    "timestamp": "2026-12-11T20:25:12.517Z",
+    "actorId": "acc-owner",
+    "actorName": "Super Admin Panelios",
+    "actorRole": "Super Admin",
+    "action": "Descargó respaldo JSON completo de la plataforma"
+  },
+  {
+    "id": "AUD-1796766437382-7214f324",
+    "timestamp": "2026-12-08T21:47:17.382Z",
+    "actorId": "acc-owner",
+    "actorName": "Super Admin Panelios",
+    "actorRole": "Super Admin",
+    "action": "Cerró sesión en el panel"
+  },
+  {
+    "id": "AUD-1796766376523-49980590",
+    "timestamp": "2026-12-08T21:46:16.523Z",
+    "actorId": "acc-owner",
+    "actorName": "Super Admin Panelios",
+    "actorRole": "Super Admin",
+    "action": "Inició sesión en el panel"
+  },
+  {
+    "id": "AUD-1796766343225-31a3514f",
+    "timestamp": "2026-12-08T21:45:43.225Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cerró sesión en el panel"
+  },
+  {
+    "id": "AUD-1796766306493-029cb04e",
+    "timestamp": "2026-12-08T21:45:06.493Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cambió el estado de PNL-1796608078054 de \"Contactado\" a \"Cerrado\""
+  },
+  {
+    "id": "AUD-1796766252370-b083bd84",
+    "timestamp": "2026-12-08T21:44:12.370Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Cambió el estado de PNL-1796608078054 de \"Nuevo\" a \"Contactado\""
+  },
+  {
+    "id": "AUD-1796766188931-9ffe43e6",
+    "timestamp": "2026-12-08T21:43:08.931Z",
+    "actorId": "acc-admin-default",
+    "actorName": "Admin Comercial Panelios",
+    "actorRole": "Admin",
+    "action": "Inició sesión en el panel"
+  }
+]

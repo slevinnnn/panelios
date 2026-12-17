@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Panelios — Pantallas de mantención programada y pausa del cotizador (Spec 009)
+   Sistema visual Platino & Aqua Volt (RNF-1, RNF-3, RNF-4)
+   ========================================================================== */
+
+.pnl-maintenance-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  background: #edf1f4;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  font-family:
+    var(--font-host-grotesk), "Host Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.pnl-maintenance-card {
+  width: 100%;
+  max-width: 540px;
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 20px;
+  padding: clamp(28px, 5vw, 44px);
+  box-shadow: 0 12px 30px rgba(12, 19, 23, 0.08);
+  text-align: center;
+}
+
+.pnl-maintenance-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #0b1526;
+  margin-bottom: 24px;
+}
+
+.pnl-maintenance-logo {
+  width: 44px;
+  height: 28px;
+  display: block;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.pnl-maintenance-wordmark {
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  color: #0b1526;
+}
+
+.pnl-maintenance-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #eef8f9;
+  border: 1px solid #b6c2cc;
+  color: #2a7d81;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.pnl-maintenance-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #85ced1;
+  flex-shrink: 0;
+}
+
+.pnl-maintenance-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+.pnl-maintenance-copy {
+  margin: 0 auto 24px;
+  max-width: 44ch;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: #475569;
+}
+
+.pnl-maintenance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.pnl-maintenance-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: #85ced1;
+  color: #04262b;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+
+.pnl-maintenance-cta:hover {
+  background: #6bbec2;
+}
+
+.pnl-maintenance-cta:focus-visible,
+.pnl-maintenance-contact-link:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-maintenance-contact {
+  padding-top: 20px;
+  border-top: 1px solid #b6c2cc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.pnl-maintenance-contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pnl-maintenance-contact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #2a7d81;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+
+.pnl-maintenance-contact-link:hover {
+  color: #216468;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pnl-maintenance-cta {
+    transition: none;
+  }
+}

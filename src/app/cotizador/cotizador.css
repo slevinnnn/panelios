@@ -1,0 +1,1123 @@
+/* PANELIOS — Cotizador Solar Interactivo (Spec 007 — port 1:1 encapsulado bajo .panelios-cotizador-root) */
+
+.panelios-cotizador-root {
+  --ink: #0b1526;
+  --slate: #475569;
+  --muted: #64748b;
+  --bg: #ffffff;
+  --stage-bg: #f1f5f9;
+  --border: #e2e8f0;
+  --gold: #d97706;
+  --gold-soft: rgba(245, 158, 11, 0.12);
+  --emerald: #059669;
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --danger: #dc2626;
+
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.panelios-cotizador-root,
+.panelios-cotizador-root *,
+.panelios-cotizador-root *::before,
+.panelios-cotizador-root *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 50/50 Split-Screen App Shell */
+.panelios-cotizador-root .app-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* LEFT 50%: Live 2.5D House Builder Stage */
+.panelios-cotizador-root .house-pane {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #e8eef5 100%);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.panelios-cotizador-root .pane-header {
+  position: relative;
+  z-index: 5;
+  padding: 22px 28px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelios-cotizador-root .brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.panelios-cotizador-root .brand-mark {
+  width: 34px;
+  height: 21px;
+  fill: currentColor;
+}
+
+.panelios-cotizador-root .brand-name {
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+}
+
+.panelios-cotizador-root .live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--slate);
+}
+
+.panelios-cotizador-root .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+}
+
+.panelios-cotizador-root .canvas-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 300px;
+}
+
+.panelios-cotizador-root #houseCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.panelios-cotizador-root .live-specs-bar {
+  position: relative;
+  z-index: 5;
+  margin: 0 24px 22px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.panelios-cotizador-root .mini-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panelios-cotizador-root .mini-spec-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.panelios-cotizador-root .mini-spec-val {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* RIGHT 50%: Step-by-Step Interactive Form */
+.panelios-cotizador-root .form-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+.panelios-cotizador-root .mobile-brand-bar {
+  display: none;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelios-cotizador-root .progress-header {
+  padding: 24px clamp(24px, 5vw, 56px) 0;
+}
+
+.panelios-cotizador-root .progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.panelios-cotizador-root .progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.panelios-cotizador-root .progress-fill {
+  height: 100%;
+  width: 14%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b1526 0%, #d97706 100%);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panelios-cotizador-root .step-body {
+  flex: 1;
+  padding: clamp(24px, 4vw, 44px) clamp(24px, 5vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.panelios-cotizador-root .step-screen {
+  display: none;
+  animation: fadeSlide 0.3s ease;
+}
+
+.panelios-cotizador-root .step-screen.active {
+  display: block;
+}
+
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panelios-cotizador-root .q-title {
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.panelios-cotizador-root .q-sub {
+  font-size: 0.93rem;
+  color: var(--slate);
+  line-height: 1.55;
+  margin-bottom: 24px;
+}
+
+/* Tactile Option Cards */
+.panelios-cotizador-root .options-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.panelios-cotizador-root .options-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.panelios-cotizador-root .opt-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.panelios-cotizador-root .opt-card:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.panelios-cotizador-root .opt-card.selected {
+  border-color: var(--ink);
+  background: #f8fafc;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.panelios-cotizador-root .opt-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.panelios-cotizador-root .opt-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panelios-cotizador-root .opt-desc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.panelios-cotizador-root .opt-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+.panelios-cotizador-root .roof-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  flex-shrink: 0;
+}
+
+/* Alerts & Notices */
+.panelios-cotizador-root .notice-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  display: none;
+}
+
+.panelios-cotizador-root .notice-box.visible {
+  display: block;
+}
+
+.panelios-cotizador-root .notice-box.warn {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+}
+
+.panelios-cotizador-root .notice-box.block {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.panelios-cotizador-root .notice-box.info {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+/* Inputs & Map */
+.panelios-cotizador-root .field-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panelios-cotizador-root .field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate);
+  margin-bottom: 5px;
+}
+
+.panelios-cotizador-root .text-input,
+.panelios-cotizador-root .select-input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.panelios-cotizador-root .text-input:focus,
+.panelios-cotizador-root .select-input:focus {
+  border-color: var(--ink);
+}
+
+.panelios-cotizador-root .addr-search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.panelios-cotizador-root .addr-search-btn {
+  appearance: none;
+  border: none;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease;
+}
+
+.panelios-cotizador-root .addr-search-btn:hover {
+  background: #1e293b;
+}
+
+.panelios-cotizador-root .addr-status {
+  font-size: 11px;
+  color: var(--emerald);
+  min-height: 15px;
+  margin-bottom: 6px;
+}
+
+.panelios-cotizador-root .comuna-utility-wrap {
+  display: none;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+}
+
+.panelios-cotizador-root .comuna-utility-wrap.visible {
+  display: block;
+  animation: fadeSlide 0.25s ease;
+}
+
+.panelios-cotizador-root .comuna-utility-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.panelios-cotizador-root .utility-chip-btn {
+  appearance: none;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-align: center;
+}
+
+.panelios-cotizador-root .utility-chip-btn:hover {
+  border-color: #94a3b8;
+}
+
+.panelios-cotizador-root .utility-chip-btn.selected {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+.panelios-cotizador-root .offgrid-toggle-btn {
+  appearance: none;
+  margin-top: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px dashed #cbd5e1;
+  background: #ffffff;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.16s ease;
+}
+
+.panelios-cotizador-root .offgrid-toggle-btn:hover {
+  border-color: #94a3b8;
+  color: var(--ink);
+}
+
+.panelios-cotizador-root .offgrid-toggle-btn.active {
+  border-style: solid;
+  border-color: var(--ink);
+  background: #f8fafc;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.panelios-cotizador-root .sum-surplus-pill {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* Searchable Scrollable Comuna Combobox */
+.panelios-cotizador-root .comuna-combo {
+  position: relative;
+  width: 100%;
+}
+
+.panelios-cotizador-root .comuna-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.panelios-cotizador-root .comuna-input-wrap .text-input {
+  padding-right: 32px;
+}
+
+.panelios-cotizador-root .comuna-caret {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.panelios-cotizador-root .comuna-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+  z-index: 40;
+  display: none;
+  padding: 4px;
+}
+
+.panelios-cotizador-root .comuna-dropdown.open {
+  display: block;
+}
+
+.panelios-cotizador-root .comuna-option {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.87rem;
+  color: var(--ink);
+  cursor: pointer;
+  display: block;
+  transition: background 0.14s ease;
+}
+
+.panelios-cotizador-root .comuna-option:hover,
+.panelios-cotizador-root .comuna-option.active {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+
+.panelios-cotizador-root .comuna-empty {
+  padding: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.panelios-cotizador-root #roofMap {
+  width: 100%;
+  height: 220px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.panelios-cotizador-root .map-coords {
+  margin-top: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Sliders */
+.panelios-cotizador-root .slider-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  margin-top: 14px;
+}
+
+.panelios-cotizador-root .slider-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.panelios-cotizador-root .slider-big {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .slider-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.panelios-cotizador-root input[type="range"] {
+  width: 100%;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.panelios-cotizador-root .mode-pills {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.panelios-cotizador-root .mode-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+.panelios-cotizador-root .mode-pill.active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* Autonomy Chips */
+.panelios-cotizador-root .autonomy-wrap {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  display: none;
+}
+
+.panelios-cotizador-root .autonomy-wrap.visible {
+  display: block;
+}
+
+.panelios-cotizador-root .chip-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.panelios-cotizador-root .chip-btn {
+  appearance: none;
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.panelios-cotizador-root .chip-btn.selected {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+/* Aesthetics 1-10 Scale */
+.panelios-cotizador-root .scale-row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.panelios-cotizador-root .scale-btn {
+  appearance: none;
+  padding: 11px 0;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.panelios-cotizador-root .scale-btn:hover {
+  border-color: #94a3b8;
+}
+
+.panelios-cotizador-root .scale-btn.selected {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+.panelios-cotizador-root .scale-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+/* Final Summary Grid */
+.panelios-cotizador-root .summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.panelios-cotizador-root .sum-card {
+  position: relative;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.panelios-cotizador-root .tech-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Info Icon + Hover Tooltip */
+.panelios-cotizador-root .info-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: help;
+  transition: all 0.16s ease;
+  padding: 0;
+}
+
+.panelios-cotizador-root .info-trigger:hover,
+.panelios-cotizador-root .info-trigger:focus-visible {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+  outline: none;
+}
+
+.panelios-cotizador-root .sum-card .info-trigger {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.panelios-cotizador-root .info-tooltip {
+  position: absolute;
+  width: 265px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: #0b1526;
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.48;
+  text-align: left;
+  box-shadow: 0 16px 36px rgba(11, 21, 38, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  z-index: 60;
+}
+
+.panelios-cotizador-root .info-trigger:hover .info-tooltip,
+.panelios-cotizador-root .info-trigger:focus-visible .info-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Tooltip placement for summary card (opens upward-right or upward-left safely) */
+.panelios-cotizador-root .sum-card .info-tooltip {
+  bottom: calc(100% + 8px);
+  right: 0;
+}
+
+/* Tooltip placement for animation stage header (opens downward-right aligned) */
+.panelios-cotizador-root .stage-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panelios-cotizador-root .stage-info-trigger .info-tooltip {
+  top: calc(100% + 8px);
+  right: 0;
+  width: 328px;
+  padding: 14px;
+}
+
+.panelios-cotizador-root .tt-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+  margin-bottom: 10px;
+}
+
+.panelios-cotizador-root .tt-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 10px;
+}
+
+.panelios-cotizador-root .tt-row:last-child {
+  margin-bottom: 0;
+}
+
+.panelios-cotizador-root .tt-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 50% 45%, #f8fafc 0%, #dde6f0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.panelios-cotizador-root .tt-thumb svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+
+.panelios-cotizador-root .tt-item-name {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.panelios-cotizador-root .tt-item-desc {
+  display: block;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.38;
+}
+
+.panelios-cotizador-root .tt-calc-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.panelios-cotizador-root .tt-calc-line.total {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.panelios-cotizador-root .sum-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.panelios-cotizador-root .sum-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.panelios-cotizador-root .sum-sub {
+  font-size: 0.78rem;
+  color: var(--slate);
+  margin-top: 3px;
+}
+
+.panelios-cotizador-root .cost-banner {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1526 0%, #17253e 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panelios-cotizador-root .cost-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: rgba(226, 232, 240, 0.78);
+  margin-bottom: 3px;
+}
+
+.panelios-cotizador-root .cost-val {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .cost-hidden-msg {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #f8fafc;
+}
+
+.panelios-cotizador-root .cost-detail {
+  font-size: 0.8rem;
+  color: rgba(226, 232, 240, 0.82);
+  text-align: right;
+  line-height: 1.4;
+}
+
+.panelios-cotizador-root .contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panelios-cotizador-root .mobile-final-house {
+  display: none;
+  width: 100%;
+  height: 240px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 45%, #f8fafc 0%, #e2e8f0 100%);
+  margin-bottom: 18px;
+}
+
+.panelios-cotizador-root #mobileHouseCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Footer Navigation Buttons */
+.panelios-cotizador-root .step-footer {
+  padding: 18px clamp(24px, 5vw, 56px) 26px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelios-cotizador-root .btn-back {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 11px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.panelios-cotizador-root .btn-back:hover:not(:disabled) {
+  border-color: #94a3b8;
+  color: var(--ink);
+}
+
+.panelios-cotizador-root .btn-back:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panelios-cotizador-root .btn-next {
+  appearance: none;
+  border: none;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 12px 26px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.18s ease, transform 0.12s ease;
+}
+
+.panelios-cotizador-root .btn-next:hover:not(:disabled) {
+  background: #1e293b;
+  transform: translateY(-1px);
+}
+
+.panelios-cotizador-root .btn-next:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.panelios-cotizador-root .sent-banner {
+  display: none;
+  padding: 16px;
+  border-radius: 14px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-top: 12px;
+}
+
+.panelios-cotizador-root .sent-banner.visible {
+  display: block;
+}
+
+/* Mobile Mode: Hide 50% House Stage during questions, reveal built house on final summary! */
+@media (max-width: 900px) {
+  .panelios-cotizador-root .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .panelios-cotizador-root .house-pane {
+    display: none;
+  }
+  .panelios-cotizador-root .mobile-brand-bar {
+    display: flex;
+  }
+  .panelios-cotizador-root .mobile-final-house {
+    display: block;
+  }
+  .panelios-cotizador-root .field-row,
+  .panelios-cotizador-root .contact-grid {
+    grid-template-columns: 1fr;
+  }
+  .panelios-cotizador-root .options-grid.cols-2 {
+    grid-template-columns: 1fr;
+  }
+  .panelios-cotizador-root .scale-row {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+/* RF-13.3 / RNF-2: evitar recorte lateral de #savingsCalcTooltip en móvil estrecho (360×640) */
+@media (max-width: 520px) {
+  .panelios-cotizador-root .sum-card .info-tooltip,
+  .panelios-cotizador-root #savingsCalcTooltip {
+    left: calc(-50vw + 61px);
+    right: auto;
+    width: min(265px, calc(100vw - 48px));
+    max-width: calc(100vw - 48px);
+  }
+}

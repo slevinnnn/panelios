@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Panelios — Sección Servicio de Postventa en Inicio (#postventa)
+   Patrón limpio foto izquierda + 3 pilares desplegables derecha (10 s)
+   Paleta Platino & Aqua Splash · Spec 010: RF-20, RF-21, RNF-1..RNF-4, CL-3, CL-5
+   ========================================================================== */
+
+.home-postventa-section {
+  background-color: var(--bg-canvas, #ffffff);
+  color: var(--ink-primary, #0f172a);
+  scroll-margin-top: 104px;
+}
+
+.home-postventa-header {
+  max-width: 72ch;
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+
+.home-postventa-intro {
+  max-width: 68ch;
+}
+
+.home-postventa-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 48px);
+  align-items: stretch;
+}
+
+.home-postventa-media {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    var(--bg-carbon-elevated, #142026) 0%,
+    var(--bg-carbon, #0c1317) 100%
+  );
+  border: 1px solid var(--border-platinum, #b6c2cc);
+  min-height: 410px;
+  aspect-ratio: 16 / 11;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    0 20px 48px rgba(15, 23, 42, 0.08);
+}
+
+.home-postventa-photo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.home-postventa-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.home-postventa-photo-fallback {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    155deg,
+    var(--bg-carbon-elevated, #142026) 0%,
+    var(--bg-carbon, #0c1317) 100%
+  );
+}
+
+.home-postventa-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-postventa-row {
+  position: relative;
+  border-radius: 20px;
+  background-color: var(--ink-on-dark, #f8fafc);
+  border: 1px solid var(--ink-on-dark-muted, #cbd5e1);
+  overflow: hidden;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.home-postventa-row.is-active {
+  background-color: var(--bg-canvas, #ffffff);
+  border-color: var(--accent-electric, #2a7d81);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 16px 36px rgba(42, 125, 129, 0.09);
+}
+
+.home-postventa-row-heading {
+  margin: 0;
+}
+
+.home-postventa-trigger {
+  width: 100%;
+  min-height: 64px;
+  padding: 20px 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary, #0f172a);
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.home-postventa-trigger:focus-visible {
+  outline: 2px solid var(--accent-electric, #2a7d81);
+  outline-offset: -3px;
+  border-radius: 18px;
+}
+
+.home-postventa-title {
+  color: var(--ink-primary, #0f172a);
+}
+
+.home-postventa-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background-color: var(--bg-platinum-soft, #edf1f4);
+  color: var(--ink-secondary, #475569);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.home-postventa-row.is-active .home-postventa-plus {
+  transform: rotate(45deg);
+  background-color: var(--accent-electric, #2a7d81);
+  color: var(--bg-canvas, #ffffff);
+}
+
+.home-postventa-panel-shell,
+.home-postventa-panel-motion {
+  overflow: hidden;
+}
+
+.home-postventa-description {
+  margin: 0;
+  padding: 0 24px 24px;
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: var(--ink-secondary, #475569);
+}
+
+.home-postventa-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: var(--bg-platinum-soft, #edf1f4);
+  overflow: hidden;
+}
+
+.home-postventa-progress-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    var(--accent-electric, #2a7d81) 0%,
+    var(--accent-aqua, #85ced1) 100%
+  );
+  animation: homePostventaProgress 10s linear forwards;
+}
+
+.home-postventa-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes homePostventaProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Adaptación tableta y móvil hasta 360 px (RNF-4, CL-5) */
+@media (max-width: 900px) {
+  .home-postventa-split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .home-postventa-media {
+    min-height: 260px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .home-postventa-trigger {
+    padding: 16px 18px;
+  }
+
+  .home-postventa-description {
+    padding: 0 18px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-postventa-media {
+    min-height: 220px;
+    border-radius: 16px;
+  }
+
+  .home-postventa-row {
+    border-radius: 16px;
+  }
+
+  .home-postventa-trigger {
+    font-size: 1rem;
+  }
+}
+
+/* Movimiento reducido acotado exclusivamente a #postventa (RNF-4) */
+@media (prefers-reduced-motion: reduce) {
+  .home-postventa-progress-fill {
+    animation: none;
+  }
+
+  .home-postventa-row,
+  .home-postventa-plus {
+    transition: none;
+  }
+
+  .home-postventa-row.is-active .home-postventa-plus {
+    transform: rotate(45deg);
+  }
+}

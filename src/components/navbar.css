@@ -1,0 +1,662 @@
+/* ==========================================================================
+   Panelios — Barra de navegación fija de dos estados (Spec 006)
+   Estado 1 (hero-overlay): réplica 1:1 transparente del HTML de referencia
+   Estado 2 (dark-surface / light-surface): pastilla flotante glassmorphism
+   RF-8 a RF-14, RF-17, RNF-1 a RNF-3, CL-2, CL-4, CL-5, CL-6, CL-7, CL-8
+   ========================================================================== */
+
+.sw-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 100;
+  font-family: inherit;
+  transition:
+    top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sw-navbar[data-pill="true"] {
+  top: 16px;
+}
+
+.sw-navbar-pill {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 22px clamp(20px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Superficie 1: hero-overlay (scrollY < 40 en "/") — 1:1 HTML Panelios
+   -------------------------------------------------------------------------- */
+
+.sw-navbar[data-surface="hero-overlay"] {
+  top: 0;
+  --pnl-brand-color: #ffffff;
+  --pnl-link-color: rgba(248, 250, 252, 0.86);
+  --pnl-link-hover: #ffffff;
+  --pnl-link-active: #ffffff;
+  --pnl-focus-ring: #ffffff;
+  --pnl-cta-bg: rgba(255, 255, 255, 0.14);
+  --pnl-cta-border: rgba(255, 255, 255, 0.34);
+  --pnl-cta-color: #ffffff;
+  --pnl-cta-hover-bg: #ffffff;
+  --pnl-cta-hover-color: #0b1526;
+  --pnl-cta-hover-border: #ffffff;
+  --pnl-cta-active-ring: 0 0 0 2px rgba(255, 255, 255, 0.45);
+  --pnl-login-bg: transparent;
+  --pnl-login-border: rgba(255, 255, 255, 0.34);
+  --pnl-login-color: rgba(248, 250, 252, 0.94);
+  --pnl-login-hover-bg: rgba(255, 255, 255, 0.14);
+  --pnl-login-hover-color: #ffffff;
+  --pnl-login-hover-border: rgba(255, 255, 255, 0.65);
+  --pnl-toggle-bg: rgba(11, 21, 38, 0.45);
+  --pnl-toggle-border: rgba(255, 255, 255, 0.26);
+  --pnl-toggle-color: #ffffff;
+  --pnl-dropdown-bg: rgba(10, 18, 32, 0.90);
+  --pnl-dropdown-border: rgba(255, 255, 255, 0.16);
+  --pnl-dropdown-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --pnl-dropdown-hover: rgba(255, 255, 255, 0.10);
+  --pnl-dropdown-title: #ffffff;
+  --pnl-dropdown-desc: rgba(226, 232, 240, 0.72);
+  --pnl-drawer-bg: rgba(11, 21, 38, 0.94);
+  --pnl-drawer-border: rgba(255, 255, 255, 0.14);
+  --pnl-drawer-shadow: 0 20px 48px rgba(0, 0, 0, 0.44);
+  --pnl-drawer-link: #f1f5f9;
+  --pnl-drawer-sublink: rgba(226, 232, 240, 0.78);
+  --pnl-drawer-divider: rgba(255, 255, 255, 0.16);
+}
+
+.sw-navbar[data-surface="hero-overlay"] .sw-navbar-pill {
+  width: 100%;
+  max-width: 1260px;
+  padding: 22px clamp(20px, 4vw, 48px);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* --------------------------------------------------------------------------
+   Superficie 2: dark-surface (pastilla glassmorphism oscura, Logo 3B)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar[data-surface="dark-surface"] {
+  top: 16px;
+  --pnl-brand-color: #ffffff;
+  --pnl-link-color: rgba(255, 255, 255, 0.90);
+  --pnl-link-hover: #ffffff;
+  --pnl-link-active: #85ced1;
+  --pnl-focus-ring: #85ced1;
+  --pnl-cta-bg: #85ced1;
+  --pnl-cta-border: #85ced1;
+  --pnl-cta-color: #04262b;
+  --pnl-cta-hover-bg: #9edcdf;
+  --pnl-cta-hover-color: #04262b;
+  --pnl-cta-hover-border: #9edcdf;
+  --pnl-cta-active-ring: 0 0 0 2px rgba(133, 206, 209, 0.48);
+  --pnl-login-bg: transparent;
+  --pnl-login-border: rgba(255, 255, 255, 0.28);
+  --pnl-login-color: rgba(248, 250, 252, 0.94);
+  --pnl-login-hover-bg: rgba(255, 255, 255, 0.12);
+  --pnl-login-hover-color: #85ced1;
+  --pnl-login-hover-border: rgba(133, 206, 209, 0.65);
+  --pnl-toggle-bg: rgba(11, 21, 38, 0.45);
+  --pnl-toggle-border: rgba(255, 255, 255, 0.26);
+  --pnl-toggle-color: #ffffff;
+  --pnl-dropdown-bg: rgba(10, 18, 32, 0.92);
+  --pnl-dropdown-border: rgba(255, 255, 255, 0.16);
+  --pnl-dropdown-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --pnl-dropdown-hover: rgba(255, 255, 255, 0.10);
+  --pnl-dropdown-title: #ffffff;
+  --pnl-dropdown-desc: rgba(226, 232, 240, 0.76);
+  --pnl-drawer-bg: rgba(11, 21, 38, 0.94);
+  --pnl-drawer-border: rgba(255, 255, 255, 0.16);
+  --pnl-drawer-shadow: 0 20px 48px rgba(0, 0, 0, 0.44);
+  --pnl-drawer-link: #f1f5f9;
+  --pnl-drawer-sublink: rgba(226, 232, 240, 0.78);
+  --pnl-drawer-divider: rgba(255, 255, 255, 0.16);
+}
+
+.sw-navbar[data-surface="dark-surface"] .sw-navbar-pill {
+  width: min(1160px, calc(100% - 24px));
+  max-width: 1160px;
+  padding: 10px 14px 10px 22px;
+  border-radius: 999px;
+  background: rgba(11, 21, 38, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 36px rgba(8, 14, 26, 0.34);
+}
+
+/* --------------------------------------------------------------------------
+   Superficie 3: light-surface (pastilla glassmorphism clara, Logo 3A)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar[data-surface="light-surface"] {
+  top: 16px;
+  --pnl-brand-color: #0b1526;
+  --pnl-link-color: #0b1526;
+  --pnl-link-hover: #2a7d81;
+  --pnl-link-active: #2a7d81;
+  --pnl-focus-ring: #2a7d81;
+  --pnl-cta-bg: #85ced1;
+  --pnl-cta-border: #85ced1;
+  --pnl-cta-color: #04262b;
+  --pnl-cta-hover-bg: #9edcdf;
+  --pnl-cta-hover-color: #04262b;
+  --pnl-cta-hover-border: #9edcdf;
+  --pnl-cta-active-ring: 0 0 0 2px rgba(42, 125, 129, 0.36);
+  --pnl-login-bg: transparent;
+  --pnl-login-border: #64748b;
+  --pnl-login-color: #0b1526;
+  --pnl-login-hover-bg: #eef8f9;
+  --pnl-login-hover-color: #2a7d81;
+  --pnl-login-hover-border: #2a7d81;
+  --pnl-toggle-bg: rgba(255, 255, 255, 0.78);
+  --pnl-toggle-border: rgba(182, 194, 204, 0.85);
+  --pnl-toggle-color: #0b1526;
+  --pnl-dropdown-bg: rgba(255, 255, 255, 0.96);
+  --pnl-dropdown-border: rgba(182, 194, 204, 0.75);
+  --pnl-dropdown-shadow: 0 18px 40px rgba(11, 21, 38, 0.14);
+  --pnl-dropdown-hover: rgba(11, 21, 38, 0.06);
+  --pnl-dropdown-title: #0b1526;
+  --pnl-dropdown-desc: #475569;
+  --pnl-drawer-bg: rgba(255, 255, 255, 0.96);
+  --pnl-drawer-border: rgba(182, 194, 204, 0.75);
+  --pnl-drawer-shadow: 0 18px 40px rgba(11, 21, 38, 0.14);
+  --pnl-drawer-link: #0b1526;
+  --pnl-drawer-sublink: #475569;
+  --pnl-drawer-divider: rgba(182, 194, 204, 0.75);
+}
+
+.sw-navbar[data-surface="light-surface"] .sw-navbar-pill {
+  width: min(1160px, calc(100% - 24px));
+  max-width: 1160px;
+  padding: 10px 14px 10px 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(182, 194, 204, 0.65);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 10px 28px rgba(11, 21, 38, 0.08);
+}
+
+/* Respaldo de alta opacidad cuando backdrop-filter no está soportado (CL-5, RNF-1) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sw-navbar[data-surface="hero-overlay"] .dropdown-menu,
+  .sw-navbar[data-surface="hero-overlay"] .mobile-drawer {
+    background: rgba(11, 21, 38, 0.98);
+  }
+
+  .sw-navbar[data-surface="hero-overlay"] .nav-cta {
+    background: rgba(11, 21, 38, 0.78);
+  }
+
+  .sw-navbar[data-surface="dark-surface"] .sw-navbar-pill,
+  .sw-navbar[data-surface="dark-surface"] .dropdown-menu,
+  .sw-navbar[data-surface="dark-surface"] .mobile-drawer {
+    background: rgba(11, 21, 38, 0.96);
+  }
+
+  .sw-navbar[data-surface="light-surface"] .sw-navbar-pill,
+  .sw-navbar[data-surface="light-surface"] .dropdown-menu,
+  .sw-navbar[data-surface="light-surface"] .mobile-drawer {
+    background: rgba(255, 255, 255, 0.98);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Marca PANELIOS + Logo vectorial Helios (Logo 3B / 3A vía currentColor)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar .brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--pnl-brand-color, #ffffff);
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: 999px;
+  transition: color 0.22s ease;
+}
+
+.sw-navbar .brand-mark {
+  width: 38px;
+  height: 24px;
+  display: block;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.sw-navbar .brand-wordmark {
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Enlaces de escritorio y desplegable Soluciones (RF-8, RF-10, RF-11, RF-17)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar .sw-navbar-desktop-nav {
+  display: flex;
+  align-items: center;
+}
+
+.sw-navbar .nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.6vw, 34px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sw-navbar .nav-links a {
+  color: var(--pnl-link-color, rgba(248, 250, 252, 0.86));
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 450;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: color 200ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-navbar .nav-links a:hover {
+  color: var(--pnl-link-hover, #ffffff);
+}
+
+.sw-navbar .nav-links a.is-active {
+  color: var(--pnl-link-active, #ffffff);
+  font-weight: 600;
+}
+
+/* Desplegable de Soluciones (disparador único + chevron SVG rotatorio) */
+.sw-navbar .nav-dropdown {
+  position: relative;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
+}
+
+.sw-navbar .nav-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.sw-navbar .nav-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.22s ease;
+}
+
+.sw-navbar .nav-dropdown.is-open .nav-chevron {
+  transform: rotate(180deg);
+}
+
+.sw-navbar .dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  min-width: 248px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--pnl-dropdown-bg, rgba(10, 18, 32, 0.90));
+  border: 1px solid var(--pnl-dropdown-border, rgba(255, 255, 255, 0.16));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--pnl-dropdown-shadow, 0 20px 48px rgba(0, 0, 0, 0.48));
+  z-index: 40;
+  animation: pnl-dropdown-in 0.2s ease;
+}
+
+/* Puente invisible para evitar cierre accidental al cruzar los 4px entre el disparador y el menú */
+.sw-navbar .dropdown-menu::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 0;
+  right: 0;
+  height: 14px;
+}
+
+.sw-navbar .dropdown-menu li {
+  margin: 0;
+  padding: 0;
+}
+
+.sw-navbar .dropdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  white-space: normal;
+  transition: background-color 0.18s ease;
+}
+
+.sw-navbar .dropdown-item:hover {
+  background: var(--pnl-dropdown-hover, rgba(255, 255, 255, 0.10));
+}
+
+.sw-navbar .dropdown-item-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--pnl-dropdown-title, #ffffff);
+  line-height: 1.3;
+}
+
+.sw-navbar .dropdown-item-desc {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--pnl-dropdown-desc, rgba(226, 232, 240, 0.72));
+  line-height: 1.35;
+}
+
+/* --------------------------------------------------------------------------
+   Acciones derechas: CTA Cotizar (sin ↗) + botón hamburguesa .menu-toggle
+   -------------------------------------------------------------------------- */
+
+.sw-navbar .nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sw-navbar .nav-login-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--pnl-login-border, rgba(255, 255, 255, 0.34));
+  background: var(--pnl-login-bg, transparent);
+  color: var(--pnl-login-color, rgba(248, 250, 252, 0.94));
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sw-navbar .nav-login-btn:hover {
+  background: var(--pnl-login-hover-bg, rgba(255, 255, 255, 0.14));
+  color: var(--pnl-login-hover-color, #ffffff);
+  border-color: var(--pnl-login-hover-border, rgba(255, 255, 255, 0.65));
+}
+
+.sw-navbar .nav-cta {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--pnl-cta-border, rgba(255, 255, 255, 0.34));
+  background: var(--pnl-cta-bg, rgba(255, 255, 255, 0.14));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--pnl-cta-color, #ffffff);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 10px 22px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    border-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-navbar .nav-cta:hover {
+  background: var(--pnl-cta-hover-bg, #ffffff);
+  color: var(--pnl-cta-hover-color, #0b1526);
+  border-color: var(--pnl-cta-hover-border, #ffffff);
+  transform: translateY(-2px);
+}
+
+.sw-navbar .nav-cta:active {
+  transform: translateY(0);
+}
+
+.sw-navbar .nav-cta.is-active {
+  box-shadow: var(--pnl-cta-active-ring, 0 0 0 2px rgba(42, 125, 129, 0.36));
+}
+
+.sw-navbar[data-surface="light-surface"] .nav-cta {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.sw-navbar .menu-toggle {
+  display: none;
+  appearance: none;
+  border: 1px solid var(--pnl-toggle-border, rgba(255, 255, 255, 0.26));
+  background: var(--pnl-toggle-bg, rgba(11, 21, 38, 0.45));
+  color: var(--pnl-toggle-color, #ffffff);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Cajón móvil .mobile-drawer fiel al HTML (RF-12, RNF-2, CL-8)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar .mobile-drawer {
+  display: none;
+  position: absolute;
+  top: 76px;
+  left: 20px;
+  right: 20px;
+  background: var(--pnl-drawer-bg, rgba(11, 21, 38, 0.94));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--pnl-drawer-border, rgba(255, 255, 255, 0.14));
+  border-radius: 18px;
+  box-shadow: var(--pnl-drawer-shadow, 0 20px 48px rgba(0, 0, 0, 0.44));
+  padding: 18px 20px;
+  z-index: 30;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sw-navbar[data-pill="true"] .mobile-drawer {
+  top: calc(100% + 10px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(1160px, calc(100% - 24px));
+}
+
+.sw-navbar .mobile-drawer.open {
+  display: flex;
+}
+
+.sw-navbar .mobile-drawer a {
+  color: var(--pnl-drawer-link, #f1f5f9);
+  text-decoration: none;
+  font-size: 0.96rem;
+  font-weight: 450;
+  line-height: 1.35;
+  padding: 4px 0;
+  transition: color 200ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-navbar .mobile-drawer a:hover {
+  color: var(--pnl-link-hover, #ffffff);
+}
+
+.sw-navbar .mobile-drawer a.is-active {
+  color: var(--pnl-link-active, #ffffff);
+  font-weight: 600;
+}
+
+.sw-navbar .mobile-sublinks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--pnl-drawer-divider, rgba(255, 255, 255, 0.16));
+  margin-top: -6px;
+  margin-bottom: 4px;
+}
+
+.sw-navbar .mobile-sublinks a {
+  font-size: 0.86rem;
+  color: var(--pnl-drawer-sublink, rgba(226, 232, 240, 0.78));
+}
+
+.sw-navbar .mobile-drawer .mobile-drawer-login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pnl-drawer-divider, rgba(255, 255, 255, 0.16));
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Accesibilidad de foco de teclado (RNF-1)
+   -------------------------------------------------------------------------- */
+
+.sw-navbar a:focus-visible,
+.sw-navbar button:focus-visible {
+  outline: 2px solid var(--pnl-focus-ring, #ffffff);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Animación sutil del desplegable
+   -------------------------------------------------------------------------- */
+
+@keyframes pnl-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Breakpoints responsivos exactos del HTML (860 px y 560 px — RNF-2, CL-8)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .sw-navbar .sw-navbar-desktop-nav,
+  .sw-navbar .nav-links,
+  .sw-navbar .nav-login-btn {
+    display: none;
+  }
+
+  .sw-navbar .menu-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 560px) {
+  .sw-navbar .nav-cta {
+    padding: 8px 16px;
+    font-size: 0.84rem;
+  }
+
+  .sw-navbar[data-pill="true"] .sw-navbar-pill {
+    padding: 8px 10px 8px 14px;
+    gap: 10px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Preferencia de movimiento reducido (CL-2)
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-navbar,
+  .sw-navbar-pill,
+  .sw-navbar .brand-link,
+  .sw-navbar .nav-links a,
+  .sw-navbar .nav-chevron,
+  .sw-navbar .dropdown-menu,
+  .sw-navbar .dropdown-item,
+  .sw-navbar .nav-login-btn,
+  .sw-navbar .nav-cta,
+  .sw-navbar .menu-toggle,
+  .sw-navbar .mobile-drawer,
+  .sw-navbar .mobile-drawer a {
+    transition: none;
+    animation: none;
+  }
+
+  .sw-navbar .nav-cta:hover {
+    transform: none;
+  }
+}

@@ -1,0 +1,286 @@
+/* ==========================================================================
+   Panelios — Sistema Unificado de Revelación estilo Openbrief (Spec 015)
+   Curva maestra ease-out de cola larga cubic-bezier(0.16, 1, 0.3, 1),
+   jerarquía de enfoque H1 / H2 / texto plano, y bloques sin desenfoque.
+   ========================================================================== */
+
+.sw-reveal-visual {
+  display: inline;
+}
+
+.sw-reveal-word {
+  display: inline-block;
+  max-width: 100%;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Nivel 2 por defecto (H2): 850ms / blur(12px -> 0) / y +28px -> 0 */
+.sw-reveal-text--hidden .sw-reveal-word,
+.sw-reveal-text[data-reveal-level="h2"].sw-reveal-text--hidden .sw-reveal-word {
+  opacity: 0;
+  filter: blur(12px);
+  transform: translate3d(0, 28px, 0);
+}
+
+.sw-reveal-text--visible .sw-reveal-word {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    filter 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms);
+}
+
+.sw-reveal-text--immediate-active .sw-reveal-word,
+.sw-reveal-text[data-reveal-level="h2"].sw-reveal-text--immediate-active .sw-reveal-word {
+  animation: swRevealWordH2In 850ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swRevealWordH2In {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Nivel 1 (H1): 850ms / blur(14px -> 0) / y +38px -> 0 */
+.sw-reveal-text[data-reveal-level="h1"].sw-reveal-text--hidden .sw-reveal-word {
+  opacity: 0;
+  filter: blur(14px);
+  transform: translate3d(0, 38px, 0);
+}
+
+.sw-reveal-text[data-reveal-level="h1"].sw-reveal-text--immediate-active .sw-reveal-word {
+  animation: swRevealWordH1In 850ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swRevealWordH1In {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translate3d(0, 38px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   ScrollReveal — Variantes calibradas (card, text, eyebrow, pill, cta)
+   ========================================================================== */
+
+.sw-scroll-reveal {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Variante por defecto: card (tarjetas, métricas, imágenes, bloques) — 1200ms / 46px / scale(0.965 -> 1) / sin blur */
+.sw-scroll-reveal.sw-scroll-reveal--hidden,
+.sw-scroll-reveal[data-reveal-state="hidden"] {
+  opacity: 0;
+  filter: none;
+  transform: translate3d(0, 46px, 0) scale(0.965);
+}
+
+.sw-scroll-reveal.sw-scroll-reveal--visible,
+.sw-scroll-reveal[data-reveal-state="visible"] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 1200ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms);
+}
+
+.sw-scroll-reveal.sw-scroll-reveal--immediate-active {
+  animation: swScrollRevealCardIn 1200ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swScrollRevealCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 46px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Nivel 3: text y eyebrow (subtítulos y etiquetas de texto plano) — 850ms / blur(8px -> 0) / 14px / sin scale */
+.sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--hidden,
+.sw-scroll-reveal[data-reveal-variant="text"][data-reveal-state="hidden"],
+.sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--hidden,
+.sw-scroll-reveal[data-reveal-variant="eyebrow"][data-reveal-state="hidden"] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 14px, 0);
+}
+
+.sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--visible,
+.sw-scroll-reveal[data-reveal-variant="text"][data-reveal-state="visible"],
+.sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--visible,
+.sw-scroll-reveal[data-reveal-variant="eyebrow"][data-reveal-state="visible"] {
+  opacity: 1;
+  filter: blur(0px);
+  transform: none;
+  transition:
+    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    filter 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms);
+}
+
+.sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--immediate-active,
+.sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--immediate-active {
+  animation: swScrollRevealTextIn 850ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swScrollRevealTextIn {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: none;
+  }
+}
+
+/* Nivel 4: pill (píldoras con fondo, borde o efecto traslúcido) — 850ms / 12px / scale(0.90 -> 1) / sin blur */
+.sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--hidden,
+.sw-scroll-reveal[data-reveal-variant="pill"][data-reveal-state="hidden"] {
+  opacity: 0;
+  filter: none;
+  transform: translate3d(0, 12px, 0) scale(0.90);
+}
+
+.sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--visible,
+.sw-scroll-reveal[data-reveal-variant="pill"][data-reveal-state="visible"] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms);
+}
+
+.sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--immediate-active {
+  animation: swScrollRevealPillIn 850ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swScrollRevealPillIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.90);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Variante cta (botones y controles de portada / sección) — 850ms / 24px / scale(0.95 -> 1) / sin blur */
+.sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--hidden,
+.sw-scroll-reveal[data-reveal-variant="cta"][data-reveal-state="hidden"] {
+  opacity: 0;
+  filter: none;
+  transform: translate3d(0, 24px, 0) scale(0.95);
+}
+
+.sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--visible,
+.sw-scroll-reveal[data-reveal-variant="cta"][data-reveal-state="visible"] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms),
+    transform 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--sw-reveal-delay, 0ms);
+}
+
+.sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--immediate-active {
+  animation: swScrollRevealCtaIn 850ms cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sw-reveal-delay, 0ms) both;
+}
+
+@keyframes swScrollRevealCtaIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Preferencia de movimiento reducido acotada localmente (RF-12, RNF-1) */
+@media (prefers-reduced-motion: reduce) {
+  .sw-reveal-word,
+  .sw-reveal-text--hidden .sw-reveal-word,
+  .sw-reveal-text--visible .sw-reveal-word,
+  .sw-reveal-text--immediate-active .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h1"].sw-reveal-text--hidden .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h1"].sw-reveal-text--visible .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h1"].sw-reveal-text--immediate-active .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h2"].sw-reveal-text--hidden .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h2"].sw-reveal-text--visible .sw-reveal-word,
+  .sw-reveal-text[data-reveal-level="h2"].sw-reveal-text--immediate-active .sw-reveal-word {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .sw-scroll-reveal,
+  .sw-scroll-reveal.sw-scroll-reveal--hidden,
+  .sw-scroll-reveal.sw-scroll-reveal--visible,
+  .sw-scroll-reveal.sw-scroll-reveal--immediate-active,
+  .sw-scroll-reveal[data-reveal-state="hidden"],
+  .sw-scroll-reveal[data-reveal-state="visible"],
+  .sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--hidden,
+  .sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--visible,
+  .sw-scroll-reveal[data-reveal-variant="eyebrow"].sw-scroll-reveal--immediate-active,
+  .sw-scroll-reveal[data-reveal-variant="eyebrow"][data-reveal-state="hidden"],
+  .sw-scroll-reveal[data-reveal-variant="eyebrow"][data-reveal-state="visible"],
+  .sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--hidden,
+  .sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--visible,
+  .sw-scroll-reveal[data-reveal-variant="pill"].sw-scroll-reveal--immediate-active,
+  .sw-scroll-reveal[data-reveal-variant="pill"][data-reveal-state="hidden"],
+  .sw-scroll-reveal[data-reveal-variant="pill"][data-reveal-state="visible"],
+  .sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--hidden,
+  .sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--visible,
+  .sw-scroll-reveal[data-reveal-variant="text"].sw-scroll-reveal--immediate-active,
+  .sw-scroll-reveal[data-reveal-variant="text"][data-reveal-state="hidden"],
+  .sw-scroll-reveal[data-reveal-variant="text"][data-reveal-state="visible"],
+  .sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--hidden,
+  .sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--visible,
+  .sw-scroll-reveal[data-reveal-variant="cta"].sw-scroll-reveal--immediate-active,
+  .sw-scroll-reveal[data-reveal-variant="cta"][data-reveal-state="hidden"],
+  .sw-scroll-reveal[data-reveal-variant="cta"][data-reveal-state="visible"] {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}

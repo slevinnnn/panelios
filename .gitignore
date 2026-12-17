@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build & cache
+.next/
+out/
+build/
+
+# Env files
+.env
+.env*.local
+
+# TypeScript & test artifacts
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Local AI / editor tooling
+.agent/
+.claude/
+.gemini/
+.impeccable/
+.taste-skill/
+
+# OS files
+.DS_Store
+Thumbs.db

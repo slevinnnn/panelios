@@ -1,0 +1,190 @@
+import { NextResponse } from "next/server";
+import { buildCotizadorRuntimePricing } from "@/lib/admin-config-logic";
+import {
+  normalizeQuotesList,
+  normalizeSystemType,
+} from "@/lib/admin-quotes-logic";
+import {
+  LEAD_STATUSES,
+  OFFICIAL_UTILITIES,
+  type LeadStatus,
+  type PlatformConfig,
+} from "@/lib/admin-types";
+import {
+  computeQuote,
+  type RoofType,
+  type UtilityKey,
+} from "@/lib/cotizador-logic";
+import { requireAdminSession } from "@/lib/server/admin-auth";
+import {
+  readPlatformConfig,
+  readRawQuotes,
+  updateRawQuotes,
+} from "@/lib/server/admin-storage";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+const VALID_ROOF_TYPES: ReadonlySet<string> = new Set<RoofType>([
+  "teja-chilena",
+  "teja-asfaltica",
+  "zinc",
+  "pizarreno",
+  "teja-cemento",
+  "losa-cemento",
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function recalculateQuoteForLiveConfig(
+  body: Record<string, unknown>,
+  config: PlatformConfig
+): Record<string, unknown> | null {
+  const consumo = isRecord(body.consumo) ? body.consumo : null;
+  const rawBillClp = consumo?.billClp;
+  if (
+    typeof rawBillClp !== "number" ||
+    !Number.isFinite(rawBillClp) ||
+    rawBillClp <= 0
+  ) {
+    return null;
+  }
+
+  const ubicacion = isRecord(body.ubicacion) ? body.ubicacion : {};
+  const comuna = typeof ubicacion.comuna === "string" ? ubicacion.comuna : "";
+  const rawUtility = ubicacion.utility;
+  const utility: UtilityKey | null =
+    typeof rawUtility === "string" &&
+    (OFFICIAL_UTILITIES as readonly string[]).includes(rawUtility)
+      ? (rawUtility as UtilityKey)
+      : null;
+
+  const rawRoof = body.techo;
+  const roof: RoofType | null =
+    typeof rawRoof === "string" && VALID_ROOF_TYPES.has(rawRoof)
+      ? (rawRoof as RoofType)
+      : null;
+
+  const aesthetics =
+    typeof body.estetica === "number" && Number.isFinite(body.estetica)
+      ? body.estetica
+      : 5;
+
+  const system = normalizeSystemType(body.sistema ?? body.tipoSistema);
+  const runtimePricing = buildCotizadorRuntimePricing(config);
+  const quote = computeQuote(
+    {
+      billClp: rawBillClp,
+      aesthetics,
+      system,
+      roof,
+      comuna,
+      utility,
+    },
+    runtimePricing
+  );
+
+  return {
+    panels: quote.panels,
+    panelWatts: quote.panelWatts,
+    panelType: quote.panelType,
+    kwp: quote.kwp,
+    estKwhMonth: quote.estKwhMonth,
+    inverterLabel: quote.inverterLabel,
+    batteryCount: quote.batteryCount,
+    batteryKwh: quote.batteryKwh,
+    totalCostClp: quote.totalCostClp,
+    monthlyBenefitClp: quote.monthlyBenefitClp,
+    annualSavingsClp: quote.annualSavingsClp,
+    surplusClpMonth: quote.surplusClpMonth,
+    paybackYears: quote.paybackYears,
+  };
+}
+
+export async function GET() {
+  const auth = await requireAdminSession("Admin");
+  if (!auth.ok) {
+    return NextResponse.json(
+      { ok: false, error: auth.error },
+      { status: auth.status, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const rawQuotes = await readRawQuotes();
+  const quotes = normalizeQuotesList(rawQuotes);
+
+  return NextResponse.json(
+    {
+      statuses: [...LEAD_STATUSES],
+      total: quotes.length,
+      quotes,
+    },
+    { status: 200, headers: NO_STORE_HEADERS }
+  );
+}
+
+export async function POST(request: Request) {
+  const config = await readPlatformConfig();
+  if (config.switches.maintenanceMode || !config.switches.cotizadorActive) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "El cotizador no se encuentra disponible temporalmente.",
+      },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Cuerpo de solicitud JSON inválido." },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (!isRecord(body)) {
+    return NextResponse.json(
+      { ok: false, error: "Cuerpo de solicitud inválido." },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  try {
+    const recalculated = recalculateQuoteForLiveConfig(body, config);
+    const now = new Date();
+    const record: Record<string, unknown> = {
+      ...body,
+      ...(recalculated ? { calculo: recalculated } : {}),
+      id: `PNL-${now.getTime()}`,
+      createdAt: now.toISOString(),
+      status: "Nuevo" as LeadStatus,
+      notes: "",
+      notifyTargets: {
+        email: "gmromanivan@gmail.com",
+        whatsapp: "+569 65919089",
+      },
+    };
+
+    await updateRawQuotes((current) => [record, ...current]);
+
+    return NextResponse.json(
+      { ok: true, quote: record },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : "Error interno",
+      },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}

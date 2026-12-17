@@ -1,0 +1,716 @@
+/* ==========================================================================
+   Panelios — Página de Inicio (Platino & Aqua Splash · Secciones editoriales 2 a 8)
+   Spec 010: RF-1, RF-11..RF-21, RNF-1 a RNF-4
+   ========================================================================== */
+
+.home-shell {
+  --home-bg: var(--bg-canvas, #ffffff);
+  --home-surface-soft: var(--bg-platinum-soft, #edf1f4);
+  --home-ink: var(--ink-primary, #0f172a);
+  --home-ink-muted: var(--ink-secondary, #475569);
+  --home-border: var(--border-platinum, #b6c2cc);
+  --home-control-border: var(--border-control, #64748b);
+  --home-dark-band: var(--bg-carbon, #0c1317);
+  --home-dark-elevated: var(--bg-carbon-elevated, #142026);
+  background-color: var(--home-bg);
+  color: var(--home-ink);
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.home-main {
+  width: 100%;
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   Botones principales compartidos por las secciones editoriales (Eléctrico / Aqua Volt)
+   -------------------------------------------------------------------------- */
+
+.home-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 26px;
+  border-radius: 12px;
+  background-color: var(--accent-aqua, #85ced1);
+  color: var(--ink-on-aqua, #04262b);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid var(--accent-aqua, #85ced1);
+  box-shadow: 0 10px 24px rgba(12, 19, 23, 0.14);
+  transition:
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    border-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.home-btn-primary:hover,
+.home-btn-primary:active {
+  background-color: var(--accent-aqua-active, #6bbec2);
+  border-color: var(--accent-aqua-active, #6bbec2);
+  color: var(--ink-on-aqua, #04262b);
+}
+
+.home-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(12, 19, 23, 0.2);
+}
+
+.home-btn-primary:active {
+  transform: translateY(0);
+}
+
+.home-btn-primary--aqua {
+  background-color: var(--accent-aqua, #85ced1);
+  color: var(--ink-on-aqua, #04262b);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 12px 28px rgba(12, 19, 23, 0.28);
+}
+
+.home-btn-primary--aqua:hover {
+  background-color: var(--accent-aqua-hover, #9edcdf);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--ink-on-aqua, #04262b);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 16px 32px rgba(12, 19, 23, 0.34);
+}
+
+.home-btn-primary--aqua:active {
+  background-color: var(--accent-aqua-active, #6bbec2);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--ink-on-aqua, #04262b);
+  transform: translateY(0);
+}
+
+.home-cta-arrow {
+  display: inline-block;
+  font-size: 1.05em;
+  line-height: 1;
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.home-btn-primary:hover .home-cta-arrow,
+.home-btn-primary--aqua:hover .home-cta-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* --------------------------------------------------------------------------
+   Base editorial para secciones claras Platino & Aqua Volt (RF-1, RF-4, RF-15)
+   -------------------------------------------------------------------------- */
+
+.home-section {
+  width: 100%;
+  background-color: var(--home-bg);
+  padding: clamp(64px, 8vw, 108px) 24px;
+}
+
+.home-section--tinted {
+  background-color: var(--home-surface-soft);
+  border-top: 1px solid var(--home-border);
+  border-bottom: 1px solid var(--home-border);
+}
+
+.home-container {
+  max-width: 1160px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.home-section-header {
+  max-width: 720px;
+  margin-bottom: 40px;
+}
+
+.home-heading {
+  margin: 0 0 18px;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--home-ink);
+  text-wrap: balance;
+}
+
+.home-lead {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.65;
+  color: var(--home-ink-muted);
+  max-width: 62ch;
+}
+
+/* --------------------------------------------------------------------------
+   2. Pilares de valor (#pilares — superficie clara #ffffff en HomePillarsSection)
+   RF-1, RF-2, RF-4 a RF-9
+   -------------------------------------------------------------------------- */
+
+.home-section.home-pillars-section {
+  padding-top: 112px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Propósito estilo Who we are con 3 cifras reales (Spec 010: RF-11, RF-12, RF-13)
+   -------------------------------------------------------------------------- */
+
+.home-purpose-section {
+  background-color: var(--home-bg, #ffffff);
+}
+
+.home-purpose-grid {
+  border-top: 1px solid var(--home-border, #b6c2cc);
+  padding-top: clamp(28px, 3.8vw, 44px);
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 28px 48px;
+  align-items: start;
+}
+
+.home-purpose-label {
+  margin: 0;
+  padding-top: 6px;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--home-ink-muted, #475569);
+}
+
+.home-purpose-main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(36px, 5vw, 56px);
+  min-width: 0;
+}
+
+.home-purpose-statement {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(1.45rem, 2.45vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: var(--home-ink, #0f172a);
+}
+
+.home-purpose-primary {
+  color: var(--home-ink, #0f172a);
+}
+
+.home-purpose-secondary {
+  color: var(--home-control-border, #64748b);
+}
+
+.home-metrics-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+
+.home-metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 24px 4px 0;
+}
+
+.home-metric-item + .home-metric-item {
+  border-left: 1px solid var(--home-border, #b6c2cc);
+  padding-left: 24px;
+}
+
+.home-metric-item:last-child {
+  padding-right: 0;
+}
+
+.home-metric-value {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(2.1rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--accent-electric, #2a7d81);
+}
+
+.home-metric-label {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--home-ink, #0f172a);
+  line-height: 1.35;
+}
+
+.home-metric-detail {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.52;
+  color: var(--home-ink-muted, #475569);
+}
+
+/* --------------------------------------------------------------------------
+   4. Cobertura en las 37 comunas — módulo oscuro a pantalla completa
+   RF-4, RF-5, RF-7, RF-19, RNF-1, RNF-2, RNF-5
+   -------------------------------------------------------------------------- */
+
+.home-coverage-section {
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  background-color: var(--home-dark-band, #0c1317);
+  color: var(--ink-on-dark, #f8fafc);
+  border-top: 1px solid var(--home-border, #b6c2cc);
+  border-bottom: 1px solid var(--home-border, #b6c2cc);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  padding: 112px 24px 28px;
+}
+
+.home-coverage-header {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px 32px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.home-coverage-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 680px;
+  min-width: 0;
+}
+
+.home-coverage-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--ink-on-dark, #f8fafc);
+  text-wrap: balance;
+}
+
+.home-coverage-subcopy {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--ink-on-dark-muted, #cbd5e1);
+  max-width: 60ch;
+}
+
+.home-coverage-cta {
+  flex-shrink: 0;
+}
+
+.home-coverage-map-reveal {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+}
+
+/* --------------------------------------------------------------------------
+   5. Soluciones — 3 caminos residenciales con preview fotográfico (Spec 010: RF-14 a RF-17)
+   -------------------------------------------------------------------------- */
+
+.home-solutions-section {
+  scroll-margin-top: 104px;
+}
+
+.home-solutions-section .home-section-header {
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-solutions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--home-border);
+}
+
+.home-solution-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) 148px 40px;
+  gap: 16px 28px;
+  align-items: center;
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--home-border);
+  border-radius: 10px;
+  color: var(--home-ink);
+  transition:
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-solutions-section[data-morph-active="true"] .home-section-header,
+.home-solutions-section[data-morph-active="true"] .home-solution-row {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-solution-row:hover {
+  background-color: var(--accent-electric-tint, #eef8f9);
+}
+
+.home-solution-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--home-ink);
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-solution-row:hover .home-solution-title {
+  color: var(--accent-electric, #2a7d81);
+}
+
+.home-solution-desc {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--home-ink-muted);
+  max-width: 56ch;
+}
+
+.home-solution-preview {
+  display: block;
+  width: 148px;
+  height: 96px;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--home-border, #b6c2cc);
+  background-color: var(--home-surface-soft, #edf1f4);
+  box-shadow: 0 10px 24px rgba(12, 19, 23, 0.14);
+  flex-shrink: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(8px, 0, 0) scale(0.96);
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-solution-preview--fallback {
+  background: linear-gradient(
+    135deg,
+    var(--home-dark-elevated, #142026) 0%,
+    var(--home-dark-band, #0c1317) 100%
+  );
+}
+
+.home-solution-preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-solution-row:hover .home-solution-preview,
+  .home-solution-row:focus-visible .home-solution-preview,
+  .home-solution-row:focus-within .home-solution-preview {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (hover: none) {
+  .home-solution-row {
+    grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) 40px;
+  }
+
+  .home-solution-preview {
+    display: none;
+  }
+}
+
+.home-solution-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--home-control-border, #64748b);
+  color: var(--home-ink);
+  background-color: var(--home-bg);
+  flex-shrink: 0;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-solution-row:hover .home-solution-arrow {
+  transform: translateX(4px);
+  color: var(--accent-electric, #2a7d81);
+  border-color: var(--accent-electric, #2a7d81);
+}
+
+/* --------------------------------------------------------------------------
+   6. Resiliencia sísmica (#resiliencia — superficie clara #ffffff en SeismicResilienceSection)
+   RF-1, RF-2, RF-4, RF-11, RNF-3
+   -------------------------------------------------------------------------- */
+
+.home-section.home-resilience-section {
+  padding-top: 112px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Tecnología y beneficios — 3 tarjetas sobre platino suave (RF-4, RF-15)
+   -------------------------------------------------------------------------- */
+
+.home-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.home-benefit-card {
+  background-color: var(--home-bg);
+  border: 1px solid var(--home-border);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 10px 26px rgba(12, 19, 23, 0.05);
+  padding: 30px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-benefit-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: var(--accent-electric-tint, #eef8f9);
+  border: 1px solid var(--home-border);
+  color: var(--accent-electric, #2a7d81);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-benefit-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--home-ink);
+}
+
+.home-benefit-desc {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: var(--home-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Focos de teclado visibles con contraste WCAG AA (RF-20, RNF-1)
+   -------------------------------------------------------------------------- */
+
+.home-solution-row:focus-visible {
+  outline: 2px solid var(--accent-electric, #2a7d81);
+  outline-offset: 3px;
+}
+
+.home-coverage-section .home-btn-primary:focus-visible {
+  outline: 2px solid var(--accent-aqua, #85ced1);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Adaptabilidad: tableta (768–1023 px), móvil estrecho (360×640) y baja altura
+   RF-14, RNF-3
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1023px) {
+  .home-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-purpose-grid {
+    gap: 36px;
+  }
+
+  .home-coverage-section {
+    padding: 96px 20px 24px;
+  }
+
+  .home-coverage-header {
+    align-items: flex-start;
+  }
+
+  .home-section.home-pillars-section {
+    padding-top: 96px;
+  }
+
+  .home-section.home-resilience-section {
+    padding-top: 96px;
+  }
+}
+
+@media (max-width: 899px) {
+  .home-section {
+    padding: 56px 20px;
+  }
+
+  .home-purpose-grid,
+  .home-benefits-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-purpose-grid {
+    gap: 20px;
+  }
+
+  .home-purpose-label {
+    padding-top: 0;
+  }
+
+  .home-solution-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 18px;
+    padding: 22px 12px;
+  }
+
+  .home-solution-desc {
+    grid-column: 1 / -1;
+  }
+
+  .home-solution-preview {
+    display: none;
+  }
+
+  .home-solution-arrow {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-metrics-list {
+    grid-template-columns: 1fr;
+  }
+
+  .home-metric-item {
+    padding: 18px 0;
+  }
+
+  .home-metric-item:first-child {
+    padding-top: 0;
+  }
+
+  .home-metric-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .home-metric-item + .home-metric-item {
+    border-left: none;
+    border-top: 1px solid var(--home-border, #b6c2cc);
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-btn-primary {
+    width: 100%;
+  }
+
+  .home-section {
+    padding: 48px 16px;
+  }
+
+  .home-section.home-pillars-section {
+    padding-top: 96px;
+  }
+
+  .home-section.home-resilience-section {
+    padding-top: 96px;
+  }
+
+  .home-coverage-section {
+    padding: 96px 16px 20px;
+  }
+
+  .home-coverage-cta {
+    width: 100%;
+  }
+
+  .home-benefit-card {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-height: 680px) {
+  .home-coverage-section {
+    min-height: auto;
+    padding-bottom: 24px;
+  }
+
+  .home-section.home-resilience-section {
+    min-height: auto;
+    padding-bottom: 48px;
+  }
+}
+
+/* Preferencia de movimiento reducido (RNF-4) */
+@media (prefers-reduced-motion: reduce) {
+  .home-btn-primary,
+  .home-cta-arrow,
+  .home-solutions-section .home-section-header,
+  .home-solution-row,
+  .home-solution-title,
+  .home-solution-preview,
+  .home-solution-arrow {
+    transition: none;
+  }
+
+  .home-solutions-section[data-morph-active="true"] .home-section-header,
+  .home-solutions-section[data-morph-active="true"] .home-solution-row {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .home-solution-preview,
+  .home-solution-row:hover .home-solution-preview,
+  .home-solution-row:focus-visible .home-solution-preview,
+  .home-solution-row:focus-within .home-solution-preview,
+  .home-btn-primary:hover,
+  .home-btn-primary:hover .home-cta-arrow,
+  .home-btn-primary--aqua:hover,
+  .home-btn-primary--aqua:hover .home-cta-arrow,
+  .home-solution-row:hover .home-solution-arrow {
+    transform: none;
+  }
+}

@@ -1,0 +1,291 @@
+:root {
+  /* Tipografía global unificada Host Grotesk (Rebuild) */
+  --font-sans: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Paleta global Platino & Aqua Splash (PANTONE 14-4812 #85ced1) */
+  --bg-canvas: #ffffff;
+  --bg-platinum-soft: #edf1f4;
+  --bg-carbon: #0c1317;
+  --bg-carbon-elevated: #142026;
+  --border-platinum: #b6c2cc;
+  --border-control: #64748b;
+  --accent-electric: #2a7d81;
+  --accent-electric-hover: #216468;
+  --accent-electric-tint: #eef8f9;
+  --accent-aqua: #85ced1;
+  --accent-aqua-hover: #9edcdf;
+  --accent-aqua-active: #6bbec2;
+  --ink-on-aqua: #04262b;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-on-dark: #f8fafc;
+  --ink-on-dark-muted: #cbd5e1;
+  --semantic-error: #dc2626;
+  --semantic-error-bg: #fef2f2;
+  --semantic-whatsapp: #15803d;
+  --semantic-whatsapp-hover: #166534;
+  --navbar-fixed-clearance: 112px;
+  --shadow-elevated: 0 18px 42px rgba(12, 19, 23, 0.14);
+  --shadow-card: 0 12px 30px rgba(12, 19, 23, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background-color: var(--accent-aqua);
+  color: var(--ink-on-aqua);
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  caret-color: var(--accent-electric);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-platinum-soft);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-control);
+  border-radius: 999px;
+  border: 2px solid var(--bg-platinum-soft);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-electric);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-electric);
+  outline-offset: 3px;
+}
+
+figure {
+  margin: 0;
+}
+
+.plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.plate-img-contain {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.section-heading {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+
+.section-prose {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  margin: 0 0 24px;
+  max-width: 68ch;
+}
+
+.cta-closing-banner {
+  margin-top: 72px;
+  background-color: var(--bg-platinum-soft);
+  color: var(--ink-primary);
+  border-radius: 24px;
+  padding: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  border: 1px solid var(--border-platinum);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-electric,
+.btn-amber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 28px;
+  border-radius: 10px;
+  background-color: var(--accent-aqua);
+  color: var(--ink-on-aqua);
+  font-size: 1.02rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(133, 206, 209, 0.34);
+  transition:
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    border-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.btn-electric:hover:not(:disabled),
+.btn-amber:hover:not(:disabled) {
+  background-color: var(--accent-aqua-active);
+  color: var(--ink-on-aqua);
+  transform: translateY(-2px);
+}
+
+.btn-electric:active:not(:disabled),
+.btn-amber:active:not(:disabled) {
+  background-color: var(--accent-aqua-active);
+  color: var(--ink-on-aqua);
+  transform: translateY(0);
+}
+
+.btn-electric:disabled,
+.btn-amber:disabled {
+  background-color: var(--bg-platinum-soft);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-platinum);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Subpages Layout (Soluciones, Financiamiento, Nosotros) */
+.subpage-shell {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  padding-bottom: 96px;
+}
+
+.subpage-shell.has-site-footer {
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.subpage-container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 120px 24px 0;
+}
+
+.subpage-shell.has-site-footer .subpage-container {
+  flex: 1 0 auto;
+  width: 100%;
+  padding-bottom: 88px;
+}
+
+.subpage-header {
+  max-width: 780px;
+  margin-bottom: 40px;
+}
+
+.subpage-title {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  margin: 0 0 16px;
+  text-wrap: balance;
+}
+
+.subpage-lead {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  margin: 0;
+  max-width: 68ch;
+}
+
+/* Shared Subpage Cards & Headings */
+.cotizador-card,
+.subpage-card {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-platinum);
+  border-radius: 20px;
+  padding: 36px;
+  box-shadow: var(--shadow-card);
+}
+
+.form-section-title {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 20px;
+  color: var(--ink-primary);
+}
+
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsive adaptation for mobile and narrow screens */
+@media (max-width: 900px) {
+  .cta-closing-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 32px 24px;
+  }
+
+  .subpage-container {
+    padding: 104px 16px 0;
+  }
+
+  .cotizador-card,
+  .subpage-card {
+    padding: 22px 18px;
+  }
+}
+
+/* RNF-4: acotado a scroll suave y transiciones de controles compartidos sin congelar el diagrama ni el carrusel de Soluciones */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .btn-electric,
+  .btn-amber,
+  .btn-electric:hover:not(:disabled),
+  .btn-amber:hover:not(:disabled) {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

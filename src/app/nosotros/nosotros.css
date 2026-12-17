@@ -1,0 +1,594 @@
+/* ==========================================================================
+   Página Nosotros (/nosotros) — Editorial arquitectónico (Elvarique + Brixentra)
+   Paleta estricta Platino & Aqua Splash:
+   #ffffff, #edf1f4, #f8fafc, #eef8f9, #0b1526, #0f172a, #475569,
+   #85ced1, #9edcdf, #6bbec2, #2a7d81, #216468, #04262b, #64748b, #b6c2cc
+   ========================================================================== */
+
+@keyframes swAboutHeroSettle {
+  from {
+    opacity: 0.12;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sw-about-page {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #0b1526;
+  overflow-x: clip;
+}
+
+.sw-about-main {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Sección 1: Hero fotográfico a pantalla completa (oscuro) ──────────────── */
+
+.sw-about-hero {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #0b1526;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sw-about-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #0b1526;
+  transform-origin: center center;
+  animation: swAboutHeroSettle 1350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sw-about-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.sw-about-hero-fallback {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 72% 34%, rgba(133, 206, 209, 0.24) 0%, rgba(11, 21, 38, 0) 54%),
+    linear-gradient(155deg, #0f172a 0%, #0b1526 100%);
+}
+
+/* Degradados direccionales para legibilidad impecable de Navbar arriba y texto abajo */
+.sw-about-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 21, 38, 0.52) 0%,
+      rgba(11, 21, 38, 0.14) 28%,
+      rgba(11, 21, 38, 0.34) 58%,
+      rgba(11, 21, 38, 0.86) 100%
+    ),
+    linear-gradient(
+      95deg,
+      rgba(11, 21, 38, 0.72) 0%,
+      rgba(11, 21, 38, 0.34) 46%,
+      rgba(11, 21, 38, 0.12) 100%
+    );
+}
+
+.sw-about-hero-body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1260px;
+  margin: auto auto 0;
+  padding: 132px clamp(20px, 4vw, 48px) clamp(36px, 5vw, 56px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.sw-about-hero-copy {
+  max-width: 640px;
+  min-width: 0;
+}
+
+.sw-about-hero-title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(2.15rem, 4.4vw, 3.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  color: #ffffff;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+
+.sw-about-hero-subtitle {
+  font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+  line-height: 1.62;
+  color: #edf1f4;
+  max-width: 560px;
+  margin: 0;
+  font-weight: 400;
+}
+
+.sw-about-hero-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+}
+
+.sw-about-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 13px 30px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: #85ced1;
+  color: #04262b;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 14px 32px rgba(11, 21, 38, 0.28);
+  transition:
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-about-hero-cta svg {
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.sw-about-hero-cta:hover {
+  background: #9edcdf;
+  color: #04262b;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(11, 21, 38, 0.34);
+}
+
+.sw-about-hero-cta:hover svg {
+  transform: translateX(3px);
+}
+
+.sw-about-hero-cta:active {
+  background: #6bbec2;
+  color: #04262b;
+  transform: translateY(0);
+}
+
+.sw-about-hero-cta:focus-visible {
+  outline: 2px solid #85ced1;
+  outline-offset: 3px;
+}
+
+.sw-about-hero[data-reduced-motion="true"] .sw-about-hero-media {
+  animation: none;
+  transform: none;
+}
+
+/* ── Sistema editorial con etiqueta lateral + línea fina (estilo Quiénes somos) ─ */
+
+.sw-about-editorial-grid {
+  border-top: 1px solid #b6c2cc;
+  padding-top: clamp(28px, 3.8vw, 44px);
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 28px 48px;
+  align-items: start;
+}
+
+.sw-about-editorial-grid--dark {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+.sw-about-section-label {
+  margin: 0;
+  padding-top: 6px;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.sw-about-section-label--dark {
+  color: #b6c2cc;
+}
+
+.sw-about-editorial-main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 4.5vw, 52px);
+  min-width: 0;
+}
+
+/* ── Sección 2: Manifiesto de transición energética (blanco puro) ──────────── */
+
+.sw-about-manifesto {
+  width: 100%;
+  background: #ffffff;
+  color: #0b1526;
+  padding: clamp(64px, 8vw, 112px) clamp(20px, 4vw, 48px);
+}
+
+.sw-about-container {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.sw-about-manifesto-copy {
+  max-width: 780px;
+}
+
+.sw-about-heading {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.85rem, 3.4vw, 2.85rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: #0b1526;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+
+.sw-about-heading--dark {
+  color: #ffffff;
+}
+
+.sw-about-lead {
+  font-size: clamp(1rem, 1.25vw, 1.12rem);
+  line-height: 1.66;
+  color: #475569;
+  margin: 0;
+}
+
+.sw-about-lead--dark {
+  color: #edf1f4;
+}
+
+.sw-about-panoramic-frame {
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid #b6c2cc;
+  background: #edf1f4;
+}
+
+.sw-about-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.sw-about-photo-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: #edf1f4;
+  color: #475569;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.sw-about-photo-fallback--dark {
+  background: #0f172a;
+  color: #edf1f4;
+}
+
+/* ── Sección 3 y 4: Estilo Rebuild "Our approach" (1080px, split lateral) ──── */
+
+.sw-about-splits {
+  width: 100%;
+  background: #edf1f4;
+  color: #0b1526;
+  padding: clamp(56px, 7vw, 88px) 0;
+}
+
+.sw-about-rebuild-container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 32px;
+  min-width: 0;
+}
+
+.sw-about-rebuild-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(56px, 7vw, 88px);
+}
+
+.sw-about-rebuild-block {
+  border-top: 1px solid #b6c2cc;
+  padding-top: clamp(40px, 5vw, 60px);
+}
+
+.sw-about-rebuild-block--dark {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+.sw-about-rebuild-split {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 72px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sw-about-split-row--reversed {
+  flex-direction: row-reverse;
+}
+
+.sw-about-rebuild-media {
+  flex: 1 0 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.sw-about-rebuild-media--wide {
+  flex: 0 1 540px;
+}
+
+.sw-about-rebuild-frame {
+  width: 100%;
+  height: 540px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.sw-about-rebuild-frame--wide {
+  height: 460px;
+  background: #0f172a;
+}
+
+.sw-about-photo--respaldo {
+  object-position: 68% center;
+}
+
+.sw-about-rebuild-copy {
+  flex: 1 0 0;
+  max-width: 440px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.sw-about-rebuild-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.sw-about-rebuild-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #475569;
+}
+
+.sw-about-rebuild-kicker-icon {
+  color: #2a7d81;
+  flex-shrink: 0;
+}
+
+.sw-about-rebuild-kicker--dark {
+  color: #b6c2cc;
+}
+
+.sw-about-rebuild-kicker--dark .sw-about-rebuild-kicker-icon {
+  color: #85ced1;
+}
+
+.sw-about-rebuild-heading {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(1.75rem, 2.4vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #0b1526;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sw-about-rebuild-heading--dark {
+  color: #ffffff;
+}
+
+.sw-about-rebuild-body {
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+  color: #475569;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.sw-about-rebuild-body--dark {
+  color: #edf1f4;
+}
+
+/* ── Sección 4: Bloque oscuro de alto contraste — Energía continua ─────────── */
+
+.sw-about-resilience {
+  width: 100%;
+  background: #0b1526;
+  color: #ffffff;
+  padding: clamp(64px, 8vw, 108px) 0;
+}
+
+.sw-about-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: clamp(48px, 6vw, 72px);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sw-about-stat-item {
+  padding: clamp(24px, 3vw, 34px) clamp(16px, 2.5vw, 28px) 8px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-about-stat-item:first-child {
+  padding-left: 0;
+}
+
+.sw-about-stat-item + .sw-about-stat-item {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sw-about-stat-value {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.75rem, 2.9vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: #85ced1;
+}
+
+.sw-about-stat-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.sw-about-stat-note {
+  font-size: 0.9rem;
+  color: #b6c2cc;
+  line-height: 1.45;
+}
+
+/* ── Responsividad limpia 360 px → 1440 px+ sin desborde horizontal ────────── */
+
+@media (max-width: 920px) {
+  .sw-about-editorial-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .sw-about-section-label {
+    padding-top: 0;
+  }
+
+  .sw-about-rebuild-container {
+    padding: 0 20px;
+  }
+
+  .sw-about-rebuild-split,
+  .sw-about-split-row--reversed {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+  }
+
+  .sw-about-rebuild-media,
+  .sw-about-rebuild-media--wide {
+    flex: none;
+    width: 100%;
+  }
+
+  .sw-about-rebuild-frame,
+  .sw-about-rebuild-frame--wide {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .sw-about-rebuild-copy {
+    flex: none;
+    max-width: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .sw-about-hero-cta-wrap {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .sw-about-panoramic-frame {
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+  }
+
+  .sw-about-stats-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sw-about-stat-item {
+    padding: 20px 0;
+  }
+
+  .sw-about-stat-item + .sw-about-stat-item {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* ── Preferencia de movimiento reducido ────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-about-hero-media {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .sw-about-hero-cta,
+  .sw-about-hero-cta svg {
+    transition: none !important;
+    transform: none !important;
+  }
+}

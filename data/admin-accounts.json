@@ -1,0 +1,26 @@
+[
+  {
+    "id": "acc-owner",
+    "name": "Super Admin Panelios",
+    "email": "superadmin@panelios.cl",
+    "role": "Super Admin",
+    "status": "Activo",
+    "isOwner": true,
+    "createdAt": "2026-12-08T21:43:08.931Z",
+    "lastLoginAt": "2026-12-08T21:46:16.523Z",
+    "salt": "59fab0303495d491561d9956581df851",
+    "passwordHash": "ea0346f5726cda6144b880d187b795ed5229666d89bedf5fae7d8db790e30b9ad0fbd4fcf6cc4c40835e0d4206a099b730692f00dfeb4d9761312389b3a0d813"
+  },
+  {
+    "id": "acc-admin-default",
+    "name": "Admin Comercial Panelios",
+    "email": "admin@panelios.cl",
+    "role": "Admin",
+    "status": "Activo",
+    "isOwner": false,
+    "createdAt": "2026-12-08T21:43:08.931Z",
+    "lastLoginAt": "2026-12-17T05:28:45.037Z",
+    "salt": "69e29b6ea527bf098c57ee97dd37432a",
+    "passwordHash": "cffe7bbf7e42f773db10b69abf69ea02d953a68ea86bec235e74ae0cf102696d5775269efbc92d6a8e3e27e308efdd7a50c15e1d72ae543b9b4d2198bf9ed732"
+  }
+]
