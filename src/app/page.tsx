@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "motion/react";
@@ -16,7 +16,17 @@ import { SantiagoCoverageMap } from "@/components/SantiagoCoverageMap";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { SeismicResilienceSection } from "@/components/SeismicResilienceSection";
 import {
-  resolveMorphOriginRect,
+  GPU_ACCORDION_DESKTOP_MIN_PX,
+  SOLUTIONS_ACCORDION_CONFIG,
+  computeAccordionSlots,
+  getAccordionSlotCssVars,
+  resolveAccordionExpandedIndex,
+  resolveVisibleAccordionSlotRect,
+  type AccordionFocusState,
+} from "@/lib/gpu-accordion-logic";
+import {
+  isValidViewportRect,
+  type ResolvedMorphOrigin,
   type ViewportRect,
 } from "@/lib/hero-morph-logic";
 import {
@@ -24,6 +34,10 @@ import {
   shouldInterceptLinkClick,
 } from "@/lib/page-transition-logic";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
+import {
+  REDUCED_MOTION_MEDIA_QUERY,
+  matchesReducedMotionPreference,
+} from "@/lib/reveal-runtime";
 import {
   HOME_BENEFITS,
   HOME_COVERAGE,
@@ -161,20 +175,242 @@ function renderBenefitIcon(id: HomeBenefitCard["id"]) {
   }
 }
 
+const SOLUTIONS_REST_SLOTS = computeAccordionSlots(
+  SOLUTIONS_ACCORDION_CONFIG,
+  null,
+);
+
+const INITIAL_SOLUTIONS_FOCUS_STATE: AccordionFocusState = {
+  hoveredIndex: null,
+  keyboardFocusedIndex: null,
+  lastSource: null,
+};
+
+function toViewportRect(domRect: DOMRect): ViewportRect {
+  return {
+    top: domRect.top,
+    left: domRect.left,
+    width: domRect.width,
+    height: domRect.height,
+  };
+}
+
 export default function HomePage() {
   const pathname = usePathname() ?? "/";
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const pageTransition = usePageTransition();
   const activeMorphSolutionId = pageTransition?.activeMorphSolutionId ?? null;
   const isSolutionsMorphActive = activeMorphSolutionId !== null;
+  const solutionsListRef = useRef<HTMLUListElement | null>(null);
+  const lastInputWasKeyboardRef = useRef(false);
+  const prevSolutionsMorphActiveRef = useRef(false);
+  const [solutionsFocusState, setSolutionsFocusState] =
+    useState<AccordionFocusState>(INITIAL_SOLUTIONS_FOCUS_STATE);
   const [failedSolutionPreviews, setFailedSolutionPreviews] = useState<
     Record<string, boolean>
   >({});
   const [coverageHeadingBefore, coverageHeadingAfter = ""] =
     HOME_COVERAGE.heading.split("37");
 
+  const solutionsExpandedIndex = resolveAccordionExpandedIndex(
+    solutionsFocusState,
+    SOLUTIONS_ACCORDION_CONFIG.count,
+  );
+  const solutionSlots = prefersReducedMotion
+    ? SOLUTIONS_REST_SLOTS
+    : computeAccordionSlots(
+        SOLUTIONS_ACCORDION_CONFIG,
+        solutionsExpandedIndex,
+      );
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    setPrefersReducedMotion(matchesReducedMotionPreference());
+    const reducedMotionMql =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(REDUCED_MOTION_MEDIA_QUERY)
+        : null;
+    const handleReducedMotionChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(Boolean(event.matches));
+    };
+    if (reducedMotionMql) {
+      if (typeof reducedMotionMql.addEventListener === "function") {
+        reducedMotionMql.addEventListener("change", handleReducedMotionChange);
+      } else if (typeof reducedMotionMql.addListener === "function") {
+        reducedMotionMql.addListener(handleReducedMotionChange);
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Tab" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        lastInputWasKeyboardRef.current = true;
+      }
+    };
+
+    const handlePointerDown = () => {
+      lastInputWasKeyboardRef.current = false;
+    };
+
+    const handlePopState = () => {
+      lastInputWasKeyboardRef.current = false;
+      setSolutionsFocusState(INITIAL_SOLUTIONS_FOCUS_STATE);
+      const listEl = solutionsListRef.current;
+      const activeEl = document.activeElement;
+      if (
+        listEl &&
+        activeEl instanceof HTMLElement &&
+        listEl.contains(activeEl)
+      ) {
+        activeEl.blur();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("mousedown", handlePointerDown, true);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("mousedown", handlePointerDown, true);
+      window.removeEventListener("popstate", handlePopState);
+      if (reducedMotionMql) {
+        if (typeof reducedMotionMql.removeEventListener === "function") {
+          reducedMotionMql.removeEventListener(
+            "change",
+            handleReducedMotionChange,
+          );
+        } else if (typeof reducedMotionMql.removeListener === "function") {
+          reducedMotionMql.removeListener(handleReducedMotionChange);
+        }
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (prevSolutionsMorphActiveRef.current && !isSolutionsMorphActive) {
+      lastInputWasKeyboardRef.current = false;
+      setSolutionsFocusState(INITIAL_SOLUTIONS_FOCUS_STATE);
+    }
+    prevSolutionsMorphActiveRef.current = isSolutionsMorphActive;
+  }, [isSolutionsMorphActive]);
+
+  const isElementFocusVisible = (element: HTMLElement): boolean => {
+    if (lastInputWasKeyboardRef.current) {
+      return true;
+    }
+    try {
+      return element.matches(":focus-visible");
+    } catch {
+      return false;
+    }
+  };
+
+  const handleSolutionPointerEnter = (
+    event: PointerEvent<HTMLAnchorElement>,
+    index: number,
+  ) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    setSolutionsFocusState((prev) => {
+      if (prev.hoveredIndex === index && prev.lastSource === "pointer") {
+        return prev;
+      }
+      return {
+        ...prev,
+        hoveredIndex: index,
+        lastSource: "pointer",
+      };
+    });
+  };
+
+  const handleSolutionsStagePointerLeave = (
+    event: PointerEvent<HTMLUListElement>,
+  ) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    setSolutionsFocusState((prev) => {
+      if (prev.hoveredIndex === null) {
+        return prev;
+      }
+      return {
+        ...prev,
+        hoveredIndex: null,
+        lastSource: prev.keyboardFocusedIndex !== null ? "keyboard" : null,
+      };
+    });
+  };
+
+  const handleSolutionFocus = (
+    event: FocusEvent<HTMLAnchorElement>,
+    index: number,
+  ) => {
+    if (isElementFocusVisible(event.currentTarget)) {
+      setSolutionsFocusState((prev) => {
+        if (
+          prev.keyboardFocusedIndex === index &&
+          prev.lastSource === "keyboard"
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          keyboardFocusedIndex: index,
+          lastSource: "keyboard",
+        };
+      });
+      return;
+    }
+
+    setSolutionsFocusState((prev) => {
+      if (prev.keyboardFocusedIndex === null) {
+        return prev;
+      }
+      return {
+        ...prev,
+        keyboardFocusedIndex: null,
+        lastSource: prev.hoveredIndex !== null ? "pointer" : null,
+      };
+    });
+  };
+
+  const handleSolutionBlur = (index: number) => {
+    setSolutionsFocusState((prev) => {
+      if (prev.keyboardFocusedIndex !== index) {
+        return prev;
+      }
+      return {
+        ...prev,
+        keyboardFocusedIndex: null,
+        lastSource: prev.hoveredIndex !== null ? "pointer" : null,
+      };
+    });
+  };
+
   const handleSolutionRowClick = (
     event: MouseEvent<HTMLAnchorElement>,
     item: HomeSolutionRow,
+    index: number,
   ) => {
     if (!pageTransition || typeof window === "undefined") {
       return;
@@ -211,46 +447,40 @@ export default function HomePage() {
       return;
     }
 
-    const rowDomRect = anchor.getBoundingClientRect();
-    const rowRect: ViewportRect = {
-      top: rowDomRect.top,
-      left: rowDomRect.left,
-      width: rowDomRect.width,
-      height: rowDomRect.height,
-    };
-
-    const previewEl = anchor.querySelector<HTMLElement>(
-      ".home-solution-preview",
-    );
-    let previewRect: ViewportRect | null = null;
-    let previewDisplay = "none";
-    let previewOpacity = 0;
-
-    if (previewEl) {
-      const computed = window.getComputedStyle(previewEl);
-      previewDisplay = computed.display;
-      const parsedOpacity = Number.parseFloat(computed.opacity);
-      previewOpacity = Number.isFinite(parsedOpacity) ? parsedOpacity : 0;
-      const domRect = previewEl.getBoundingClientRect();
-      previewRect = {
-        top: domRect.top,
-        left: domRect.left,
-        width: domRect.width,
-        height: domRect.height,
-      };
-    }
-
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const origin = resolveMorphOriginRect({
-      previewRect,
-      previewOpacity,
-      previewDisplay,
-      previewFailed: Boolean(failedSolutionPreviews[item.id]),
-      rowRect,
-      viewportWidth,
-      viewportHeight,
+    const isTouchOnly =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(hover: none)").matches;
+    const isHorizontalGpuMode =
+      viewportWidth >= GPU_ACCORDION_DESKTOP_MIN_PX && !isTouchOnly;
+
+    const cardRect = toViewportRect(anchor.getBoundingClientRect());
+    const stageEl = solutionsListRef.current;
+    const stageRect = stageEl
+      ? toViewportRect(stageEl.getBoundingClientRect())
+      : null;
+    const computedClipPath = window.getComputedStyle(anchor).clipPath;
+
+    const visibleSlotRect = resolveVisibleAccordionSlotRect({
+      stageRect,
+      cardRect,
+      computedClipPath,
+      isHorizontalGpuMode,
+      slotIndex: index,
+      expandedIndex: prefersReducedMotion ? null : solutionsExpandedIndex,
+      config: SOLUTIONS_ACCORDION_CONFIG,
     });
+
+    const origin: ResolvedMorphOrigin | null =
+      visibleSlotRect &&
+      isValidViewportRect(visibleSlotRect, viewportWidth, viewportHeight)
+        ? {
+            rect: visibleSlotRect,
+            borderRadiusPx: SOLUTIONS_ACCORDION_CONFIG.borderRadiusPx,
+            source: isHorizontalGpuMode ? "preview" : "row",
+          }
+        : null;
 
     event.preventDefault();
     const started = pageTransition.startHeroMorph({
@@ -426,11 +656,37 @@ export default function HomePage() {
               </ScrollReveal>
             </div>
 
-            <ul className="home-solutions-list">
+            <ul
+              ref={solutionsListRef}
+              className="home-solutions-list"
+              data-gpu-accordion="soluciones"
+              data-expanded-index={
+                solutionsExpandedIndex === null
+                  ? "none"
+                  : String(solutionsExpandedIndex)
+              }
+              onPointerLeave={handleSolutionsStagePointerLeave}
+            >
               {HOME_SOLUTIONS.items.map((item, index) => {
                 const isPreviewFailed = Boolean(
                   failedSolutionPreviews[item.id],
                 );
+                const slot = solutionSlots[index];
+                const restSlot = SOLUTIONS_REST_SLOTS[index];
+                const slotCssVars = getAccordionSlotCssVars(slot);
+                const isCardExpanded = solutionsExpandedIndex === index;
+                const isKeyboardFocused =
+                  solutionsFocusState.keyboardFocusedIndex === index;
+
+                const cardStyle = {
+                  ...slotCssVars,
+                  "--gpu-rest-slot-clip": restSlot.slotClipPath,
+                  "--gpu-rest-accent-clip": restSlot.innerAccentClipPath,
+                  "--gpu-rest-focus-inner-clip": restSlot.focusInnerClipPath,
+                  "--gpu-rest-left-x": restSlot.leftExpr,
+                  "--gpu-rest-media-x": restSlot.mediaShiftExpr,
+                } as CSSProperties;
+
                 return (
                   <ScrollReveal
                     key={item.id}
@@ -442,53 +698,86 @@ export default function HomePage() {
                   >
                     <Link
                       href={item.href}
-                      className="home-solution-row"
+                      className={`home-solution-row${
+                        isCardExpanded ? " is-expanded" : ""
+                      }${isKeyboardFocused ? " is-keyboard-focused" : ""}`}
+                      style={cardStyle}
                       data-hero-morph-trigger="true"
-                      onClick={(event) => handleSolutionRowClick(event, item)}
+                      data-slot-index={String(index)}
+                      data-expanded={isCardExpanded ? "true" : "false"}
+                      data-keyboard-focused={
+                        isKeyboardFocused ? "true" : undefined
+                      }
+                      onPointerEnter={(event) =>
+                        handleSolutionPointerEnter(event, index)
+                      }
+                      onPointerDown={() => {
+                        lastInputWasKeyboardRef.current = false;
+                      }}
+                      onMouseDown={() => {
+                        lastInputWasKeyboardRef.current = false;
+                      }}
+                      onFocus={(event) => handleSolutionFocus(event, index)}
+                      onBlur={() => handleSolutionBlur(index)}
+                      onClick={(event) =>
+                        handleSolutionRowClick(event, item, index)
+                      }
                     >
                       <span
-                        className={`home-solution-preview${
-                          isPreviewFailed
-                            ? " home-solution-preview--fallback"
-                            : ""
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {!isPreviewFailed && (
-                          <img
-                            src={item.previewImageSrc}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="home-solution-preview-img"
-                            onError={() =>
-                              setFailedSolutionPreviews((prev) =>
-                                prev[item.id]
-                                  ? prev
-                                  : { ...prev, [item.id]: true },
-                              )
-                            }
-                          />
-                        )}
-                      </span>
-                      <span
-                        className="home-solution-accordion-scrim"
+                        className="home-solution-focus-ring"
                         aria-hidden="true"
                       />
-                      <div className="home-solution-accordion-content">
-                        <h3 className="home-solution-title">{item.title}</h3>
-                        <div className="home-solution-accordion-details">
-                          <div className="home-solution-accordion-details-inner">
-                            <p className="home-solution-desc">
-                              {item.description}
-                            </p>
+                      <div className="home-solution-surface">
+                        <span
+                          className={`home-solution-preview${
+                            isPreviewFailed
+                              ? " home-solution-preview--fallback"
+                              : ""
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {!isPreviewFailed && (
+                            <img
+                              src={item.previewImageSrc}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              className="home-solution-preview-img"
+                              onError={() =>
+                                setFailedSolutionPreviews((prev) =>
+                                  prev[item.id]
+                                    ? prev
+                                    : { ...prev, [item.id]: true },
+                                )
+                              }
+                            />
+                          )}
+                        </span>
+                        <span
+                          className="home-solution-accordion-scrim"
+                          aria-hidden="true"
+                        />
+                        <div className="home-solution-content-anchor">
+                          <div className="home-solution-accordion-content">
                             <span
-                              className="home-solution-cta-hint"
+                              className="home-solution-active-accent"
                               aria-hidden="true"
-                            >
-                              <span>Ver solución</span>
-                              <span className="home-solution-arrow">↗</span>
-                            </span>
+                            />
+                            <h3 className="home-solution-title">
+                              {item.title}
+                            </h3>
+                            <div className="home-solution-accordion-details">
+                              <p className="home-solution-desc">
+                                {item.description}
+                              </p>
+                              <span
+                                className="home-solution-cta-hint"
+                                aria-hidden="true"
+                              >
+                                <span>Ver solución</span>
+                                <span className="home-solution-arrow">↗</span>
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>

@@ -24,6 +24,11 @@ import {
   collectHomeCopyStrings,
   findForbiddenHomeTerms,
 } from "@/lib/home-data";
+import {
+  SOLUTIONS_ACCORDION_CONFIG,
+  computeAccordionSlots,
+  getAccordionSlotCssVars,
+} from "@/lib/gpu-accordion-logic";
 import { NAVBAR_MORPH_SCROLL_PX } from "@/lib/navbar-logic";
 import { findRetiredPaletteMatches } from "@/lib/palette-audit";
 
@@ -1392,14 +1397,13 @@ describe("HomePage (Inicio)", () => {
       expect(css).toMatch(
         /\.home-solutions-section\s*\{[\s\S]*?min-height:\s*100svh/i,
       );
+      expect(css).not.toMatch(/\bflex-grow\b/i);
+      expect(css).not.toMatch(/\bgrid-template-rows\b/i);
       expect(css).toMatch(
-        /\.home-solution-item\s*\{[\s\S]*?flex:\s*1\s+1\s+0%/i,
+        /@media\s*\(min-width:\s*900px\)\s+and\s+\(hover:\s*hover\)[\s\S]*?\.home-solution-row[\s\S]*?clip-path:\s*var\(--gpu-slot-clip\)/i,
       );
       expect(css).toMatch(
-        /@media\s*\(min-width:\s*769px\)[\s\S]*?\.home-solution-item:hover[\s\S]*?flex-grow:\s*1\.85/i,
-      );
-      expect(css).toMatch(
-        /@media\s*\(max-width:\s*768px\)[\s\S]*?\.home-solutions-list\s*\{[\s\S]*?flex-direction:\s*column/i,
+        /@media\s*\(max-width:\s*899px\)\s*,\s*\(hover:\s*none\)[\s\S]*?\.home-solutions-list\s*\{[\s\S]*?flex-direction:\s*column/i,
       );
 
       // Sin reglas huérfanas de #ahorro ni #cierre en home.css (Spec 010: RF-20, RF-24)
@@ -1798,6 +1802,259 @@ describe("HomePage (Inicio)", () => {
         { variant: "card", delay: "620ms" },
         { variant: "card", delay: "760ms" },
       ]);
+    });
+  });
+
+  describe("Acordeón fotográfico 100 % GPU en #soluciones (Spec 016: RF-1 a RF-10, RF-12 a RF-15, CL-1 a CL-8)", () => {
+    it("inicializa el escenario GPU en reposo igualitario con data-gpu-accordion='soluciones', data-expanded-index='none' y variables CSS de getAccordionSlotCssVars", () => {
+      const { container } = render(<HomePage />);
+      const solutions = container.querySelector<HTMLElement>("#soluciones")!;
+      const list = solutions.querySelector<HTMLUListElement>(
+        "ul.home-solutions-list",
+      )!;
+      expect(list).not.toBeNull();
+      expect(list).toHaveAttribute("data-gpu-accordion", "soluciones");
+      expect(list).toHaveAttribute("data-expanded-index", "none");
+
+      const restSlots = computeAccordionSlots(SOLUTIONS_ACCORDION_CONFIG, null);
+      const rowLinks = within(list).getAllByRole("link");
+      expect(rowLinks).toHaveLength(3);
+
+      rowLinks.forEach((row, index) => {
+        const expectedVars = getAccordionSlotCssVars(restSlots[index]);
+        expect(row).toHaveAttribute("data-slot-index", String(index));
+        expect(row).toHaveAttribute("data-expanded", "false");
+        expect(row).not.toHaveAttribute("data-keyboard-focused");
+
+        for (const [varName, expectedValue] of Object.entries(expectedVars)) {
+          expect(row.style.getPropertyValue(varName)).toBe(expectedValue);
+        }
+
+        expect(
+          row.querySelector(".home-solution-focus-ring"),
+        ).toHaveAttribute("aria-hidden", "true");
+        expect(row.querySelector(".home-solution-surface")).not.toBeNull();
+        expect(
+          row.querySelector(".home-solution-content-anchor"),
+        ).not.toBeNull();
+        expect(
+          row.querySelector(".home-solution-active-accent"),
+        ).toHaveAttribute("aria-hidden", "true");
+      });
+    });
+
+    it("mantiene expandedIndex único, conserva estabilidad al cruzar la brecha de 14 px y vuelve a reposo al salir del contenedor (RF-2, RF-3, CL-1)", () => {
+      const { container } = render(<HomePage />);
+      const list = container.querySelector<HTMLUListElement>(
+        "#soluciones ul.home-solutions-list",
+      )!;
+      const rowLinks = within(list).getAllByRole("link");
+
+      // 1. Entrada de puntero en tarjeta 0 (On-Grid)
+      fireEvent.pointerEnter(rowLinks[0], { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "0");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "true");
+      expect(rowLinks[1]).toHaveAttribute("data-expanded", "false");
+      expect(rowLinks[2]).toHaveAttribute("data-expanded", "false");
+
+      const expanded0Slots = computeAccordionSlots(
+        SOLUTIONS_ACCORDION_CONFIG,
+        0,
+      );
+      rowLinks.forEach((row, idx) => {
+        const vars = getAccordionSlotCssVars(expanded0Slots[idx]);
+        expect(row.style.getPropertyValue("--gpu-slot-clip")).toBe(
+          vars["--gpu-slot-clip"],
+        );
+        expect(row.style.getPropertyValue("--gpu-media-x")).toBe(
+          vars["--gpu-media-x"],
+        );
+        expect(row.style.getPropertyValue("--gpu-left-x")).toBe(
+          vars["--gpu-left-x"],
+        );
+      });
+
+      // 2. Cruce de brecha de 14 px: salir de tarjeta 0 hacia el fondo del <ul> NO colapsa a reposo
+      fireEvent.pointerLeave(rowLinks[0], {
+        pointerType: "mouse",
+        relatedTarget: list,
+      });
+      expect(list).toHaveAttribute("data-expanded-index", "0");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "true");
+
+      // 3. Entrada directa en tarjeta 2 (Híbrido): transición directa sin solapamiento
+      fireEvent.pointerEnter(rowLinks[2], { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "2");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "false");
+      expect(rowLinks[1]).toHaveAttribute("data-expanded", "false");
+      expect(rowLinks[2]).toHaveAttribute("data-expanded", "true");
+
+      const expanded2Slots = computeAccordionSlots(
+        SOLUTIONS_ACCORDION_CONFIG,
+        2,
+      );
+      expect(rowLinks[2].style.getPropertyValue("--gpu-slot-clip")).toBe(
+        getAccordionSlotCssVars(expanded2Slots[2])["--gpu-slot-clip"],
+      );
+
+      // 4. Puntero táctil (pointerType: "touch") no altera el acordeón horizontal
+      fireEvent.pointerEnter(rowLinks[1], { pointerType: "touch" });
+      expect(list).toHaveAttribute("data-expanded-index", "2");
+
+      // 5. Salir del contenedor completo retorna limpiamente a reposo
+      fireEvent.pointerLeave(list, { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "none");
+      expect(rowLinks[2]).toHaveAttribute("data-expanded", "false");
+    });
+
+    it("evita solapamiento entre :hover y :focus-visible y limpia foco residual tras clic de ratón o popstate (RF-2, RF-8, CL-2, CL-4)", () => {
+      const { container } = render(<HomePage />);
+      const list = container.querySelector<HTMLUListElement>(
+        "#soluciones ul.home-solutions-list",
+      )!;
+      const rowLinks = within(list).getAllByRole("link");
+
+      // Foco por teclado (:focus-visible) sobre tarjeta 0
+      fireEvent.keyDown(window, { key: "Tab" });
+      fireEvent.focus(rowLinks[0]);
+      expect(list).toHaveAttribute("data-expanded-index", "0");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "true");
+      expect(rowLinks[0]).toHaveAttribute("data-keyboard-focused", "true");
+      expect(rowLinks[0]).toHaveClass("is-keyboard-focused");
+
+      // Mientras tarjeta 0 tiene foco de teclado, el cursor entra en tarjeta 2 -> solo 1 tarjeta expandida (tarjeta 2)
+      fireEvent.pointerEnter(rowLinks[2], { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "2");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "false");
+      expect(rowLinks[2]).toHaveAttribute("data-expanded", "true");
+
+      // Al salir el cursor del contenedor, prevalece el foco de teclado vigente en tarjeta 0
+      fireEvent.pointerLeave(list, { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "0");
+      expect(rowLinks[0]).toHaveAttribute("data-expanded", "true");
+
+      // Al perder foco de teclado vuelve a reposo
+      fireEvent.blur(rowLinks[0]);
+      expect(list).toHaveAttribute("data-expanded-index", "none");
+      expect(rowLinks[0]).not.toHaveAttribute("data-keyboard-focused");
+
+      // Clic de ratón (pointerdown -> focus) NO activa estado de foco de teclado ni atasca la tarjeta
+      fireEvent.pointerDown(rowLinks[1], { pointerType: "mouse" });
+      fireEvent.focus(rowLinks[1]);
+      expect(rowLinks[1]).not.toHaveAttribute("data-keyboard-focused");
+      expect(list).toHaveAttribute("data-expanded-index", "none");
+
+      // Evento popstate limpia cualquier expansión o foco residual
+      fireEvent.keyDown(window, { key: "Tab" });
+      fireEvent.focus(rowLinks[1]);
+      expect(list).toHaveAttribute("data-expanded-index", "1");
+      fireEvent(window, new PopStateEvent("popstate"));
+      expect(list).toHaveAttribute("data-expanded-index", "none");
+      expect(rowLinks[1]).not.toHaveAttribute("data-keyboard-focused");
+    });
+
+    it("mantiene ranuras igualitarias estables bajo prefers-reduced-motion: reduce al hacer hover o foco (RF-14, CL-7)", () => {
+      mockReducedMotion(true);
+      const { container } = render(<HomePage />);
+      const list = container.querySelector<HTMLUListElement>(
+        "#soluciones ul.home-solutions-list",
+      )!;
+      const rowLinks = within(list).getAllByRole("link");
+      const restSlots = computeAccordionSlots(SOLUTIONS_ACCORDION_CONFIG, null);
+
+      fireEvent.pointerEnter(rowLinks[1], { pointerType: "mouse" });
+      expect(list).toHaveAttribute("data-expanded-index", "1");
+      expect(rowLinks[1]).toHaveAttribute("data-expanded", "true");
+
+      // Las ranuras NO cambian de proporción bajo movimiento reducido
+      rowLinks.forEach((row, idx) => {
+        expect(row.style.getPropertyValue("--gpu-slot-clip")).toBe(
+          getAccordionSlotCssVars(restSlots[idx])["--gpu-slot-clip"],
+        );
+      });
+    });
+
+    it("cumple en src/app/home.css el contrato 100 % GPU de #soluciones sin border exterior, sin box-shadow animado, con anillo concéntrico, ScrollReveal vertical-only y fallback táctil/móvil (RF-1, RF-4 a RF-9, RF-12 a RF-14, RNF-1 a RNF-5)", () => {
+      const css = fs.readFileSync(
+        path.resolve(process.cwd(), "src/app/home.css"),
+        "utf-8",
+      );
+
+      // Cero animaciones Layout/Paint prohibidas en #soluciones
+      expect(css).not.toMatch(/\bflex-grow\b/i);
+      expect(css).not.toMatch(/\bgrid-template-rows\b/i);
+      expect(css).not.toMatch(
+        /\.home-solution-row[\s\S]{0,400}?transition:[^;]*\b(box-shadow|border-color|width|height|flex-grow)\b/i,
+      );
+
+      // Tarjeta limpia sin borde exterior ni sombra
+      const rowBaseMatch = css.match(/\.home-solution-row\s*\{([^}]*)\}/);
+      expect(rowBaseMatch).not.toBeNull();
+      expect(rowBaseMatch![1]).toMatch(/border:\s*0\b/i);
+      expect(rowBaseMatch![1]).toMatch(/box-shadow:\s*none/i);
+
+      // Escenario GPU en escritorio >= 900px con hover: hover
+      const gpuDesktopMatch = css.match(
+        /@media\s*\(min-width:\s*900px\)\s+and\s+\(hover:\s*hover\)\s*\{([\s\S]*?)\n\}/,
+      );
+      expect(gpuDesktopMatch).not.toBeNull();
+      const gpuCss = gpuDesktopMatch![1];
+
+      expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-slot-clip\)/i);
+      expect(gpuCss).toMatch(
+        /clip-path\s+950ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+      );
+      expect(gpuCss).toMatch(
+        /transform:\s*translate3d\(var\(--gpu-media-x\),\s*0,\s*0\)/i,
+      );
+      expect(gpuCss).toMatch(
+        /transform:\s*translate3d\(var\(--gpu-left-x\),\s*0,\s*0\)/i,
+      );
+      expect(gpuCss).toMatch(
+        /transform\s+950ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+      );
+
+      // Anillo concéntrico de foco (#2a7d81 + #85ced1 + --gpu-focus-inner-clip) sin recorte
+      expect(gpuCss).toMatch(/\.home-solution-focus-ring/);
+      expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-accent-clip\)/i);
+      expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-focus-inner-clip\)/i);
+      expect(gpuCss).toMatch(/#2a7d81/i);
+      expect(gpuCss).toMatch(/#85ced1/i);
+
+      // Acento interior Aqua Splash y coreografía vertical GPU de detalles (entrada 140-160ms delay / 680-760ms; salida 0ms delay / 320-420ms)
+      expect(gpuCss).toMatch(/\.home-solution-active-accent/);
+      expect(gpuCss).toMatch(/translate3d\(0,\s*14px,\s*0\)/i);
+      expect(gpuCss).toMatch(
+        /opacity\s+(?:6[89]\d|7[0-5]\d|760)ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+(?:14\d|15\d|160)ms/i,
+      );
+      expect(gpuCss).toMatch(
+        /opacity\s+(?:3[2-9]\d|4[01]\d|420)ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+      );
+      expect(gpuCss).toMatch(/translate3d\(2px,\s*-2px,\s*0\)/i);
+
+      // ScrollReveal vertical-only sin scale(...) en capas superpuestas
+      const revealHiddenMatch = gpuCss.match(
+        /\.home-solution-item\.sw-scroll-reveal\.sw-scroll-reveal--hidden[\s\S]*?\{([^}]*)\}/,
+      );
+      expect(revealHiddenMatch).not.toBeNull();
+      expect(revealHiddenMatch![1]).toMatch(/translate3d\(0,\s*46px,\s*0\)/i);
+      expect(revealHiddenMatch![1]).not.toMatch(/scale\(/i);
+
+      // Fallback estático táctil / móvil <= 899px o hover: none
+      const touchFallbackMatch = css.match(
+        /@media\s*\(max-width:\s*899px\)\s*,\s*\(hover:\s*none\)\s*\{([\s\S]*?)\n\}/,
+      );
+      expect(touchFallbackMatch).not.toBeNull();
+      const touchCss = touchFallbackMatch![1];
+      expect(touchCss).toMatch(/flex-direction:\s*column/i);
+      expect(touchCss).toMatch(/gap:\s*16px/i);
+      expect(touchCss).toMatch(/min-height:\s*270px/i);
+      expect(touchCss).toMatch(/clip-path:\s*none/i);
+
+      // Modo reducido sin transiciones y con bloqueo a reposo igualitario
+      expect(css).toMatch(/--gpu-rest-slot-clip/);
+      expect(findRetiredPaletteMatches(css)).toEqual([]);
+      expect(css).not.toMatch(/text-transform:\s*uppercase/i);
     });
   });
 });

@@ -72,8 +72,8 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
       expect(HERO_MORPH_HANDOFF_FADE_MS).toBe(90);
       expect(HERO_MORPH_SAFETY_MS).toBe(6000);
       expect(HERO_MORPH_MIN_OPACITY).toBe(0.1);
-      expect(HERO_MORPH_PREVIEW_RADIUS_PX).toBe(12);
-      expect(HERO_MORPH_ROW_RADIUS_PX).toBe(10);
+      expect(HERO_MORPH_PREVIEW_RADIUS_PX).toBe(20);
+      expect(HERO_MORPH_ROW_RADIUS_PX).toBe(20);
       expect(HERO_MORPH_EASING).toBe("cubic-bezier(0.16, 1, 0.3, 1)");
       expect(HERO_MORPH_FOCAL_POSITION).toBe("center 48%");
       expect(HERO_MORPH_EXPANDED_CLIP_PATH).toBe(
@@ -177,7 +177,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
       height: 144,
     };
 
-    it("elige la miniatura con radio 12px cuando está visible (opacity > 0.1, display != none, sin error) en escritorio", () => {
+    it("elige la miniatura con radio 20px cuando está visible (opacity > 0.1, display != none, sin error) en escritorio", () => {
       const result = resolveMorphOriginRect({
         previewRect,
         previewOpacity: 1,
@@ -190,7 +190,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
 
       expect(result).toEqual({
         rect: previewRect,
-        borderRadiusPx: 12,
+        borderRadiusPx: 20,
         source: "preview",
       });
     });
@@ -208,12 +208,12 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
 
       expect(result).toEqual({
         rect: previewRect,
-        borderRadiusPx: 12,
+        borderRadiusPx: 20,
         source: "preview",
       });
     });
 
-    it("hace fallback a la fila completa con radio 10px cuando la miniatura está oculta en móvil (display: none o width: 0) (CL-1)", () => {
+    it("hace fallback a la fila completa con radio 20px cuando la miniatura está oculta en móvil (display: none o width: 0) (CL-1)", () => {
       const mobileRow: ViewportRect = {
         top: 240,
         left: 16,
@@ -233,7 +233,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
         }),
       ).toEqual({
         rect: mobileRow,
-        borderRadiusPx: 10,
+        borderRadiusPx: 20,
         source: "row",
       });
     });
@@ -251,7 +251,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
         }),
       ).toEqual({
         rect: rowRect,
-        borderRadiusPx: 10,
+        borderRadiusPx: 20,
         source: "row",
       });
 
@@ -267,7 +267,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
         }),
       ).toEqual({
         rect: rowRect,
-        borderRadiusPx: 10,
+        borderRadiusPx: 20,
         source: "row",
       });
     });
@@ -285,7 +285,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
         }),
       ).toEqual({
         rect: rowRect,
-        borderRadiusPx: 10,
+        borderRadiusPx: 20,
         source: "row",
       });
     });
@@ -323,9 +323,9 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
         { top: 320, left: 980, width: 148, height: 96 },
         1440,
         900,
-        12,
+        20,
       );
-      expect(clipPath).toBe("inset(320.00px 312.00px 484.00px 980.00px round 12px)");
+      expect(clipPath).toBe("inset(320.00px 312.00px 484.00px 980.00px round 20px)");
     });
 
     it("clampa coordenadas que sobresalen del viewport y nunca produce insets o radios negativos", () => {
@@ -357,7 +357,7 @@ describe("hero-morph-logic (Spec 012: T1)", () => {
   describe("canStartHeroMorph (RF-12, CL-3, CL-4)", () => {
     const validOrigin = {
       rect: { top: 320, left: 980, width: 148, height: 96 },
-      borderRadiusPx: 12,
+      borderRadiusPx: 20,
       source: "preview" as const,
     };
 

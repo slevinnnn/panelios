@@ -8,8 +8,8 @@ export const HERO_MORPH_EXPAND_MS = 600; // RF-5: 560–640 ms
 export const HERO_MORPH_HANDOFF_FADE_MS = 90; // RF-6: <= 120 ms
 export const HERO_MORPH_SAFETY_MS = 6000; // RF-9, RF-10: resguardo máximo
 export const HERO_MORPH_MIN_OPACITY = 0.1; // Definiciones, RF-3, CL-1
-export const HERO_MORPH_PREVIEW_RADIUS_PX = 12;
-export const HERO_MORPH_ROW_RADIUS_PX = 10;
+export const HERO_MORPH_PREVIEW_RADIUS_PX = 20;
+export const HERO_MORPH_ROW_RADIUS_PX = 20;
 export const HERO_MORPH_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const HERO_MORPH_FOCAL_POSITION = "center 48%";
 export const HERO_MORPH_EXPANDED_CLIP_PATH =
@@ -115,9 +115,9 @@ export function isValidViewportRect(
 
 /**
  * Resuelve el rectángulo de origen efectivo:
- * - Prefiere la miniatura (.home-solution-preview, 12px) solo si está efectivamente visible
+ * - Prefiere la miniatura (.home-solution-preview, 20px) solo si está efectivamente visible
  *   (sin error, display !== "none", opacidad > 0.1 y geometría válida en viewport).
- * - En caso contrario cae limpiamente a la fila completa (.home-solution-row, 10px).
+ * - En caso contrario cae limpiamente a la fila completa (.home-solution-row, 20px).
  * - Si ambos son inválidos retorna null para degradar a navegación directa estándar.
  */
 export function resolveMorphOriginRect(

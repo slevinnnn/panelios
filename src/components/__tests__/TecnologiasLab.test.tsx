@@ -10,6 +10,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TecnologiasLab } from "@/components/TecnologiasLab";
+import {
+  TECNOLOGIAS_ACCORDION_CONFIG,
+  computeAccordionSlots,
+  getAccordionSlotCssVars,
+} from "@/lib/gpu-accordion-logic";
 import { findRetiredPaletteMatches } from "@/lib/palette-audit";
 import {
   REVEAL_BLOCK_STAGGER_MS,
@@ -148,7 +153,9 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     );
 
     // ArrowRight -> tab 02
-    tabs[0].focus();
+    act(() => {
+      tabs[0].focus();
+    });
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
     expect(document.activeElement).toBe(tabs[1]);
@@ -782,5 +789,385 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       rectSpy.mockRestore();
       globalThis.IntersectionObserver = originalIO;
     }
+  });
+});
+
+describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 a RF-8, RF-11 a RF-15, RNF-1 a RNF-5, CL-1, CL-2, CL-4 a CL-8)", () => {
+  it("inicializa el escenario GPU de 4 ranuras (12 px brecha, 18 px radio) en reposo igualitario con data-gpu-accordion='tecnologias', variables CSS completas y HTML phrasing válido dentro de <button>", () => {
+    render(<TecnologiasLab />);
+
+    const tablist = screen.getByRole("tablist", {
+      name: /Tecnologías Panelios/i,
+    });
+    expect(tablist).toHaveAttribute("data-gpu-accordion", "tecnologias");
+    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+
+    const restSlots = computeAccordionSlots(TECNOLOGIAS_ACCORDION_CONFIG, null);
+    const tabs = within(tablist).getAllByRole("tab");
+    expect(tabs).toHaveLength(4);
+
+    tabs.forEach((tab, index) => {
+      const restSlot = restSlots[index];
+      const expectedVars = getAccordionSlotCssVars(restSlot);
+
+      expect(tab).toHaveAttribute("data-slot-index", String(index));
+      expect(tab).toHaveAttribute("data-expanded", "false");
+      expect(tab).not.toHaveAttribute("data-keyboard-focused");
+
+      for (const [varName, expectedValue] of Object.entries(expectedVars)) {
+        expect(tab.style.getPropertyValue(varName)).toBe(expectedValue);
+      }
+
+      expect(tab.style.getPropertyValue("--gpu-rest-slot-clip")).toBe(
+        restSlot.slotClipPath,
+      );
+      expect(tab.style.getPropertyValue("--gpu-rest-accent-clip")).toBe(
+        restSlot.innerAccentClipPath,
+      );
+      expect(tab.style.getPropertyValue("--gpu-rest-focus-inner-clip")).toBe(
+        restSlot.focusInnerClipPath,
+      );
+      expect(tab.style.getPropertyValue("--gpu-rest-left-x")).toBe(
+        restSlot.leftExpr,
+      );
+      expect(tab.style.getPropertyValue("--gpu-rest-media-x")).toBe(
+        restSlot.mediaShiftExpr,
+      );
+      expect(tab.style.getPropertyValue("--gpu-rest-neg-right-x")).toBe(
+        restSlot.negRightExpr,
+      );
+
+      // Capas GPU obligatorias
+      expect(tab.querySelector(".sw-tech-accordion-accent-ring")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(tab.querySelector(".sw-tech-accordion-surface")).not.toBeNull();
+      expect(tab.querySelector(".sw-tech-accordion-media")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(
+        tab.querySelector(".sw-tech-accordion-indicator-anchor"),
+      ).toHaveAttribute("aria-hidden", "true");
+      expect(tab.querySelector(".sw-tech-accordion-indicator")).not.toBeNull();
+      expect(
+        tab.querySelector(".sw-tech-accordion-content-anchor"),
+      ).not.toBeNull();
+      expect(
+        tab.querySelector(".sw-tech-accordion-active-accent"),
+      ).toHaveAttribute("aria-hidden", "true");
+
+      // HTML semántico válido dentro de <button>: cero <div>, <h3> ni <p>
+      expect(tab.querySelector("div, h1, h2, h3, h4, p")).toBeNull();
+    });
+  });
+
+  it("mantiene expandedIndex único, conserva estabilidad al cruzar la brecha de 12 px, actualiza --gpu-neg-right-x y vuelve a reposo al salir del contenedor (RF-2, RF-3, RF-11, CL-1)", () => {
+    render(<TecnologiasLab />);
+
+    const tablist = screen.getByRole("tablist", {
+      name: /Tecnologías Panelios/i,
+    });
+    const tabs = within(tablist).getAllByRole("tab");
+
+    // 1. Entrada de puntero en tarjeta 0 (Paneles 585 W)
+    fireEvent.pointerEnter(tabs[0], { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
+    expect(tabs[0]).toHaveAttribute("data-expanded", "true");
+    expect(tabs[1]).toHaveAttribute("data-expanded", "false");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "false");
+    expect(tabs[3]).toHaveAttribute("data-expanded", "false");
+
+    const expanded0Slots = computeAccordionSlots(
+      TECNOLOGIAS_ACCORDION_CONFIG,
+      0,
+    );
+    tabs.forEach((tab, idx) => {
+      const vars = getAccordionSlotCssVars(expanded0Slots[idx]);
+      expect(tab.style.getPropertyValue("--gpu-slot-clip")).toBe(
+        vars["--gpu-slot-clip"],
+      );
+      expect(tab.style.getPropertyValue("--gpu-media-x")).toBe(
+        vars["--gpu-media-x"],
+      );
+      expect(tab.style.getPropertyValue("--gpu-left-x")).toBe(
+        vars["--gpu-left-x"],
+      );
+      expect(tab.style.getPropertyValue("--gpu-neg-right-x")).toBe(
+        vars["--gpu-neg-right-x"],
+      );
+    });
+
+    // 2. Cruce de la brecha de 12 px hacia el contenedor NO colapsa a reposo
+    fireEvent.pointerLeave(tabs[0], {
+      pointerType: "mouse",
+      relatedTarget: tablist,
+    });
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
+    expect(tabs[0]).toHaveAttribute("data-expanded", "true");
+
+    // 3. Entrada directa en tarjeta 2 (Batería Huawei LUNA2000) -> 1 sola expandida
+    fireEvent.pointerEnter(tabs[2], { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
+    expect(tabs[0]).toHaveAttribute("data-expanded", "false");
+    expect(tabs[1]).toHaveAttribute("data-expanded", "false");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "true");
+    expect(tabs[3]).toHaveAttribute("data-expanded", "false");
+
+    const expanded2Slots = computeAccordionSlots(
+      TECNOLOGIAS_ACCORDION_CONFIG,
+      2,
+    );
+    expect(tabs[2].style.getPropertyValue("--gpu-neg-right-x")).toBe(
+      getAccordionSlotCssVars(expanded2Slots[2])["--gpu-neg-right-x"],
+    );
+
+    // 4. Puntero táctil (pointerType: "touch") no altera el acordeón horizontal
+    fireEvent.pointerEnter(tabs[3], { pointerType: "touch" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
+
+    // 5. Salir del contenedor completo retorna limpiamente a reposo
+    fireEvent.pointerLeave(tablist, { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "false");
+  });
+
+  it("sincroniza teclado (ArrowRight/ArrowLeft/Home/End) con :focus-visible sin solaparse con hover y sin dejar atascada la expansión tras clic de ratón (RF-2, RF-8, RF-11, CL-2, CL-4)", () => {
+    render(<TecnologiasLab />);
+
+    const tablist = screen.getByRole("tablist", {
+      name: /Tecnologías Panelios/i,
+    });
+    const tabs = within(tablist).getAllByRole("tab");
+
+    // Foco por teclado sobre tab 0 y navegación ArrowRight/End/ArrowLeft/Home
+    fireEvent.keyDown(window, { key: "Tab" });
+    act(() => {
+      tabs[0].focus();
+    });
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
+    expect(tabs[0]).toHaveAttribute("data-keyboard-focused", "true");
+    expect(tabs[0]).toHaveClass("is-keyboard-focused");
+
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "1");
+    expect(tabs[1]).toHaveAttribute("data-keyboard-focused", "true");
+    expect(tabs[0]).not.toHaveAttribute("data-keyboard-focused");
+
+    fireEvent.keyDown(tabs[1], { key: "End" });
+    expect(tabs[3]).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tabs[3]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "3");
+    expect(tabs[3]).toHaveAttribute("data-keyboard-focused", "true");
+
+    fireEvent.keyDown(tabs[3], { key: "ArrowLeft" });
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
+
+    fireEvent.keyDown(tabs[2], { key: "Home" });
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
+
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "1");
+    expect(tabs[1]).toHaveAttribute("data-keyboard-focused", "true");
+
+    // Mientras tab 1 tiene foco de teclado, puntero entra en tab 3 -> solo tab 3 expandida
+    fireEvent.pointerEnter(tabs[3], { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "3");
+    expect(tabs[3]).toHaveAttribute("data-expanded", "true");
+    expect(tabs[1]).toHaveAttribute("data-expanded", "false");
+
+    // Al salir el puntero del contenedor, prevalece el foco de teclado vigente en tab 1
+    fireEvent.pointerLeave(tablist, { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "1");
+    expect(tabs[1]).toHaveAttribute("data-expanded", "true");
+
+    // Blur devuelve a reposo
+    fireEvent.blur(tabs[1]);
+    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tabs[1]).not.toHaveAttribute("data-keyboard-focused");
+
+    // Clic de ratón en tab 2 (Batería): cambia el simulador activo y NO deja atascado el foco visual al retirar puntero
+    fireEvent.pointerEnter(tabs[2], { pointerType: "mouse" });
+    fireEvent.pointerDown(tabs[2], { pointerType: "mouse" });
+    fireEvent.focus(tabs[2]);
+    fireEvent.click(tabs[2]);
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[2]).not.toHaveAttribute("data-keyboard-focused");
+    expect(tabs[2]).not.toHaveClass("is-keyboard-focused");
+
+    // Al salir el puntero del acordeón, regresa a reposo aunque tab 2 siga seleccionada en el simulador
+    fireEvent.pointerLeave(tablist, { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "false");
+  });
+
+  it("mantiene ranuras igualitarias 1/4 sin salto geométrico bajo prefers-reduced-motion: reduce (RF-14, CL-7)", () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("prefers-reduced-motion"),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    render(<TecnologiasLab />);
+
+    const tablist = screen.getByRole("tablist", {
+      name: /Tecnologías Panelios/i,
+    });
+    const tabs = within(tablist).getAllByRole("tab");
+    const restSlots = computeAccordionSlots(TECNOLOGIAS_ACCORDION_CONFIG, null);
+
+    fireEvent.pointerEnter(tabs[2], { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "true");
+
+    // Las ranuras NO alteran sus proporciones bajo movimiento reducido
+    tabs.forEach((tab, idx) => {
+      const restVars = getAccordionSlotCssVars(restSlots[idx]);
+      expect(tab.style.getPropertyValue("--gpu-slot-clip")).toBe(
+        restVars["--gpu-slot-clip"],
+      );
+      expect(tab.style.getPropertyValue("--gpu-neg-right-x")).toBe(
+        restVars["--gpu-neg-right-x"],
+      );
+    });
+  });
+
+  it("retira el <img> roto en las tarjetas del acordeón ante onError, muestra respaldo de paleta y conserva la expansión y selección (RF-15, CL-8)", () => {
+    render(<TecnologiasLab />);
+
+    const tablist = screen.getByRole("tablist", {
+      name: /Tecnologías Panelios/i,
+    });
+    const tabs = within(tablist).getAllByRole("tab");
+    const batteryTab = tabs[2];
+    const batteryImg = batteryTab.querySelector<HTMLImageElement>(
+      ".sw-tech-accordion-img",
+    );
+    expect(batteryImg).not.toBeNull();
+
+    fireEvent.error(batteryImg!);
+
+    expect(batteryTab).toHaveAttribute("data-image-fallback", "true");
+    expect(batteryTab.querySelector(".sw-tech-accordion-img")).toBeNull();
+    expect(
+      batteryTab.querySelector(".sw-tech-accordion-fallback"),
+    ).not.toBeNull();
+
+    // Expansión GPU y cambio de pestaña siguen funcionando sin error
+    fireEvent.pointerEnter(batteryTab, { pointerType: "mouse" });
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
+    fireEvent.click(batteryTab);
+    expect(batteryTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("battery-autonomy-readout")).toBeInTheDocument();
+  });
+
+  it("cumple en src/components/tecnologias.css el contrato 100 % GPU del acordeón de 4 ranuras sin border exterior, sin box-shadow animado, con anchos independientes, indicador translate3d(-R_i), grilla 2×2 <= 899px/hover:none y 0 colores retirados (RF-1, RF-4 a RF-8, RF-11, RF-13, RF-14, RNF-1 a RNF-5)", () => {
+    const css = readFileSync(
+      path.resolve(__dirname, "../tecnologias.css"),
+      "utf8",
+    );
+
+    // Cero propiedades Layout/Paint prohibidas en el acordeón
+    expect(css).not.toMatch(/\bflex-grow\b/i);
+    expect(css).not.toMatch(/\bgrid-template-rows\b/i);
+    expect(css).not.toMatch(
+      /\.sw-tech-tab[\s\S]{0,400}?transition:[^;]*\b(box-shadow|border-color|width|height|flex-grow)\b/i,
+    );
+
+    // Tarjeta base limpia sin borde exterior ni sombra
+    const tabBaseMatch = css.match(/\.sw-tech-tab\s*\{([^}]*)\}/);
+    expect(tabBaseMatch).not.toBeNull();
+    expect(tabBaseMatch![1]).toMatch(/border:\s*0\b/i);
+    expect(tabBaseMatch![1]).toMatch(/box-shadow:\s*none/i);
+
+    // Escenario GPU en escritorio >= 900px con hover: hover
+    const gpuDesktopMatch = css.match(
+      /@media\s*\(min-width:\s*900px\)\s+and\s+\(hover:\s*hover\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(gpuDesktopMatch).not.toBeNull();
+    const gpuCss = gpuDesktopMatch![1];
+
+    expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-slot-clip\)/i);
+    expect(gpuCss).toMatch(
+      /clip-path\s+950ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+    );
+    expect(gpuCss).toMatch(
+      /transform:\s*translate3d\(var\(--gpu-media-x\),\s*0,\s*0\)/i,
+    );
+    expect(gpuCss).toMatch(
+      /transform:\s*translate3d\(var\(--gpu-left-x\),\s*0,\s*0\)/i,
+    );
+    expect(gpuCss).toMatch(
+      /transform:\s*translate3d\(var\(--gpu-neg-right-x\),\s*0,\s*0\)/i,
+    );
+    expect(gpuCss).toMatch(
+      /transform\s+950ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+    );
+
+    // Anillo concéntrico de foco (:focus-visible) completo en los 4 lados (#2a7d81 + #85ced1)
+    expect(gpuCss).toMatch(/\.sw-tech-accordion-accent-ring/);
+    expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-accent-clip\)/i);
+    expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-focus-inner-clip\)/i);
+    expect(gpuCss).toMatch(/#2a7d81/i);
+    expect(gpuCss).toMatch(/#85ced1/i);
+
+    // Anchos independientes de título (ranura comprimida ~16.41%) y descripción (ranura expandida ~50.76%)
+    const titleRuleMatch = gpuCss.match(
+      /\.sw-tech-accordion-title\s*\{([^}]*)\}/,
+    );
+    expect(titleRuleMatch).not.toBeNull();
+    expect(titleRuleMatch![1]).toMatch(/16\.41%/);
+
+    const descWrapRuleMatch = gpuCss.match(
+      /\.sw-tech-accordion-desc-wrap\s*\{([^}]*)\}/,
+    );
+    expect(descWrapRuleMatch).not.toBeNull();
+    expect(descWrapRuleMatch![1]).toMatch(/50\.76%/);
+    expect(descWrapRuleMatch![1]).toMatch(/translate3d\(0,\s*14px,\s*0\)/i);
+
+    // Ritmo de detalles: entrada 680-760ms con retardo 140-160ms; salida 320-420ms con retardo 0ms
+    expect(gpuCss).toMatch(
+      /opacity\s+(?:6[89]\d|7[0-5]\d|760)ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+(?:14\d|15\d|160)ms/i,
+    );
+    expect(gpuCss).toMatch(
+      /opacity\s+(?:3[2-9]\d|4[01]\d|420)ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
+    );
+
+    // Fallback estático táctil / móvil <= 899px o hover: none -> grilla 2x2 con descripción visible en .is-active
+    const touchFallbackMatch = css.match(
+      /@media\s*\(max-width:\s*899px\)\s*,\s*\(hover:\s*none\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(touchFallbackMatch).not.toBeNull();
+    const touchCss = touchFallbackMatch![1];
+    expect(touchCss).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/i);
+    expect(touchCss).toMatch(/gap:\s*10px/i);
+    expect(touchCss).toMatch(/min-height:\s*176px/i);
+    expect(touchCss).toMatch(/clip-path:\s*none/i);
+    expect(touchCss).toMatch(/\.sw-tech-tab\.is-active\s+\.sw-tech-accordion-desc-wrap/);
+
+    // Modo reducido bloqueado a reposo igualitario + 0 colores retirados + 0 uppercase
+    expect(css).toMatch(/--gpu-rest-slot-clip/);
+    expect(css).toMatch(/--gpu-rest-neg-right-x/);
+    expect(findRetiredPaletteMatches(css)).toEqual([]);
+    expect(css).not.toMatch(/text-transform:\s*uppercase/i);
   });
 });

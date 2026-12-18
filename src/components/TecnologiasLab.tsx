@@ -6,7 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import Link from "next/link";
 import { CloudRain, Sun } from "lucide-react";
@@ -14,7 +17,18 @@ import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TecnologiasCanvas25D } from "@/components/TecnologiasCanvas25D";
 import { WinterRainOverlay } from "@/components/WinterRainOverlay";
+import {
+  TECNOLOGIAS_ACCORDION_CONFIG,
+  computeAccordionSlots,
+  getAccordionSlotCssVars,
+  resolveAccordionExpandedIndex,
+  type AccordionFocusState,
+} from "@/lib/gpu-accordion-logic";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
+import {
+  REDUCED_MOTION_MEDIA_QUERY,
+  matchesReducedMotionPreference,
+} from "@/lib/reveal-runtime";
 import {
   ANCHOR_HOTSPOTS,
   ANCHOR_STRESS_PRESETS,
@@ -61,6 +75,17 @@ import "./tecnologias.css";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const TECNOLOGIAS_REST_SLOTS = computeAccordionSlots(
+  TECNOLOGIAS_ACCORDION_CONFIG,
+  null,
+);
+
+const INITIAL_TECH_FOCUS_STATE: AccordionFocusState = {
+  hoveredIndex: null,
+  keyboardFocusedIndex: null,
+  lastSource: null,
+};
 
 function formatIntCL(value: number): string {
   const rounded = Math.round(value);
@@ -350,6 +375,12 @@ export function TecnologiasLab() {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeDrawerBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const lastInputWasKeyboardRef = useRef(false);
+
+  // Estado del acordeón 100 % GPU (Spec 016)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [accordionFocusState, setAccordionFocusState] =
+    useState<AccordionFocusState>(INITIAL_TECH_FOCUS_STATE);
 
   // Estado persistente de las 4 pestañas durante toda la visita (RF-8, CL-7)
   const [activeTab, setActiveTab] = useState<TechTabKey>("paneles");
@@ -428,6 +459,174 @@ export function TecnologiasLab() {
 
   const activeProduct = TECH_CATALOG[activeTab];
 
+  const expandedIndex = resolveAccordionExpandedIndex(
+    accordionFocusState,
+    TECNOLOGIAS_ACCORDION_CONFIG.count,
+  );
+  const accordionSlots = prefersReducedMotion
+    ? TECNOLOGIAS_REST_SLOTS
+    : computeAccordionSlots(TECNOLOGIAS_ACCORDION_CONFIG, expandedIndex);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    setPrefersReducedMotion(matchesReducedMotionPreference());
+    const reducedMotionMql =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(REDUCED_MOTION_MEDIA_QUERY)
+        : null;
+    const handleReducedMotionChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(Boolean(event.matches));
+    };
+    if (reducedMotionMql) {
+      if (typeof reducedMotionMql.addEventListener === "function") {
+        reducedMotionMql.addEventListener("change", handleReducedMotionChange);
+      } else if (typeof reducedMotionMql.addListener === "function") {
+        reducedMotionMql.addListener(handleReducedMotionChange);
+      }
+    }
+
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Tab" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        lastInputWasKeyboardRef.current = true;
+      }
+    };
+
+    const handleGlobalPointerDown = () => {
+      lastInputWasKeyboardRef.current = false;
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown, true);
+    window.addEventListener("pointerdown", handleGlobalPointerDown, true);
+    window.addEventListener("mousedown", handleGlobalPointerDown, true);
+
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown, true);
+      window.removeEventListener("pointerdown", handleGlobalPointerDown, true);
+      window.removeEventListener("mousedown", handleGlobalPointerDown, true);
+      if (reducedMotionMql) {
+        if (typeof reducedMotionMql.removeEventListener === "function") {
+          reducedMotionMql.removeEventListener(
+            "change",
+            handleReducedMotionChange,
+          );
+        } else if (typeof reducedMotionMql.removeListener === "function") {
+          reducedMotionMql.removeListener(handleReducedMotionChange);
+        }
+      }
+    };
+  }, []);
+
+  const isElementFocusVisible = (element: HTMLElement): boolean => {
+    if (lastInputWasKeyboardRef.current) {
+      return true;
+    }
+    try {
+      return element.matches(":focus-visible");
+    } catch {
+      return false;
+    }
+  };
+
+  const handleTabPointerEnter = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    setAccordionFocusState((prev) => {
+      if (prev.hoveredIndex === index && prev.lastSource === "pointer") {
+        return prev;
+      }
+      return {
+        ...prev,
+        hoveredIndex: index,
+        lastSource: "pointer",
+      };
+    });
+  };
+
+  const handleTablistPointerLeave = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    setAccordionFocusState((prev) => {
+      if (prev.hoveredIndex === null) {
+        return prev;
+      }
+      return {
+        ...prev,
+        hoveredIndex: null,
+        lastSource: prev.keyboardFocusedIndex !== null ? "keyboard" : null,
+      };
+    });
+  };
+
+  const handleTabFocus = (
+    event: ReactFocusEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    if (isElementFocusVisible(event.currentTarget)) {
+      setAccordionFocusState((prev) => {
+        if (
+          prev.keyboardFocusedIndex === index &&
+          prev.lastSource === "keyboard"
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          keyboardFocusedIndex: index,
+          lastSource: "keyboard",
+        };
+      });
+      return;
+    }
+
+    setAccordionFocusState((prev) => {
+      if (prev.keyboardFocusedIndex === null) {
+        return prev;
+      }
+      return {
+        ...prev,
+        keyboardFocusedIndex: null,
+        lastSource: prev.hoveredIndex !== null ? "pointer" : null,
+      };
+    });
+  };
+
+  const handleTabBlur = (index: number) => {
+    setAccordionFocusState((prev) => {
+      if (prev.keyboardFocusedIndex !== index) {
+        return prev;
+      }
+      return {
+        ...prev,
+        keyboardFocusedIndex: null,
+        lastSource: prev.hoveredIndex !== null ? "pointer" : null,
+      };
+    });
+  };
+
   // Navegación por teclado en pestañas (ArrowLeft/ArrowRight/Home/End)
   const handleTabKeyDown = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -446,6 +645,7 @@ export function TecnologiasLab() {
 
     if (nextIndex !== null) {
       event.preventDefault();
+      lastInputWasKeyboardRef.current = true;
       const nextKey = TECH_TAB_KEYS[nextIndex];
       setActiveTab(nextKey);
       tabRefs.current[nextKey]?.focus();
@@ -565,7 +765,7 @@ export function TecnologiasLab() {
           </ScrollReveal>
         </div>
 
-        {/* Acordeón visual interactivo de las 4 tecnologías */}
+        {/* Acordeón visual interactivo 100 % GPU de las 4 tecnologías */}
         <ScrollReveal
           variant="card"
           delayMs={SECTION_CASCADE_DELAYS_MS.media}
@@ -575,14 +775,35 @@ export function TecnologiasLab() {
             className="sw-tech-tablist"
             role="tablist"
             aria-label="Tecnologías Panelios"
+            data-gpu-accordion="tecnologias"
+            data-expanded-index={
+              expandedIndex === null ? "none" : String(expandedIndex)
+            }
+            onPointerLeave={handleTablistPointerLeave}
           >
             {TECH_TAB_KEYS.map((tabKey, index) => {
               const spec = TECH_CATALOG[tabKey];
               const isSelected = activeTab === tabKey;
+              const isCardExpanded = expandedIndex === index;
+              const isKeyboardFocused =
+                accordionFocusState.keyboardFocusedIndex === index;
+              const slot = accordionSlots[index];
+              const restSlot = TECNOLOGIAS_REST_SLOTS[index];
+              const slotCssVars = getAccordionSlotCssVars(slot);
               const accordionImageErrorKey = `accordion-${tabKey}`;
               const hasAccordionImageFailed = Boolean(
                 failedImages[accordionImageErrorKey],
               );
+
+              const tabStyle = {
+                ...slotCssVars,
+                "--gpu-rest-slot-clip": restSlot.slotClipPath,
+                "--gpu-rest-accent-clip": restSlot.innerAccentClipPath,
+                "--gpu-rest-focus-inner-clip": restSlot.focusInnerClipPath,
+                "--gpu-rest-left-x": restSlot.leftExpr,
+                "--gpu-rest-media-x": restSlot.mediaShiftExpr,
+                "--gpu-rest-neg-right-x": restSlot.negRightExpr,
+              } as CSSProperties;
 
               return (
                 <button
@@ -597,42 +818,85 @@ export function TecnologiasLab() {
                   aria-selected={isSelected}
                   aria-controls={`tech-tabpanel-${tabKey}`}
                   tabIndex={isSelected ? 0 : -1}
+                  style={tabStyle}
+                  data-slot-index={String(index)}
+                  data-expanded={isCardExpanded ? "true" : "false"}
+                  data-keyboard-focused={
+                    isKeyboardFocused ? "true" : undefined
+                  }
                   data-tech-accordion-card={tabKey}
                   data-image-fallback={
                     hasAccordionImageFailed ? "true" : "false"
                   }
-                  className={`sw-tech-tab sw-tech-accordion-card${isSelected ? " is-active" : ""}`}
+                  className={`sw-tech-tab sw-tech-accordion-card${
+                    isSelected ? " is-active" : ""
+                  }${isCardExpanded ? " is-expanded" : ""}${
+                    isKeyboardFocused ? " is-keyboard-focused" : ""
+                  }`}
+                  onPointerEnter={(event) => handleTabPointerEnter(event, index)}
+                  onPointerDown={() => {
+                    lastInputWasKeyboardRef.current = false;
+                  }}
+                  onMouseDown={() => {
+                    lastInputWasKeyboardRef.current = false;
+                  }}
+                  onFocus={(event) => handleTabFocus(event, index)}
+                  onBlur={() => handleTabBlur(index)}
                   onClick={() => setActiveTab(tabKey)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
-                  {!hasAccordionImageFailed ? (
-                    <img
-                      src={spec.imageSrc}
-                      alt=""
-                      aria-hidden="true"
-                      className="sw-tech-accordion-img"
-                      loading="lazy"
-                      decoding="async"
-                      onError={() => markImageFailed(accordionImageErrorKey)}
-                    />
-                  ) : (
-                    <span
-                      className="sw-tech-accordion-fallback"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="sw-tech-accordion-scrim" aria-hidden="true" />
                   <span
-                    className="sw-tech-accordion-indicator"
+                    className="sw-tech-accordion-accent-ring"
                     aria-hidden="true"
                   />
-                  <span className="sw-tech-accordion-content">
-                    <span className="sw-tech-accordion-title">
-                      {spec.shortLabel}
+                  <span className="sw-tech-accordion-surface">
+                    <span
+                      className="sw-tech-accordion-media"
+                      aria-hidden="true"
+                    >
+                      {!hasAccordionImageFailed ? (
+                        <img
+                          src={spec.imageSrc}
+                          alt=""
+                          aria-hidden="true"
+                          className="sw-tech-accordion-img"
+                          loading="lazy"
+                          decoding="async"
+                          onError={() =>
+                            markImageFailed(accordionImageErrorKey)
+                          }
+                        />
+                      ) : (
+                        <span
+                          className="sw-tech-accordion-fallback"
+                          aria-hidden="true"
+                        />
+                      )}
                     </span>
-                    <span className="sw-tech-accordion-desc-wrap">
-                      <span className="sw-tech-accordion-desc">
-                        {spec.hoverDescription}
+                    <span
+                      className="sw-tech-accordion-scrim"
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="sw-tech-accordion-indicator-anchor"
+                      aria-hidden="true"
+                    >
+                      <span className="sw-tech-accordion-indicator" />
+                    </span>
+                    <span className="sw-tech-accordion-content-anchor">
+                      <span className="sw-tech-accordion-content">
+                        <span
+                          className="sw-tech-accordion-active-accent"
+                          aria-hidden="true"
+                        />
+                        <span className="sw-tech-accordion-title">
+                          {spec.shortLabel}
+                        </span>
+                        <span className="sw-tech-accordion-desc-wrap">
+                          <span className="sw-tech-accordion-desc">
+                            {spec.hoverDescription}
+                          </span>
+                        </span>
                       </span>
                     </span>
                   </span>

@@ -10,6 +10,10 @@ import {
 } from "@/components/PageTransitionProvider";
 import { SolutionHero } from "@/components/SolutionHero";
 import {
+  SOLUTIONS_ACCORDION_CONFIG,
+  computeAccordionSlotGeometryPx,
+} from "@/lib/gpu-accordion-logic";
+import {
   HERO_MORPH_EXPANDED_CLIP_PATH,
   HERO_MORPH_EXPAND_MS,
   HERO_MORPH_HANDOFF_FADE_MS,
@@ -56,13 +60,17 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-function mockMatchMedia(reducedMotion: boolean) {
+function mockMatchMedia(reducedMotion: boolean, hoverNone = false) {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     configurable: true,
     value: vi.fn().mockImplementation((query: string) => ({
       matches:
-        query === "(prefers-reduced-motion: reduce)" ? reducedMotion : false,
+        query === "(prefers-reduced-motion: reduce)"
+          ? reducedMotion
+          : query === "(hover: none)"
+            ? hoverNone
+            : false,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -513,7 +521,7 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     vi.useRealTimers();
   });
 
-  it("captura .home-solution-preview cuando está visible (opacity > 0.1), activa data-morph-active y bloquea re-entrada (RF-3, RF-4, CL-2, CL-3)", () => {
+  it("captura el rectángulo visible recortado real desde clip-path computado a mitad de expansión con radio 20px, activa data-morph-active y bloquea re-entrada (RF-10, CL-3)", () => {
     const { container } = render(
       <PageTransitionProvider>
         <HomePage />
@@ -521,42 +529,45 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     );
 
     const solutions = container.querySelector<HTMLElement>("#soluciones")!;
+    const solutionsList = solutions.querySelector<HTMLUListElement>(
+      "ul.home-solutions-list",
+    )!;
     const rowLinks = within(solutions).getAllByRole("link");
     const onGridRow = rowLinks[0];
     const offGridRow = rowLinks[1];
-    const preview = onGridRow.querySelector<HTMLElement>(".home-solution-preview")!;
 
     expect(onGridRow).toHaveAttribute("data-hero-morph-trigger", "true");
     expect(offGridRow).toHaveAttribute("data-hero-morph-trigger", "true");
 
-    const previewRect: ViewportRect = {
-      top: 320,
-      left: 820,
-      width: 148,
-      height: 96,
-    };
-    const rowRect: ViewportRect = {
-      top: 296,
+    const stageRect: ViewportRect = {
+      top: 140,
       left: 140,
       width: 1160,
-      height: 144,
+      height: 540,
     };
+    solutionsList.getBoundingClientRect = () => makeDomRect(stageRect);
+    onGridRow.getBoundingClientRect = () => makeDomRect(stageRect);
 
-    preview.getBoundingClientRect = () => makeDomRect(previewRect);
-    onGridRow.getBoundingClientRect = () => makeDomRect(rowRect);
-
+    // Simula un frame intermedio real a ~300 ms de la transición de 950 ms
     const originalGetComputedStyle = window.getComputedStyle.bind(window);
     vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
-      if (el === preview) {
+      if (el === onGridRow) {
         return {
-          display: "block",
-          opacity: "1",
+          clipPath: "inset(0px 580.5px 0px 0px round 20px)",
         } as CSSStyleDeclaration;
       }
       return originalGetComputedStyle(el);
     });
 
+    const expectedMidFlightRect: ViewportRect = {
+      top: 140,
+      left: 140,
+      width: 1160 - 580.5,
+      height: 540,
+    };
+
     act(() => {
+      fireEvent.pointerEnter(onGridRow, { pointerType: "mouse" });
       fireEvent.click(onGridRow);
     });
 
@@ -570,19 +581,20 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(overlay).toHaveAttribute("aria-hidden", "true");
     expect(overlay?.style.clipPath).toBe(
       computeHeroMorphClipPath(
-        previewRect,
+        expectedMidFlightRect,
         1440,
         900,
         HERO_MORPH_PREVIEW_RADIUS_PX,
       ),
     );
+    expect(overlay?.style.clipPath).toContain("round 20px");
     const img = overlay?.querySelector<HTMLImageElement>(".sw-hero-morph-img");
     expect(img).toHaveAttribute("src", "/assets/solutions/on-grid-1.jpg");
 
     expect(pushMock).toHaveBeenCalledTimes(1);
     expect(pushMock).toHaveBeenCalledWith("/soluciones/on-grid");
 
-    // Clic rápido en otra fila mientras está activo: ignorado deterministamente (CL-3)
+    // Clic rápido en otra tarjeta mientras está activo: ignorado deterministamente (CL-3)
     act(() => {
       fireEvent.click(offGridRow);
     });
@@ -591,7 +603,77 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(container.querySelectorAll(".sw-hero-morph-overlay")).toHaveLength(1);
   });
 
-  it("hace fallback a .home-solution-row en móvil (display: none / width: 0) con radio 10px (CL-1)", () => {
+  it("aplica fallback determinista en JSDOM desde stageRect y expandedIndex cuando clip-path computado es vacío o 'none' con radio 20px (RF-10)", () => {
+    const { container } = render(
+      <PageTransitionProvider>
+        <HomePage />
+      </PageTransitionProvider>,
+    );
+
+    const solutions = container.querySelector<HTMLElement>("#soluciones")!;
+    const solutionsList = solutions.querySelector<HTMLUListElement>(
+      "ul.home-solutions-list",
+    )!;
+    const offGridRow = within(solutions).getAllByRole("link")[1];
+
+    const stageRect: ViewportRect = {
+      top: 150,
+      left: 140,
+      width: 1160,
+      height: 520,
+    };
+    solutionsList.getBoundingClientRect = () => makeDomRect(stageRect);
+    offGridRow.getBoundingClientRect = () => makeDomRect(stageRect);
+
+    // En JSDOM getComputedStyle(offGridRow).clipPath suele ser "" o "none"
+    const originalGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
+      if (el === offGridRow) {
+        return {
+          clipPath: "none",
+        } as CSSStyleDeclaration;
+      }
+      return originalGetComputedStyle(el);
+    });
+
+    act(() => {
+      fireEvent.pointerEnter(offGridRow, { pointerType: "mouse" });
+    });
+    expect(solutionsList).toHaveAttribute("data-expanded-index", "1");
+
+    act(() => {
+      fireEvent.click(offGridRow);
+    });
+
+    const expectedGeom = computeAccordionSlotGeometryPx(
+      SOLUTIONS_ACCORDION_CONFIG,
+      1,
+      1,
+      stageRect.width,
+    );
+    const expectedSlotRect: ViewportRect = {
+      top: stageRect.top,
+      left: stageRect.left + expectedGeom.leftPx,
+      width: expectedGeom.widthPx,
+      height: stageRect.height,
+    };
+
+    const overlay = container.querySelector<HTMLElement>(
+      ".sw-hero-morph-overlay",
+    );
+    expect(overlay).not.toBeNull();
+    expect(overlay?.style.clipPath).toBe(
+      computeHeroMorphClipPath(
+        expectedSlotRect,
+        1440,
+        900,
+        HERO_MORPH_ROW_RADIUS_PX,
+      ),
+    );
+    expect(pushMock).toHaveBeenCalledWith("/soluciones/off-grid");
+  });
+
+  it("usa el rectángulo directo de la tarjeta en móvil (<= 899px) con radio 20px (RF-10, RF-13, CL-5)", () => {
     setViewportSize(360, 640);
 
     const { container } = render(
@@ -601,31 +683,25 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     );
 
     const solutions = container.querySelector<HTMLElement>("#soluciones")!;
-    const offGridRow = within(solutions).getAllByRole("link")[1];
-    const preview = offGridRow.querySelector<HTMLElement>(
-      ".home-solution-preview",
+    const solutionsList = solutions.querySelector<HTMLUListElement>(
+      "ul.home-solutions-list",
     )!;
+    const offGridRow = within(solutions).getAllByRole("link")[1];
 
-    const rowRect: ViewportRect = {
-      top: 210,
-      left: 16,
-      width: 328,
-      height: 132,
+    const stageRect: ViewportRect = {
+      top: 120,
+      left: 20,
+      width: 320,
+      height: 860,
     };
-    preview.getBoundingClientRect = () =>
-      makeDomRect({ top: 0, left: 0, width: 0, height: 0 });
+    const rowRect: ViewportRect = {
+      top: 406,
+      left: 20,
+      width: 320,
+      height: 270,
+    };
+    solutionsList.getBoundingClientRect = () => makeDomRect(stageRect);
     offGridRow.getBoundingClientRect = () => makeDomRect(rowRect);
-
-    const originalGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
-      if (el === preview) {
-        return {
-          display: "none",
-          opacity: "0",
-        } as CSSStyleDeclaration;
-      }
-      return originalGetComputedStyle(el);
-    });
 
     act(() => {
       fireEvent.click(offGridRow);
@@ -644,8 +720,9 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(pushMock).toHaveBeenCalledWith("/soluciones/off-grid");
   });
 
-  it("hace fallback a .home-solution-row en táctil >= 900px cuando la miniatura permanece invisible (opacity <= 0.1) (RF-3, CL-1)", () => {
+  it("usa el rectángulo directo de la tarjeta en tableta táctil >= 900px con (hover: none) y radio 20px (RF-10, RF-13, CL-5)", () => {
     setViewportSize(1024, 768);
+    mockMatchMedia(false, true);
 
     const { container } = render(
       <PageTransitionProvider>
@@ -654,36 +731,25 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     );
 
     const solutions = container.querySelector<HTMLElement>("#soluciones")!;
-    const hibridoRow = within(solutions).getAllByRole("link")[2];
-    const preview = hibridoRow.querySelector<HTMLElement>(
-      ".home-solution-preview",
+    const solutionsList = solutions.querySelector<HTMLUListElement>(
+      "ul.home-solutions-list",
     )!;
+    const hibridoRow = within(solutions).getAllByRole("link")[2];
 
-    const previewRect: ViewportRect = {
-      top: 300,
-      left: 720,
-      width: 148,
-      height: 96,
-    };
-    const rowRect: ViewportRect = {
-      top: 280,
+    const stageRect: ViewportRect = {
+      top: 120,
       left: 40,
       width: 944,
-      height: 140,
+      height: 860,
     };
-    preview.getBoundingClientRect = () => makeDomRect(previewRect);
+    const rowRect: ViewportRect = {
+      top: 420,
+      left: 40,
+      width: 944,
+      height: 270,
+    };
+    solutionsList.getBoundingClientRect = () => makeDomRect(stageRect);
     hibridoRow.getBoundingClientRect = () => makeDomRect(rowRect);
-
-    const originalGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
-      if (el === preview) {
-        return {
-          display: "block",
-          opacity: "0",
-        } as CSSStyleDeclaration;
-      }
-      return originalGetComputedStyle(el);
-    });
 
     act(() => {
       fireEvent.click(hibridoRow);
@@ -755,7 +821,7 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(pushMock).toHaveBeenCalledWith("/soluciones/on-grid");
   });
 
-  it("restaura completamente la visibilidad e interactividad de #soluciones tras popstate (RF-10, CL-5)", () => {
+  it("restaura completamente la visibilidad, interactividad y estado expandedIndex='none' de #soluciones tras popstate (RF-10, CL-4, CL-5)", () => {
     const { container } = render(
       <PageTransitionProvider>
         <HomePage />
@@ -763,11 +829,15 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     );
 
     const solutions = container.querySelector<HTMLElement>("#soluciones")!;
+    const solutionsList = solutions.querySelector<HTMLUListElement>(
+      "ul.home-solutions-list",
+    )!;
     const onGridRow = within(solutions).getAllByRole("link")[0];
     onGridRow.getBoundingClientRect = () =>
       makeDomRect({ top: 200, left: 100, width: 1000, height: 120 });
 
     act(() => {
+      fireEvent.pointerEnter(onGridRow, { pointerType: "mouse" });
       fireEvent.click(onGridRow);
     });
     expect(solutions).toHaveAttribute("data-morph-active", "true");
@@ -779,10 +849,11 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
 
     expect(solutions).not.toHaveAttribute("data-morph-active");
     expect(solutions).not.toHaveAttribute("data-morph-selected");
+    expect(solutionsList).toHaveAttribute("data-expanded-index", "none");
     expect(container.querySelector(".sw-hero-morph-overlay")).toBeNull();
   });
 
-  it("define despeje en paralelo (200ms, cubic-bezier(0.16, 1, 0.3, 1)), conserva hover/focus-visible en escritorio y desactiva en reduced-motion en home.css (RF-2, RF-4, RF-12, RNF-4)", () => {
+  it("define despeje en paralelo (200ms, cubic-bezier(0.16, 1, 0.3, 1)), motor GPU-only en escritorio >= 900px con hover: hover y desactiva en reduced-motion en home.css (RF-1, RF-4, RF-10, RF-14, RNF-4)", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/app/home.css"),
       "utf-8",
@@ -791,7 +862,7 @@ describe("HomePage #soluciones — captura de origen y despeje en paralelo (T3)"
     expect(css).toMatch(/\.home-solutions-section\[data-morph-active="true"\]/);
     expect(css).toMatch(/200ms\s+cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
     expect(css).toMatch(
-      /@media\s*\(min-width:\s*769px\)[\s\S]*?\.home-solution-item:hover[\s\S]*?\.home-solution-row:hover\s+\.home-solution-accordion-details/,
+      /@media\s*\(min-width:\s*900px\)\s+and\s+\(hover:\s*hover\)[\s\S]*?clip-path:\s*var\(--gpu-slot-clip\)[\s\S]*?\.home-solution-accordion-details/,
     );
     expect(css).toMatch(
       /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.home-solutions-section\[data-morph-active="true"\]/,
