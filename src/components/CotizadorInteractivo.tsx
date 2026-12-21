@@ -13,6 +13,10 @@ import {
 } from "@/lib/admin-config-logic";
 import type { PlatformConfig } from "@/lib/admin-types";
 import {
+  parseCotizadorPlanFromSearch,
+  type ParsedCotizadorFinancingPlan,
+} from "@/lib/financiamiento-logic";
+import {
   buildCotizacionPayload,
   canProceedStep,
   computeQuote,
@@ -129,6 +133,8 @@ export function CotizadorInteractivo({
 
   const [state, setState] = useState<CotizadorState>(INITIAL_COTIZADOR_STATE);
   const stateRef = useRef<CotizadorState>(INITIAL_COTIZADOR_STATE);
+  const [selectedFinancingPlan, setSelectedFinancingPlan] =
+    useState<ParsedCotizadorFinancingPlan | null>(null);
 
   const [stageStatus, setStageStatus] = useState<string>("Casa base lista");
   const [comunaInputText, setComunaInputText] = useState<string>(
@@ -184,6 +190,19 @@ export function CotizadorInteractivo({
     },
     []
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const parsed = parseCotizadorPlanFromSearch(window.location.search);
+    if (!parsed) return;
+    setSelectedFinancingPlan(parsed);
+    if (parsed.system) {
+      updateState((prev) => ({
+        ...prev,
+        system: prev.system ?? parsed.system,
+      }));
+    }
+  }, [updateState]);
 
   const quote = useMemo(
     () => computeQuote(state, runtimePricing),
@@ -1048,6 +1067,14 @@ export function CotizadorInteractivo({
                 style={{ width: `${pct}%` }}
               />
             </div>
+            {selectedFinancingPlan ? (
+              <div
+                className="financing-plan-pill"
+                data-testid="cotizador-financing-plan"
+              >
+                {selectedFinancingPlan.summaryLabel}
+              </div>
+            ) : null}
           </div>
 
           <div className="step-body">

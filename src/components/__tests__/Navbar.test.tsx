@@ -126,7 +126,7 @@ describe("Navbar (Panelios — Spec 006)", () => {
           "Nosotros",
         ]);
         expect(navLinks.map((el) => el.getAttribute("href"))).toEqual([
-          "/soluciones",
+          "/soluciones/off-grid",
           "/tecnologias",
           "/financiamiento",
           "/nosotros",
@@ -584,7 +584,7 @@ describe("Navbar (Panelios — Spec 006)", () => {
       const solucionesLink = within(desktopNav).getByRole("link", {
         name: "Soluciones",
       });
-      expect(solucionesLink).toHaveAttribute("href", "/soluciones");
+      expect(solucionesLink).toHaveAttribute("href", "/soluciones/off-grid");
       expect(solucionesLink).toHaveAttribute("aria-haspopup", "true");
       expect(solucionesLink).toHaveAttribute("aria-expanded", "false");
       const chevron = solucionesLink.querySelector("svg.nav-chevron");

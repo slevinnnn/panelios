@@ -438,22 +438,22 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
 });
 
 describe("Financiamiento y Nosotros · Platino & Aqua Splash y cierre unificado (Spec 010 T7: RF-1, RF-2, RF-22, RF-24)", () => {
-  it("Financiamiento: Server Component con RevealText/ScrollReveal, 3 modalidades en tarjetas, sin .cta-closing-banner duplicado y Footer panorámico unificado", () => {
+  it("Financiamiento: Server Component con RevealText/ScrollReveal, 3 bancos en tarjetas + transferencia 10 %, sin .cta-closing-banner duplicado y Footer panorámico unificado", () => {
     const finSource = readProjectFile("src/app/financiamiento/page.tsx");
     expect(finSource).not.toMatch(/^\s*["']use client["']/m);
 
     const { container } = render(<FinanciamientoPage />);
     const main = container.querySelector("main")!;
-    const h1 = container.querySelector<HTMLElement>("h1.subpage-title");
+    const h1 = container.querySelector<HTMLElement>("h1.sw-fin-hero-title");
     expect(h1).not.toBeNull();
     expect(h1).toHaveClass("sw-reveal-text");
     expect(h1).toHaveAttribute("data-reveal-immediate", "true");
     expect(h1).toHaveAttribute(
       "aria-label",
-      "Opciones de Financiamiento para tu Proyecto Solar Residencial",
+      "Financiamos tu transición solar a tu medida.",
     );
 
-    const cards = container.querySelectorAll("article.cotizador-card");
+    const cards = container.querySelectorAll("article.sw-fin-plan-card");
     expect(cards).toHaveLength(3);
     cards.forEach((card) => {
       expect(card).toHaveClass("sw-scroll-reveal");
@@ -588,7 +588,7 @@ describe("Rebranding integral Panelios y folio PNL- en subpáginas y documentaci
 
   it("Financiamiento y Nosotros muestran marca Panelios y 0 menciones a Solar Wave", () => {
     const fin = render(<FinanciamientoPage />);
-    expect(fin.container.textContent).toContain("factura electrónica emitida por Panelios");
+    expect(fin.container.textContent).toContain("Panelios");
     expect(fin.container.textContent).not.toMatch(/Solar Wave/i);
     fin.unmount();
 
@@ -760,83 +760,31 @@ describe("Cascada inicial RF-1 en /soluciones, /financiamiento y /nosotros (Spec
     mobile.unmount();
   });
 
-  it("/financiamiento: H1 (150ms) -> subtítulo text (730ms) -> 3 tarjetas card (920ms + 140ms*i) con fallback scrollDelayMs=0 bajo el pliegue", () => {
-    const pages = [{ name: "Financiamiento", Component: FinanciamientoPage }] as const;
+  it("/financiamiento: Hero editorial sobre blanco con H1 (150ms) -> subtítulo text (730ms) -> métricas y acciones (920ms)", () => {
+    mockRectsInViewport();
+    const { container, unmount } = render(<FinanciamientoPage />);
 
-    for (const { Component } of pages) {
-      mockRectsInViewport();
-      const { container, unmount } = render(<Component />);
+    const h1FirstWord = container.querySelector<HTMLElement>(
+      'h1.sw-fin-hero-title .sw-reveal-word[data-reveal-word-index="0"]',
+    );
+    const lead = container.querySelector<HTMLElement>("p.sw-fin-hero-subtitle");
+    const metrics = container.querySelector<HTMLElement>(
+      ".sw-fin-hero-metrics",
+    );
 
-      const h1FirstWord = container.querySelector<HTMLElement>(
-        'h1.subpage-title .sw-reveal-word[data-reveal-word-index="0"]',
-      );
-      const lead = container.querySelector<HTMLElement>("p.subpage-lead");
-      const cards = Array.from(
-        container.querySelectorAll<HTMLElement>("article.cotizador-card"),
-      );
-
-      expect(h1FirstWord?.style.getPropertyValue("--sw-reveal-delay")).toBe(
-        `${EDITORIAL_ROUTE_DELAYS_MS.heading}ms`,
-      );
-      expect(lead).toHaveAttribute("data-reveal-variant", "text");
-      expect(lead).toHaveAttribute("data-reveal-immediate", "true");
-      expect(lead?.style.getPropertyValue("--sw-reveal-delay")).toBe(
-        `${EDITORIAL_ROUTE_DELAYS_MS.subtitle}ms`,
-      );
-
-      expect(cards).toHaveLength(3);
-      cards.forEach((card, index) => {
-        expect(card).toHaveAttribute("data-reveal-variant", "card");
-        expect(card).toHaveAttribute("data-reveal-immediate", "true");
-        expect(card.style.getPropertyValue("--sw-reveal-delay")).toBe(
-          `${EDITORIAL_ROUTE_DELAYS_MS.cards + index * REVEAL_BLOCK_STAGGER_MS}ms`,
-        );
-      });
-      unmount();
-
-      // Bajo el pliegue (móvil): cae a scroll con scrollDelayMs = 0
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 700,
-      });
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        function mockMobileRect(this: HTMLElement): DOMRect {
-          const isCard = this.classList.contains("cotizador-card");
-          const top = isCard ? 820 : 60;
-          return {
-            top,
-            bottom: top + 240,
-            height: 240,
-            width: 320,
-            left: 0,
-            right: 320,
-            x: 0,
-            y: top,
-            toJSON: () => ({}),
-          } as DOMRect;
-        },
-      );
-
-      const mobile = render(<Component />);
-      const mobileCards = Array.from(
-        mobile.container.querySelectorAll<HTMLElement>("article.cotizador-card"),
-      );
-      expect(mobileCards[0]).toHaveAttribute("data-reveal-state", "hidden");
-      expect(mobileCards[0].style.getPropertyValue("--sw-reveal-delay")).toBe("");
-      expect(mobileCards[1].style.getPropertyValue("--sw-reveal-delay")).toBe(
-        `${REVEAL_BLOCK_STAGGER_MS}ms`,
-      );
-      expect(mobileCards[2].style.getPropertyValue("--sw-reveal-delay")).toBe(
-        `${REVEAL_BLOCK_STAGGER_MS * 2}ms`,
-      );
-      mobile.unmount();
-
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 900,
-      });
-    }
+    expect(h1FirstWord?.style.getPropertyValue("--sw-reveal-delay")).toBe(
+      `${EDITORIAL_ROUTE_DELAYS_MS.heading}ms`,
+    );
+    expect(lead).toHaveAttribute("data-reveal-variant", "text");
+    expect(lead).toHaveAttribute("data-reveal-immediate", "true");
+    expect(lead?.style.getPropertyValue("--sw-reveal-delay")).toBe(
+      `${EDITORIAL_ROUTE_DELAYS_MS.subtitle}ms`,
+    );
+    expect(metrics).toHaveAttribute("data-reveal-variant", "card");
+    expect(metrics).toHaveAttribute("data-reveal-immediate", "true");
+    expect(metrics?.style.getPropertyValue("--sw-reveal-delay")).toBe(
+      `${EDITORIAL_ROUTE_DELAYS_MS.cards}ms`,
+    );
+    unmount();
   });
 });

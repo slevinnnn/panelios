@@ -71,7 +71,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavLinkItem[] = [
   {
     key: "soluciones",
     label: "Soluciones",
-    href: "/soluciones",
+    href: "/soluciones/off-grid",
     hasSubmenu: true,
   },
   { key: "tecnologias", label: "Tecnologías", href: "/tecnologias" },

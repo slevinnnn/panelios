@@ -28,7 +28,7 @@ describe("navbar-logic", () => {
         "Nosotros",
       ]);
       expect(PRIMARY_NAV_ITEMS.map((item) => item.href)).toEqual([
-        "/soluciones",
+        "/soluciones/off-grid",
         "/tecnologias",
         "/financiamiento",
         "/nosotros",

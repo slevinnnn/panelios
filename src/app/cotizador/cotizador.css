@@ -197,6 +197,20 @@
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.panelios-cotizador-root .financing-plan-pill {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #85ced1;
+  background: #eef8f9;
+  color: #04262b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .panelios-cotizador-root .step-body {
   flex: 1;
   padding: clamp(24px, 4vw, 44px) clamp(24px, 5vw, 56px);
