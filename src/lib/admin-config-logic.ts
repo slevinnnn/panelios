@@ -56,6 +56,8 @@ export const DEFAULT_PLATFORM_SWITCHES: Readonly<PlatformSwitches> =
     cotizadorActive: true,
     showPricesToClient: true,
     maintenanceMode: false,
+    notifyQuotesByEmail: true,
+    notifyQuotesByWhatsapp: true,
   });
 
 export const DEFAULT_PLATFORM_CONFIG: Readonly<PlatformConfig> = Object.freeze({
@@ -304,6 +306,13 @@ export function normalizePlatformConfig(raw: unknown): PlatformConfig {
     }
     if (typeof raw.switches.maintenanceMode === "boolean") {
       base.switches.maintenanceMode = raw.switches.maintenanceMode;
+    }
+    if (typeof raw.switches.notifyQuotesByEmail === "boolean") {
+      base.switches.notifyQuotesByEmail = raw.switches.notifyQuotesByEmail;
+    }
+    if (typeof raw.switches.notifyQuotesByWhatsapp === "boolean") {
+      base.switches.notifyQuotesByWhatsapp =
+        raw.switches.notifyQuotesByWhatsapp;
     }
   }
 

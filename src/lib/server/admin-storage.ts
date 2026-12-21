@@ -26,6 +26,7 @@ export interface AuditActor {
 
 export const STORAGE_FILES = {
   quotes: "cotizaciones.json",
+  maintenances: "mantenciones.json",
   accounts: "admin-accounts.json",
   sessions: "admin-sessions.json",
   platform: "admin-platform.json",
@@ -159,6 +160,28 @@ export async function updateRawQuotes(
   options?: StorageOptions
 ): Promise<unknown[]> {
   const filePath = resolveStorageFilePath(STORAGE_FILES.quotes, options);
+  return withFileLock(filePath, async () => {
+    const parsed = await readJsonFileOrNull<unknown>(filePath);
+    const current = Array.isArray(parsed) ? parsed : [];
+    const updated = await updater(current);
+    await writeJsonAtomic(filePath, updated);
+    return updated;
+  });
+}
+
+export async function readRawMaintenances(
+  options?: StorageOptions
+): Promise<unknown[]> {
+  const filePath = resolveStorageFilePath(STORAGE_FILES.maintenances, options);
+  const parsed = await readJsonFileOrNull<unknown>(filePath);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+export async function updateRawMaintenances(
+  updater: (current: unknown[]) => unknown[] | Promise<unknown[]>,
+  options?: StorageOptions
+): Promise<unknown[]> {
+  const filePath = resolveStorageFilePath(STORAGE_FILES.maintenances, options);
   return withFileLock(filePath, async () => {
     const parsed = await readJsonFileOrNull<unknown>(filePath);
     const current = Array.isArray(parsed) ? parsed : [];

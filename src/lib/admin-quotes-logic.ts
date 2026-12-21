@@ -247,6 +247,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
 
   const id = toTrimmedString(rec.id) || "SIN-FOLIO";
   const createdAt = toTrimmedString(rec.createdAt);
+  const installedAt = toTrimmedStringOrNull(rec.installedAt);
   const status = normalizeLegacyStatus(rec.status);
   const notes =
     typeof rec.notes === "string"
@@ -309,6 +310,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   return {
     id,
     createdAt,
+    installedAt,
     status,
     notes,
     source,

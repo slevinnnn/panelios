@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildCotizadorRuntimePricing } from "@/lib/admin-config-logic";
 import {
+  normalizeQuoteRecord,
   normalizeQuotesList,
   normalizeSystemType,
 } from "@/lib/admin-quotes-logic";
@@ -15,12 +16,18 @@ import {
   type RoofType,
   type UtilityKey,
 } from "@/lib/cotizador-logic";
+import { generateUniqueSaleId } from "@/lib/postventa-logic";
 import { requireAdminSession } from "@/lib/server/admin-auth";
 import {
   readPlatformConfig,
   readRawQuotes,
   updateRawQuotes,
 } from "@/lib/server/admin-storage";
+import {
+  DEFAULT_COMPANY_QUOTE_EMAILS,
+  sendAdminQuoteNotifications,
+  sendClientQuoteCopyEmail,
+} from "@/lib/server/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -159,23 +166,51 @@ export async function POST(request: Request) {
   try {
     const recalculated = recalculateQuoteForLiveConfig(body, config);
     const now = new Date();
-    const record: Record<string, unknown> = {
-      ...body,
-      ...(recalculated ? { calculo: recalculated } : {}),
-      id: `PNL-${now.getTime()}`,
-      createdAt: now.toISOString(),
-      status: "Nuevo" as LeadStatus,
-      notes: "",
-      notifyTargets: {
-        email: "gmromanivan@gmail.com",
-        whatsapp: "+569 65919089",
-      },
-    };
+    let savedRecord: Record<string, unknown> | null = null;
 
-    await updateRawQuotes((current) => [record, ...current]);
+    await updateRawQuotes((current) => {
+      const existingIds = current
+        .map((item) => (isRecord(item) ? String(item.id ?? "") : ""))
+        .filter(Boolean);
+      const uniqueSaleId = generateUniqueSaleId(existingIds);
+
+      const record: Record<string, unknown> = {
+        ...body,
+        ...(recalculated ? { calculo: recalculated } : {}),
+        id: uniqueSaleId,
+        createdAt: now.toISOString(),
+        installedAt: null,
+        status: "Nuevo" as LeadStatus,
+        notes: "",
+        notifyTargets: {
+          email: "gmromanivan@gmail.com",
+          emails: [...DEFAULT_COMPANY_QUOTE_EMAILS],
+          whatsapp: "+569 65919089",
+        },
+      };
+      savedRecord = record;
+      return [record, ...current];
+    });
+
+    if (savedRecord) {
+      const normalizedQuote = normalizeQuoteRecord(savedRecord);
+      const notifyByEmail = config.switches.notifyQuotesByEmail !== false;
+      const notifyByWhatsapp = config.switches.notifyQuotesByWhatsapp !== false;
+
+      // Envío no bloqueante: copia técnica al cliente + notificación a empresa (correo + WSP)
+      void Promise.allSettled([
+        sendClientQuoteCopyEmail(normalizedQuote, {
+          showPricesToClient: config.switches.showPricesToClient,
+        }),
+        sendAdminQuoteNotifications(normalizedQuote, {
+          notifyByEmail,
+          notifyByWhatsapp,
+        }),
+      ]);
+    }
 
     return NextResponse.json(
-      { ok: true, quote: record },
+      { ok: true, quote: savedRecord },
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (err) {

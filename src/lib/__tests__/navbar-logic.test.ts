@@ -19,19 +19,21 @@ import {
 
 describe("navbar-logic", () => {
   describe("catálogo Panelios, submenú Soluciones y enlace activo Tecnologías (Spec 006 + Spec 013 RF-1)", () => {
-    it("define en orden Soluciones, Tecnologías (/tecnologias), Financiamiento y Nosotros sin Inicio, y CTA Cotizar", () => {
-      expect(PRIMARY_NAV_ITEMS).toHaveLength(4);
+    it("define en orden Soluciones, Tecnologías (/tecnologias), Financiamiento, Nosotros y Postventa sin Inicio, y CTA Cotizar", () => {
+      expect(PRIMARY_NAV_ITEMS).toHaveLength(5);
       expect(PRIMARY_NAV_ITEMS.map((item) => item.label)).toEqual([
         "Soluciones",
         "Tecnologías",
         "Financiamiento",
         "Nosotros",
+        "Postventa",
       ]);
       expect(PRIMARY_NAV_ITEMS.map((item) => item.href)).toEqual([
         "/soluciones/off-grid",
         "/tecnologias",
         "/financiamiento",
         "/nosotros",
+        "/postventa",
       ]);
       expect(PRIMARY_NAV_ITEMS.some((item) => item.label === "Inicio")).toBe(false);
 

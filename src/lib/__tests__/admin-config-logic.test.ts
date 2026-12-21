@@ -33,6 +33,8 @@ describe("admin-config-logic — valores base oficiales Nov 2026 (RF-26)", () =>
       cotizadorActive: true,
       showPricesToClient: true,
       maintenanceMode: false,
+      notifyQuotesByEmail: true,
+      notifyQuotesByWhatsapp: true,
     });
 
     expect(DEFAULT_PLATFORM_CONFIG).toEqual({
@@ -300,6 +302,8 @@ describe("admin-config-logic — normalizePlatformConfig", () => {
       cotizadorActive: true,
       showPricesToClient: false,
       maintenanceMode: true,
+      notifyQuotesByEmail: true,
+      notifyQuotesByWhatsapp: true,
     });
     expect(partial.updatedAt).toBe("2026-12-08T10:00:00.000Z");
   });

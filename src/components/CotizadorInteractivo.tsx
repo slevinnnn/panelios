@@ -154,6 +154,8 @@ export function CotizadorInteractivo({
   const [contactEmail, setContactEmail] = useState<string>("");
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string>("");
+  const [assignedSaleId, setAssignedSaleId] = useState<string | null>(null);
+  const [copiedSaleId, setCopiedSaleId] = useState<boolean>(false);
   const hasSubmittedRef = useRef<boolean>(false);
 
   // DOM & animation refs
@@ -760,6 +762,19 @@ export function CotizadorInteractivo({
           body: JSON.stringify(payload),
         })
           .then(async (resp) => {
+            if (resp && resp.ok) {
+              try {
+                const body = (await resp.json()) as {
+                  quote?: { id?: string };
+                };
+                if (typeof body?.quote?.id === "string" && body.quote.id.trim()) {
+                  setAssignedSaleId(body.quote.id.trim());
+                }
+              } catch {
+                // ignore parse fallback
+              }
+              return;
+            }
             if (resp && resp.status === 503) {
               let errorMessage =
                 "El cotizador no se encuentra disponible temporalmente.";
@@ -1832,6 +1847,54 @@ export function CotizadorInteractivo({
                 ✓ ¡Cotización enviada! Un ingeniero de Panelios revisará la
                 ubicación satelital de tu techo y te enviará la propuesta
                 formal.
+                {assignedSaleId ? (
+                  <div
+                    data-testid="cotizador-sale-id-box"
+                    style={{
+                      marginTop: "10px",
+                      paddingTop: "10px",
+                      borderTop: "1px solid rgba(4, 38, 43, 0.14)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span>
+                      Tu N° de venta único:{" "}
+                      <strong data-testid="cotizador-sale-id">
+                        {assignedSaleId}
+                      </strong>{" "}
+                      (enviamos copia de tu cotización a tu correo; guárdalo
+                      para acceder a Postventa una vez instalada tu casa solar).
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          typeof navigator !== "undefined" &&
+                          navigator.clipboard
+                        ) {
+                          void navigator.clipboard.writeText(assignedSaleId);
+                        }
+                        setCopiedSaleId(true);
+                      }}
+                      style={{
+                        border: "1px solid #2a7d81",
+                        background: "#ffffff",
+                        color: "#04262b",
+                        borderRadius: "999px",
+                        padding: "5px 12px",
+                        fontSize: "0.78rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {copiedSaleId ? "Copiado ✓" : "Copiar código"}
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               {submitError ? (

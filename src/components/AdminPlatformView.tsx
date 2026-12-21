@@ -67,6 +67,20 @@ const PLATFORM_SWITCH_DEFINITIONS: readonly SwitchDefinition[] = [
       "Pausa todo el sitio público con la pantalla de mantención programada de Panelios y rechaza nuevas cotizaciones. Solo /ingresar, /administrador y /admin permanecen operativos.",
     activeTone: "danger",
   },
+  {
+    key: "notifyQuotesByEmail",
+    label: "Notificar cotizaciones por correo",
+    description:
+      "Envía el detalle técnico completo de cada nueva cotización a los correos internos configurados (gmromanivan@gmail.com y danielbm3012@gmail.com). La copia al cliente se envía siempre.",
+    activeTone: "electric",
+  },
+  {
+    key: "notifyQuotesByWhatsapp",
+    label: "Notificar cotizaciones por WhatsApp",
+    description:
+      "Envía la notificación completa de cada nueva cotización al WhatsApp de la empresa (+569 65919089). Desactívalo si prefieres recibir alertas únicamente por correo.",
+    activeTone: "electric",
+  },
 ] as const;
 
 function formatAuditTimestamp(iso: string): string {
@@ -103,7 +117,8 @@ export function AdminPlatformView({
   const orderedAudit = useMemo(() => trimAuditEntries(audit), [audit]);
 
   async function handleSwitchClick(item: SwitchDefinition) {
-    const nextValue = !switches[item.key];
+    const currentValue = Boolean(switches[item.key] ?? true);
+    const nextValue = !currentValue;
     setSwitchError(null);
     setSwitchStatus(null);
 
@@ -186,7 +201,7 @@ export function AdminPlatformView({
 
         <div className="pnl-switch-list">
           {PLATFORM_SWITCH_DEFINITIONS.map((item) => {
-            const isChecked = switches[item.key];
+            const isChecked = Boolean(switches[item.key] ?? true);
             const isPending = pendingSwitchKeys?.has(item.key) ?? false;
             const isDangerActive =
               item.activeTone === "danger" && isChecked;

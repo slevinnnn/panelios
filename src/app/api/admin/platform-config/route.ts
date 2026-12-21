@@ -20,6 +20,8 @@ const SWITCH_LABELS: Readonly<Record<keyof PlatformSwitches, string>> = {
   cotizadorActive: "Cotizador público activo",
   showPricesToClient: "Mostrar precios estimados al cliente",
   maintenanceMode: "Modo mantención",
+  notifyQuotesByEmail: "Notificar cotizaciones por correo",
+  notifyQuotesByWhatsapp: "Notificar cotizaciones por WhatsApp",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,6 +40,8 @@ function parseSwitchesPatch(
     "cotizadorActive",
     "showPricesToClient",
     "maintenanceMode",
+    "notifyQuotesByEmail",
+    "notifyQuotesByWhatsapp",
   ];
 
   for (const key of allowedKeys) {

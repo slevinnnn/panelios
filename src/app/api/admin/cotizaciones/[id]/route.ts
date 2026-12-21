@@ -63,10 +63,15 @@ export async function PATCH(
 
   const hasStatus = body.status !== undefined;
   const hasNotes = body.notes !== undefined;
+  const hasInstalledAt = body.installedAt !== undefined;
 
-  if (!hasStatus && !hasNotes) {
+  if (!hasStatus && !hasNotes && !hasInstalledAt) {
     return NextResponse.json(
-      { ok: false, error: "Debes indicar al menos un cambio de estado o nota." },
+      {
+        ok: false,
+        error:
+          "Debes indicar al menos un cambio de estado, nota o fecha de instalación.",
+      },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
@@ -89,8 +94,33 @@ export async function PATCH(
     );
   }
 
+  let normalizedInstalledAt: string | null | undefined;
+  if (hasInstalledAt) {
+    if (body.installedAt === null || body.installedAt === "") {
+      normalizedInstalledAt = null;
+    } else if (typeof body.installedAt === "string") {
+      const trimmed = body.installedAt.trim();
+      const parsedTs = Date.parse(trimmed);
+      if (!Number.isFinite(parsedTs)) {
+        return NextResponse.json(
+          { ok: false, error: "Fecha de instalación inválida." },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+      normalizedInstalledAt = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+        ? `${trimmed}T12:00:00.000Z`
+        : new Date(parsedTs).toISOString();
+    } else {
+      return NextResponse.json(
+        { ok: false, error: "Fecha de instalación inválida." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+  }
+
   let updatedRecord: Record<string, unknown> | null = null;
   let previousStatus: LeadStatus | null = null;
+  const nowIso = new Date().toISOString();
 
   await updateRawQuotes((current) => {
     const index = current.findIndex(
@@ -100,11 +130,23 @@ export async function PATCH(
 
     const existing = current[index] as Record<string, unknown>;
     previousStatus = normalizeLegacyStatus(existing.status);
+    const existingInstalledAt =
+      typeof existing.installedAt === "string" &&
+      existing.installedAt.trim().length > 0
+        ? existing.installedAt.trim()
+        : null;
+
+    const nextStatus = hasStatus ? (body.status as LeadStatus) : previousStatus;
+    const autoInstalledAt =
+      !hasInstalledAt && nextStatus === "Cerrado" && !existingInstalledAt
+        ? nowIso
+        : existingInstalledAt;
 
     const next: Record<string, unknown> = {
       ...existing,
       ...(hasStatus ? { status: body.status } : {}),
       ...(hasNotes ? { notes: body.notes } : {}),
+      installedAt: hasInstalledAt ? normalizedInstalledAt : autoInstalledAt,
     };
 
     updatedRecord = next;
@@ -136,6 +178,11 @@ export async function PATCH(
     await appendAuditEntry(
       actor,
       `Cambió el estado de ${normalized.id} de "${previousStatus}" a "${normalized.status}"`
+    );
+  } else if (hasInstalledAt) {
+    await appendAuditEntry(
+      actor,
+      `Actualizó la fecha de instalación de ${normalized.id}`
     );
   } else if (hasNotes) {
     await appendAuditEntry(

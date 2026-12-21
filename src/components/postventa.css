@@ -1,0 +1,1210 @@
+/* ==========================================================================
+   Página Postventa (/postventa) y Panel de Cliente (/postventa/mi-sistema)
+   Paleta estricta Platino & Aqua Splash:
+   #ffffff, #edf1f4, #f8fafc, #eef8f9, #0b1526, #0f172a, #475569,
+   #85ced1, #9edcdf, #6bbec2, #2a7d81, #216468, #04262b, #64748b, #b6c2cc
+   ========================================================================== */
+
+@keyframes swPvHeroSettle {
+  from {
+    opacity: 0.86;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sw-pv-page {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #0b1526;
+  overflow-x: clip;
+}
+
+.sw-pv-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.sw-pv-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+
+/* ── Sección 1: Hero split estilo Openbrief INVERTIDO (foto izq + acceso der) ─ */
+
+.sw-pv-hero {
+  width: 100%;
+  background: #ffffff;
+  padding: 96px 12px 12px;
+}
+
+.sw-pv-hero-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  min-height: 600px;
+  height: calc(100svh - 108px);
+  max-height: 820px;
+}
+
+/* Mitad izquierda: fotografía del especialista Panelios + cliente */
+.sw-pv-hero-media {
+  flex: 1 0 0;
+  min-width: 0;
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #0b1526;
+  isolation: isolate;
+}
+
+.sw-pv-hero-img-wrap {
+  position: absolute;
+  inset: 0;
+  transform-origin: center center;
+  animation: swPvHeroSettle 1350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sw-pv-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.sw-pv-hero-media-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 21, 38, 0.04) 50%,
+    rgba(11, 21, 38, 0.45) 100%
+  );
+}
+
+.sw-pv-hero-pill {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(11, 21, 38, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.sw-pv-hero-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #85ced1;
+  flex-shrink: 0;
+}
+
+/* Mitad derecha: panel blanco limpio con tarjeta de acceso al historial */
+.sw-pv-hero-card {
+  flex: 1 0 0;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #edf1f4;
+  color: #0b1526;
+  border-radius: 32px;
+  padding: clamp(26px, 3.2vw, 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.sw-pv-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #475569;
+  margin: 0;
+}
+
+.sw-pv-breadcrumb a {
+  color: #475569;
+  text-decoration: none;
+}
+
+.sw-pv-breadcrumb a:hover {
+  color: #0b1526;
+}
+
+.sw-pv-breadcrumb-current {
+  color: #0b1526;
+}
+
+.sw-pv-hero-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sw-pv-hero-title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(2rem, 3.4vw, 3.15rem);
+  font-weight: 600;
+  letter-spacing: -0.034em;
+  line-height: 1.04;
+  color: #0b1526;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sw-pv-hero-subtitle {
+  font-size: clamp(0.94rem, 1.15vw, 1.04rem);
+  line-height: 1.55;
+  color: #475569;
+  max-width: 48ch;
+  margin: 0;
+}
+
+/* Tarjeta interna de acceso */
+.sw-pv-access-box {
+  background: #f8fafc;
+  border: 1px solid #b6c2cc;
+  border-radius: 22px;
+  padding: clamp(20px, 2.4vw, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sw-pv-access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sw-pv-field-light {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-pv-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #0b1526;
+}
+
+.sw-pv-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #b6c2cc;
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.sw-pv-input:focus {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+  border-color: #2a7d81;
+}
+
+.sw-pv-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: #85ced1;
+  color: #04262b;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sw-pv-btn-primary:hover:not(:disabled) {
+  background: #9edcdf;
+  transform: translateY(-1px);
+}
+
+.sw-pv-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.sw-pv-btn-primary:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 3px;
+}
+
+.sw-pv-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid #b6c2cc;
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.sw-pv-btn-secondary:hover {
+  border-color: #2a7d81;
+  background: #eef8f9;
+}
+
+.sw-pv-link-btn {
+  appearance: none;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: #2a7d81;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  align-self: flex-start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sw-pv-link-btn:hover {
+  color: #04262b;
+}
+
+.sw-pv-recovery-note {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.sw-pv-feedback {
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.sw-pv-feedback--error {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.sw-pv-feedback--info {
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #04262b;
+}
+
+.sw-pv-feedback--success {
+  background: rgba(133, 206, 209, 0.16);
+  border: 1px solid rgba(133, 206, 209, 0.5);
+  color: #ffffff;
+}
+
+/* ── Sección 2: Qué incluye la mantención (foto izq + 3 desplegables, 0 precios) */
+
+.sw-pv-included-section {
+  background: #ffffff;
+  padding: clamp(76px, 9vw, 120px) 0;
+}
+
+.sw-pv-topbar {
+  padding-top: 24px;
+  border-top: 1px solid #b6c2cc;
+  margin-bottom: clamp(22px, 3vw, 34px);
+}
+
+.sw-pv-side-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #475569;
+  margin: 0;
+}
+
+.sw-pv-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(32px, 4.5vw, 48px);
+}
+
+.sw-pv-section-title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.8rem, 3.2vw, 2.7rem);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+  color: #0b1526;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.sw-pv-section-lead {
+  font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+  line-height: 1.6;
+  color: #475569;
+  max-width: 58ch;
+  margin: 0;
+}
+
+.sw-pv-duration-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #04262b;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.sw-pv-split-interactive {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(28px, 4.5vw, 60px);
+  align-items: center;
+}
+
+.sw-pv-split-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 360px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #edf1f4;
+}
+
+.sw-pv-split-photo-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.sw-pv-split-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.sw-pv-split-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #b6c2cc;
+}
+
+.sw-pv-split-item {
+  border-bottom: 1px solid #edf1f4;
+}
+
+.sw-pv-split-heading {
+  margin: 0;
+}
+
+.sw-pv-split-trigger {
+  appearance: none;
+  width: 100%;
+  min-height: 64px;
+  padding: 20px 4px;
+  border: 0;
+  background: transparent;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: clamp(1.06rem, 1.45vw, 1.24rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.sw-pv-split-trigger:hover,
+.sw-pv-split-item.is-active .sw-pv-split-trigger {
+  color: #2a7d81;
+}
+
+.sw-pv-split-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #0b1526;
+  flex-shrink: 0;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease;
+}
+
+.sw-pv-split-item.is-active .sw-pv-split-plus {
+  transform: rotate(45deg);
+  background: #eef8f9;
+  color: #2a7d81;
+}
+
+.sw-pv-split-desc {
+  margin: 0;
+  padding: 0 4px 22px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+/* ── Sección 3: Visita técnica y soporte previo ────────────────────────────── */
+
+.sw-pv-support-section {
+  background: #f8fafc;
+  border-top: 1px solid #edf1f4;
+  border-bottom: 1px solid #edf1f4;
+  padding: clamp(64px, 7.5vw, 96px) 0;
+}
+
+.sw-pv-support-card {
+  background: #0b1526;
+  color: #ffffff;
+  border-radius: 26px;
+  padding: clamp(26px, 3.6vw, 44px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+}
+
+.sw-pv-support-kicker {
+  display: inline-block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #85ced1;
+  margin-bottom: 10px;
+}
+
+.sw-pv-support-title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #ffffff;
+  margin: 0 0 12px;
+}
+
+.sw-pv-support-body {
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: #edf1f4;
+  margin: 0;
+}
+
+.sw-pv-support-aside {
+  background: #0f172a;
+  border: 1px solid rgba(133, 206, 209, 0.3);
+  border-radius: 20px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sw-pv-support-price {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: #85ced1;
+  margin: 0;
+}
+
+.sw-pv-support-price-note {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #b6c2cc;
+  margin: 0;
+}
+
+.sw-pv-support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* ── Sección 4: Cuidado preventivo — 3 razones (debajo de Qué incluye) ─────── */
+
+.sw-pv-reasons-section {
+  background: #ffffff;
+  padding: clamp(72px, 8.5vw, 112px) 0;
+}
+
+.sw-pv-reasons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sw-pv-reason-card {
+  background: #f8fafc;
+  border: 1px solid #edf1f4;
+  border-radius: 20px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sw-pv-reason-num {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #2a7d81;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-pv-reason-card h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #0b1526;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.sw-pv-reason-card p {
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: #475569;
+  margin: 0;
+}
+
+/* ── Sección 5: Preguntas frecuentes ───────────────────────────────────────── */
+
+.sw-pv-faq-section {
+  background: #f8fafc;
+  border-top: 1px solid #edf1f4;
+  padding: clamp(72px, 9vw, 116px) 0 clamp(80px, 10vw, 124px);
+}
+
+.sw-pv-faq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: start;
+}
+
+.sw-pv-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #b6c2cc;
+}
+
+.sw-pv-faq-item {
+  border-bottom: 1px solid #edf1f4;
+}
+
+.sw-pv-faq-heading {
+  margin: 0;
+}
+
+.sw-pv-faq-trigger {
+  appearance: none;
+  width: 100%;
+  min-height: 58px;
+  padding: 18px 4px;
+  border: 0;
+  background: transparent;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.sw-pv-faq-trigger:hover {
+  color: #2a7d81;
+}
+
+.sw-pv-faq-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0b1526;
+  flex-shrink: 0;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease;
+}
+
+.sw-pv-faq-item.is-open .sw-pv-faq-plus {
+  transform: rotate(45deg);
+  background: #eef8f9;
+  color: #2a7d81;
+}
+
+.sw-pv-faq-answer {
+  margin: 0;
+  padding: 0 4px 20px;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+/* ==========================================================================
+   Panel privado del cliente (/postventa/mi-sistema)
+   ========================================================================== */
+
+.sw-pv-panel-shell {
+  padding: clamp(112px, 12vh, 136px) 0 clamp(72px, 8vw, 112px);
+  background: #f8fafc;
+}
+
+.sw-pv-portal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.sw-pv-client-banner {
+  background: #0b1526;
+  color: #ffffff;
+  border-radius: 26px;
+  padding: clamp(24px, 3.2vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.sw-pv-client-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.sw-pv-client-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-pv-client-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sw-pv-sale-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(133, 206, 209, 0.16);
+  border: 1px solid rgba(133, 206, 209, 0.4);
+  color: #85ced1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-pv-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #85ced1;
+  color: #04262b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sw-pv-client-name {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+  color: #ffffff;
+  margin: 4px 0 0;
+}
+
+.sw-pv-client-sub {
+  font-size: 0.94rem;
+  color: #b6c2cc;
+  margin: 0;
+}
+
+.sw-pv-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(182, 194, 204, 0.4);
+  background: transparent;
+  color: #edf1f4;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sw-pv-btn-ghost:hover {
+  border-color: #85ced1;
+  background: rgba(133, 206, 209, 0.12);
+}
+
+/* 6 tarjetas de detalle técnico del sistema */
+.sw-pv-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sw-pv-spec-tile {
+  background: #0f172a;
+  border: 1px solid rgba(182, 194, 204, 0.18);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-pv-spec-label {
+  font-size: 0.8rem;
+  color: #b6c2cc;
+}
+
+.sw-pv-spec-value {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.sw-pv-spec-detail {
+  font-size: 0.84rem;
+  color: #85ced1;
+  line-height: 1.4;
+}
+
+.sw-pv-portal-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.sw-pv-history-card {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 22px;
+  padding: clamp(22px, 2.8vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sw-pv-request-card {
+  background: #0b1526;
+  color: #ffffff;
+  border-radius: 22px;
+  padding: clamp(22px, 2.8vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sw-pv-card-heading {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: inherit;
+}
+
+.sw-pv-last-box {
+  background: #f8fafc;
+  border: 1px solid #edf1f4;
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-pv-last-kicker {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #2a7d81;
+}
+
+.sw-pv-last-date {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #0b1526;
+}
+
+.sw-pv-last-type {
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.sw-pv-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sw-pv-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #edf1f4;
+  font-size: 0.88rem;
+}
+
+.sw-pv-history-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sw-pv-history-item-title {
+  font-weight: 600;
+  color: #0b1526;
+}
+
+.sw-pv-history-item-meta {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.sw-pv-status-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #eef8f9;
+  color: #216468;
+  white-space: nowrap;
+}
+
+/* Selector progresivo: primero servicio, luego precio */
+.sw-pv-req-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sw-pv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-pv-field-dark-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #edf1f4;
+}
+
+.sw-pv-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sw-pv-type-btn {
+  appearance: none;
+  padding: 14px;
+  min-height: 58px;
+  border-radius: 14px;
+  border: 1px solid rgba(182, 194, 204, 0.28);
+  background: #0f172a;
+  color: #edf1f4;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sw-pv-type-btn-sub {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #b6c2cc;
+}
+
+.sw-pv-type-btn.is-active {
+  border-color: #85ced1;
+  background: rgba(133, 206, 209, 0.16);
+  color: #ffffff;
+}
+
+.sw-pv-price-reveal {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #0f172a;
+  border: 1px solid rgba(133, 206, 209, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sw-pv-price-reveal-label {
+  font-size: 0.86rem;
+  color: #edf1f4;
+  font-weight: 600;
+}
+
+.sw-pv-price-reveal-note {
+  font-size: 0.78rem;
+  color: #b6c2cc;
+  margin-top: 3px;
+}
+
+.sw-pv-price-amount {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #85ced1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-pv-dark-input,
+.sw-pv-dark-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(182, 194, 204, 0.3);
+  background: #0f172a;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.sw-pv-dark-textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+/* Comparativa de servicios dentro del panel /postventa/mi-sistema */
+.sw-pv-compare-section {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 24px;
+  padding: clamp(24px, 3vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sw-pv-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sw-pv-compare-card {
+  background: #f8fafc;
+  border: 1px solid #edf1f4;
+  border-radius: 18px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sw-pv-compare-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #eef8f9;
+  color: #216468;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sw-pv-compare-card h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #0b1526;
+  margin: 0;
+}
+
+.sw-pv-compare-summary {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #475569;
+  margin: 0;
+}
+
+.sw-pv-compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-pv-compare-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #0b1526;
+}
+
+.sw-pv-compare-price {
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #edf1f4;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #216468;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────────── */
+
+@media (max-width: 980px) {
+  .sw-pv-hero-row {
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .sw-pv-hero-media {
+    min-height: 320px;
+  }
+
+  .sw-pv-split-interactive,
+  .sw-pv-support-card,
+  .sw-pv-reasons-grid,
+  .sw-pv-faq-layout,
+  .sw-pv-portal-lower,
+  .sw-pv-compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sw-pv-specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sw-pv-hero {
+    padding: 86px 10px 10px;
+  }
+
+  .sw-pv-hero-media,
+  .sw-pv-hero-card {
+    border-radius: 24px;
+  }
+
+  .sw-pv-specs-grid,
+  .sw-pv-type-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sw-pv-split-media {
+    min-height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-pv-hero-img-wrap {
+    animation: none;
+  }
+
+  .sw-pv-btn-primary,
+  .sw-pv-btn-secondary,
+  .sw-pv-split-plus,
+  .sw-pv-faq-plus {
+    transition: none;
+  }
+}

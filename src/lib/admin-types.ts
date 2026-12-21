@@ -64,6 +64,7 @@ export interface QuoteCoordinates {
 export interface NormalizedQuote {
   id: string;
   createdAt: string;
+  installedAt?: string | null;
   status: LeadStatus;
   notes: string;
   source: string | null;
@@ -175,6 +176,8 @@ export interface PlatformSwitches {
   cotizadorActive: boolean;
   showPricesToClient: boolean;
   maintenanceMode: boolean;
+  notifyQuotesByEmail?: boolean;
+  notifyQuotesByWhatsapp?: boolean;
 }
 
 export interface PlatformConfig {

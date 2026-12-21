@@ -197,11 +197,13 @@ describe("Footer panorámico estilo Openbrief (Spec 010 — RF-22, RF-23, RF-25,
       expect(navLinks.map((link) => link.textContent?.trim())).toEqual([
         "Financiamiento",
         "Nosotros",
+        "Postventa",
         "Cotizador",
       ]);
       expect(navLinks.map((link) => link.getAttribute("href"))).toEqual([
         "/financiamiento",
         "/nosotros",
+        "/postventa",
         "/cotizador",
       ]);
 

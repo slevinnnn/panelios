@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminPanelApp } from "@/components/AdminPanelApp";
 import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import { normalizeMaintenancesList } from "@/lib/postventa-logic";
 import {
   getCurrentAdminSession,
   listPublicAccounts,
@@ -9,6 +10,7 @@ import {
 import {
   readAuditEntries,
   readPlatformConfig,
+  readRawMaintenances,
   readRawQuotes,
 } from "@/lib/server/admin-storage";
 
@@ -31,20 +33,28 @@ export default async function AdministradorPage() {
 
   const isSuperAdmin = user.role === "Super Admin";
 
-  const [rawQuotes, initialConfig, initialAccounts, initialAudit] =
-    await Promise.all([
-      readRawQuotes(),
-      readPlatformConfig(),
-      isSuperAdmin ? listPublicAccounts() : Promise.resolve([]),
-      isSuperAdmin ? readAuditEntries() : Promise.resolve([]),
-    ]);
+  const [
+    rawQuotes,
+    rawMaintenances,
+    initialConfig,
+    initialAccounts,
+    initialAudit,
+  ] = await Promise.all([
+    readRawQuotes(),
+    readRawMaintenances(),
+    readPlatformConfig(),
+    isSuperAdmin ? listPublicAccounts() : Promise.resolve([]),
+    isSuperAdmin ? readAuditEntries() : Promise.resolve([]),
+  ]);
 
   const initialQuotes = normalizeQuotesList(rawQuotes);
+  const initialMaintenances = normalizeMaintenancesList(rawMaintenances);
 
   return (
     <AdminPanelApp
       user={user}
       initialQuotes={initialQuotes}
+      initialMaintenances={initialMaintenances}
       initialConfig={initialConfig}
       initialAccounts={initialAccounts}
       initialAudit={initialAudit}

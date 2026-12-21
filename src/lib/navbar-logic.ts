@@ -5,12 +5,14 @@ export type NavRouteKey =
   | "tecnologias"
   | "financiamiento"
   | "nosotros"
+  | "postventa"
   | "cotizador";
 export type NavItemKey =
   | "soluciones"
   | "tecnologias"
   | "financiamiento"
-  | "nosotros";
+  | "nosotros"
+  | "postventa";
 
 export interface NavbarSurfaceInput {
   pathname: string;
@@ -77,6 +79,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavLinkItem[] = [
   { key: "tecnologias", label: "Tecnologías", href: "/tecnologias" },
   { key: "financiamiento", label: "Financiamiento", href: "/financiamiento" },
   { key: "nosotros", label: "Nosotros", href: "/nosotros" },
+  { key: "postventa", label: "Postventa", href: "/postventa" },
 ];
 
 export const SOLUTIONS_SUBMENU_ITEMS: readonly SolutionsSubmenuItem[] = [
@@ -210,6 +213,10 @@ export function getActiveNavKey(
 
   if (normalized === "/nosotros" || normalized.startsWith("/nosotros/")) {
     return "nosotros";
+  }
+
+  if (normalized === "/postventa" || normalized.startsWith("/postventa/")) {
+    return "postventa";
   }
 
   if (normalized === "/cotizador" || normalized.startsWith("/cotizador/")) {

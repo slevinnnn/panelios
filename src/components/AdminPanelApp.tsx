@@ -11,6 +11,7 @@ import {
   Menu,
   SlidersHorizontal,
   Users,
+  Wrench,
   X,
 } from "lucide-react";
 import {
@@ -21,6 +22,10 @@ import {
 import { AdminDashboardView } from "@/components/AdminDashboardView";
 import type { QuoteActionResult } from "@/components/AdminLeadDrawer";
 import { AdminLeadsView } from "@/components/AdminLeadsView";
+import {
+  AdminMaintenancesView,
+  type RegisterMaintenanceInput,
+} from "@/components/AdminMaintenancesView";
 import { AdminPeriodFilterBar } from "@/components/AdminPeriodFilterBar";
 import {
   AdminPlatformView,
@@ -55,11 +60,16 @@ import type {
   PublicAdminAccount,
   QuoteFilters,
 } from "@/lib/admin-types";
+import type {
+  MaintenanceRecord,
+  MaintenanceStatus,
+} from "@/lib/postventa-logic";
 import "./admin-panel.css";
 
 export type AdminViewId =
   | "dashboard"
   | "leads"
+  | "maintenances"
   | "admins"
   | "pricing"
   | "platform";
@@ -67,6 +77,7 @@ export type AdminViewId =
 export interface AdminPanelAppProps {
   user: PublicAdminAccount;
   initialQuotes: NormalizedQuote[];
+  initialMaintenances?: MaintenanceRecord[];
   initialConfig: PlatformConfig;
   initialAccounts?: PublicAdminAccount[];
   initialAudit?: AuditEntry[];
@@ -87,6 +98,11 @@ const VIEW_META: Readonly<Record<AdminViewId, ViewMeta>> = {
     title: "Base de cotizaciones",
     subtitle:
       "Seguimiento comercial, filtros en vivo, detalle técnico y notas internas.",
+  },
+  maintenances: {
+    title: "Mantenciones y postventa",
+    subtitle:
+      "Solicitudes de mantención recibidas desde /postventa, agendamiento y registro de visitas realizadas.",
   },
   admins: {
     title: "Administradores y roles",
@@ -167,6 +183,7 @@ function extractDownloadFilename(
 export function AdminPanelApp({
   user,
   initialQuotes,
+  initialMaintenances = [],
   initialConfig,
   initialAccounts = [],
   initialAudit = [],
@@ -176,6 +193,11 @@ export function AdminPanelApp({
 
   const [activeView, setActiveView] = useState<AdminViewId>("dashboard");
   const [quotes, setQuotes] = useState<NormalizedQuote[]>(initialQuotes);
+  const [maintenances, setMaintenances] =
+    useState<MaintenanceRecord[]>(initialMaintenances);
+  const [pendingMaintenanceIds, setPendingMaintenanceIds] = useState<
+    Set<string>
+  >(() => new Set());
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>(
     INITIAL_PERIOD_FILTER,
   );
@@ -205,6 +227,14 @@ export function AdminPanelApp({
   const [feedback, setFeedback] = useState<FeedbackBanner | null>(null);
 
   const availableYears = useMemo(() => getAvailableYears(quotes), [quotes]);
+  const closedQuotes = useMemo(
+    () => quotes.filter((item) => item.status === "Cerrado"),
+    [quotes],
+  );
+  const pendingMaintenancesCount = useMemo(
+    () => maintenances.filter((item) => item.status === "Solicitada").length,
+    [maintenances],
+  );
   const periodQuotes = useMemo(
     () => filterQuotesByPeriod(quotes, periodFilter),
     [quotes, periodFilter],
@@ -229,6 +259,144 @@ export function AdminPanelApp({
   function handleResetAllFilters() {
     setQuoteFilters(INITIAL_QUOTE_FILTERS);
     setPeriodFilter(INITIAL_PERIOD_FILTER);
+  }
+
+  async function handleSaveInstalledAt(
+    quoteId: string,
+    installedAt: string | null,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ installedAt }),
+        },
+      );
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión expiró." };
+      }
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      };
+      if (!response.ok || !payload.ok || !payload.quote) {
+        return {
+          ok: false,
+          error: payload.error ?? "No se pudo guardar la fecha de instalación.",
+        };
+      }
+      setQuotes((prev) =>
+        prev.map((item) => (item.id === quoteId ? payload.quote! : item)),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al guardar la fecha de instalación.",
+      };
+    }
+  }
+
+  async function handleUpdateMaintenanceStatus(
+    maintenanceId: string,
+    nextStatus: MaintenanceStatus,
+  ): Promise<QuoteActionResult> {
+    setPendingMaintenanceIds((prev) => new Set(prev).add(maintenanceId));
+    try {
+      const response = await fetch(
+        `/api/admin/mantenciones/${encodeURIComponent(maintenanceId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión expiró." };
+      }
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        maintenance?: MaintenanceRecord;
+        error?: string;
+      };
+      if (!response.ok || !payload.ok || !payload.maintenance) {
+        setFeedback({
+          tone: "error",
+          message:
+            payload.error ?? "No se pudo actualizar el estado de la mantención.",
+        });
+        return { ok: false, error: payload.error };
+      }
+      setMaintenances((prev) =>
+        prev.map((item) =>
+          item.id === maintenanceId ? payload.maintenance! : item,
+        ),
+      );
+      setFeedback({
+        tone: "info",
+        message: `Mantención ${maintenanceId} actualizada a "${nextStatus}".`,
+      });
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      const error = "Error de conexión al actualizar la mantención.";
+      setFeedback({ tone: "error", message: error });
+      return { ok: false, error };
+    } finally {
+      setPendingMaintenanceIds((prev) => {
+        const next = new Set(prev);
+        next.delete(maintenanceId);
+        return next;
+      });
+    }
+  }
+
+  async function handleCreateMaintenance(
+    input: RegisterMaintenanceInput,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch("/api/admin/mantenciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión expiró." };
+      }
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        maintenance?: MaintenanceRecord;
+        error?: string;
+      };
+      if (!response.ok || !payload.ok || !payload.maintenance) {
+        return {
+          ok: false,
+          error: payload.error ?? "No se pudo registrar la mantención.",
+        };
+      }
+      setMaintenances((prev) => [payload.maintenance!, ...prev]);
+      setFeedback({
+        tone: "info",
+        message: `Mantención ${payload.maintenance.id} registrada para ${payload.maintenance.saleId}.`,
+      });
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al registrar la mantención.",
+      };
+    }
   }
 
   function notifyPlatformConfigUpdated(nextSwitches: PlatformSwitches) {
@@ -1172,6 +1340,32 @@ export function AdminPanelApp({
                   {periodQuotes.length}
                 </span>
               </button>
+
+              <button
+                type="button"
+                className={`pnl-admin-nav-btn${
+                  activeView === "maintenances" ? " is-active" : ""
+                }`}
+                aria-current={activeView === "maintenances" ? "page" : undefined}
+                onClick={() => handleSelectView("maintenances")}
+              >
+                <span className="pnl-admin-nav-btn-main">
+                  <Wrench size={18} aria-hidden="true" />
+                  <span className="pnl-admin-nav-btn-label">Mantenciones</span>
+                </span>
+                <span
+                  className="pnl-admin-nav-count tabular-num"
+                  title={
+                    pendingMaintenancesCount > 0
+                      ? `${pendingMaintenancesCount} solicitudes pendientes`
+                      : `${maintenances.length} mantenciones registradas`
+                  }
+                >
+                  {pendingMaintenancesCount > 0
+                    ? pendingMaintenancesCount
+                    : maintenances.length}
+                </span>
+              </button>
             </div>
 
             {isSuperAdmin && (
@@ -1339,15 +1533,28 @@ export function AdminPanelApp({
           {activeView === "leads" && (
             <AdminLeadsView
               quotes={periodQuotes}
+              maintenances={maintenances}
               filters={quoteFilters}
               onFiltersChange={setQuoteFilters}
               onUpdateStatus={handleUpdateQuoteStatus}
               onSaveNotes={handleSaveQuoteNotes}
+              onSaveInstalledAt={handleSaveInstalledAt}
+              onRegisterMaintenance={handleCreateMaintenance}
               pendingStatusIds={pendingStatusIds}
               totalHistoricalCount={quotes.length}
               periodLabel={periodLabel}
               isPeriodActive={isPeriodActive}
               onResetAllFilters={handleResetAllFilters}
+            />
+          )}
+
+          {activeView === "maintenances" && (
+            <AdminMaintenancesView
+              maintenances={maintenances}
+              closedQuotes={closedQuotes}
+              pendingMaintenanceIds={pendingMaintenanceIds}
+              onUpdateMaintenanceStatus={handleUpdateMaintenanceStatus}
+              onCreateMaintenance={handleCreateMaintenance}
             />
           )}
 

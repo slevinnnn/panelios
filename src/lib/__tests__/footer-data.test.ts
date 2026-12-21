@@ -54,15 +54,17 @@ describe("footer-data (Spec 010 — RF-22, RF-23, CL-6, CL-8)", () => {
       expect("coverageBadge" in FOOTER_BRAND).toBe(false);
     });
 
-    it("expone los tres enlaces de la columna Empresa (sin Inicio ni Soluciones)", () => {
+    it("expone los cuatro enlaces de la columna Empresa (sin Inicio ni Soluciones)", () => {
       expect(FOOTER_NAV_LINKS.map((item) => item.label)).toEqual([
         "Financiamiento",
         "Nosotros",
+        "Postventa",
         "Cotizador",
       ]);
       expect(FOOTER_NAV_LINKS.map((item) => item.href)).toEqual([
         "/financiamiento",
         "/nosotros",
+        "/postventa",
         "/cotizador",
       ]);
     });

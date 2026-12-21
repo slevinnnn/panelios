@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ExternalLink, MapPin, Save, X } from "lucide-react";
+import { CalendarCheck, ExternalLink, MapPin, Save, Wrench, X } from "lucide-react";
 import { buildGoogleMapsSatelliteUrl } from "@/lib/admin-quotes-logic";
 import {
   LEAD_STATUSES,
@@ -9,6 +9,15 @@ import {
   type NormalizedQuote,
 } from "@/lib/admin-types";
 import type { SystemType } from "@/lib/cotizador-logic";
+import {
+  MAINTENANCE_TYPES,
+  formatDateCL,
+  formatPostventaClp,
+  normalizeSaleId,
+  toDateInputValue,
+  type MaintenanceRecord,
+  type MaintenanceType,
+} from "@/lib/postventa-logic";
 
 export interface QuoteActionResult {
   ok: boolean;
@@ -18,6 +27,7 @@ export interface QuoteActionResult {
 export interface AdminLeadDrawerProps {
   quote: NormalizedQuote | null;
   isUpdatingStatus: boolean;
+  maintenances?: readonly MaintenanceRecord[];
   onClose: () => void;
   onUpdateStatus: (
     quoteId: string,
@@ -25,6 +35,17 @@ export interface AdminLeadDrawerProps {
     options?: { silentBanner?: boolean },
   ) => Promise<QuoteActionResult>;
   onSaveNotes: (quoteId: string, notes: string) => Promise<QuoteActionResult>;
+  onSaveInstalledAt?: (
+    quoteId: string,
+    installedAt: string | null,
+  ) => Promise<QuoteActionResult>;
+  onRegisterMaintenance?: (input: {
+    saleId: string;
+    type: MaintenanceType;
+    status: "Realizada";
+    completedAt?: string;
+    adminNotes?: string;
+  }) => Promise<QuoteActionResult>;
 }
 
 export function formatClpOrDash(value: number | null): string {
@@ -118,12 +139,24 @@ interface DrawerFeedback {
 export function AdminLeadDrawer({
   quote,
   isUpdatingStatus,
+  maintenances = [],
   onClose,
   onUpdateStatus,
   onSaveNotes,
+  onSaveInstalledAt,
+  onRegisterMaintenance,
 }: AdminLeadDrawerProps) {
   const [draftNotes, setDraftNotes] = useState<string>(quote?.notes ?? "");
+  const [draftInstalledAt, setDraftInstalledAt] = useState<string>(
+    toDateInputValue(quote?.installedAt),
+  );
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [isSavingInstalledAt, setIsSavingInstalledAt] = useState(false);
+  const [quickMaintType, setQuickMaintType] = useState<MaintenanceType>(
+    MAINTENANCE_TYPES[0],
+  );
+  const [quickMaintDate, setQuickMaintDate] = useState<string>("");
+  const [isSavingMaint, setIsSavingMaint] = useState(false);
   const [drawerFeedback, setDrawerFeedback] = useState<DrawerFeedback | null>(
     null,
   );
@@ -136,8 +169,12 @@ export function AdminLeadDrawer({
   useEffect(() => {
     if (!quote) return;
     setDraftNotes(quote.notes);
+    setDraftInstalledAt(toDateInputValue(quote.installedAt));
+    setQuickMaintDate("");
     setDrawerFeedback(null);
     setIsSavingNotes(false);
+    setIsSavingInstalledAt(false);
+    setIsSavingMaint(false);
     // Sync draft only when opening a different quote so unsaved text is never lost on error
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quoteId]);
@@ -447,6 +484,223 @@ export function AdminLeadDrawer({
                 </dd>
               </div>
             </dl>
+          </section>
+
+          {/* Postventa y mantenciones del cliente */}
+          <section className="pnl-drawer-section">
+            <h3 className="pnl-drawer-section-title">
+              Postventa e historial de mantenciones
+            </h3>
+
+            <dl className="pnl-drawer-dl">
+              <div className="pnl-drawer-dl-row">
+                <dt>Acceso portal /postventa</dt>
+                <dd>
+                  {quote.status === "Cerrado"
+                    ? `Activo (${quote.id})`
+                    : "Pendiente (se activa al pasar a Cerrado)"}
+                </dd>
+              </div>
+              <div className="pnl-drawer-dl-row">
+                <dt>Fecha término instalación</dt>
+                <dd className="tabular-num">
+                  {quote.installedAt ? formatDateCL(quote.installedAt) : "—"}
+                </dd>
+              </div>
+            </dl>
+
+            {onSaveInstalledAt && quote.status === "Cerrado" && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  marginTop: 10,
+                }}
+              >
+                <input
+                  type="date"
+                  aria-label="Fecha de finalización de instalación"
+                  className="pnl-filter-select"
+                  value={draftInstalledAt}
+                  onChange={(event) => setDraftInstalledAt(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="pnl-admin-secondary-btn"
+                  disabled={isSavingInstalledAt}
+                  onClick={async () => {
+                    setIsSavingInstalledAt(true);
+                    setDrawerFeedback(null);
+                    const result = await onSaveInstalledAt(
+                      currentQuoteId,
+                      draftInstalledAt || null,
+                    );
+                    setIsSavingInstalledAt(false);
+                    setDrawerFeedback(
+                      result.ok
+                        ? {
+                            tone: "success",
+                            message: "Fecha de instalación actualizada.",
+                          }
+                        : {
+                            tone: "error",
+                            message:
+                              result.error ??
+                              "No se pudo guardar la fecha de instalación.",
+                          },
+                    );
+                  }}
+                >
+                  <CalendarCheck size={15} aria-hidden="true" />
+                  <span>
+                    {isSavingInstalledAt ? "Guardando..." : "Guardar fecha"}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {(() => {
+              const clientMaintenances = maintenances.filter(
+                (item) => normalizeSaleId(item.saleId) === normalizeSaleId(quote.id),
+              );
+              const completed = clientMaintenances.filter(
+                (item) => item.status === "Realizada",
+              );
+
+              return (
+                <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                  {clientMaintenances.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: "0.86rem", color: "#64748b" }}>
+                      Sin mantenciones registradas todavía para este cliente.
+                    </p>
+                  ) : (
+                    <>
+                      {completed[0] ? (
+                        <p style={{ margin: 0, fontSize: "0.88rem", fontWeight: 600, color: "#0b1526" }}>
+                          Última mantención realizada:{" "}
+                          {formatDateCL(completed[0].completedAt ?? completed[0].createdAt)} ·{" "}
+                          {completed[0].type}
+                        </p>
+                      ) : null}
+                      <ul
+                        style={{
+                          listStyle: "none",
+                          margin: 0,
+                          padding: 0,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 6,
+                        }}
+                      >
+                        {clientMaintenances.map((m) => (
+                          <li
+                            key={m.id}
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: 10,
+                              background: "#f8fafc",
+                              border: "1px solid #edf1f4",
+                              fontSize: "0.82rem",
+                              display: "flex",
+                              justifyContent: "space-between",
+                              gap: 8,
+                            }}
+                          >
+                            <span>
+                              <strong>{m.type}</strong> ·{" "}
+                              {m.completedAt
+                                ? `Realizada ${formatDateCL(m.completedAt)}`
+                                : `Solicitada ${formatDateCL(m.createdAt)}`}
+                            </span>
+                            <span style={{ fontWeight: 600, color: "#216468" }}>
+                              {m.status} ({formatPostventaClp(m.estimatedPriceClp)})
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  {onRegisterMaintenance && quote.status === "Cerrado" && (
+                    <div
+                      style={{
+                        marginTop: 6,
+                        padding: 12,
+                        borderRadius: 12,
+                        background: "#f8fafc",
+                        border: "1px solid #edf1f4",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                      }}
+                    >
+                      <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                        Registrar mantención realizada
+                      </span>
+                      <select
+                        aria-label="Tipo de mantención realizada"
+                        className="pnl-filter-select"
+                        value={quickMaintType}
+                        onChange={(e) =>
+                          setQuickMaintType(e.target.value as MaintenanceType)
+                        }
+                      >
+                        {MAINTENANCE_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <input
+                          type="date"
+                          aria-label="Fecha en que se realizó la mantención"
+                          className="pnl-filter-select"
+                          value={quickMaintDate}
+                          onChange={(e) => setQuickMaintDate(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="pnl-admin-secondary-btn"
+                          disabled={isSavingMaint}
+                          onClick={async () => {
+                            setIsSavingMaint(true);
+                            setDrawerFeedback(null);
+                            const result = await onRegisterMaintenance({
+                              saleId: currentQuoteId,
+                              type: quickMaintType,
+                              status: "Realizada",
+                              completedAt: quickMaintDate || undefined,
+                            });
+                            setIsSavingMaint(false);
+                            if (result.ok) {
+                              setQuickMaintDate("");
+                              setDrawerFeedback({
+                                tone: "success",
+                                message: "Mantención registrada en el historial del cliente.",
+                              });
+                            } else {
+                              setDrawerFeedback({
+                                tone: "error",
+                                message:
+                                  result.error ?? "No se pudo registrar la mantención.",
+                              });
+                            }
+                          }}
+                        >
+                          <Wrench size={14} aria-hidden="true" />
+                          <span>
+                            {isSavingMaint ? "Registrando..." : "Registrar"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
           {/* Notas internas únicas del equipo */}

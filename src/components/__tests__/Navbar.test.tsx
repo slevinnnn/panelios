@@ -124,12 +124,14 @@ describe("Navbar (Panelios — Spec 006)", () => {
           "Tecnologías",
           "Financiamiento",
           "Nosotros",
+          "Postventa",
         ]);
         expect(navLinks.map((el) => el.getAttribute("href"))).toEqual([
           "/soluciones/off-grid",
           "/tecnologias",
           "/financiamiento",
           "/nosotros",
+          "/postventa",
         ]);
         expect(within(desktopNav).queryByRole("link", { name: "Inicio" })).toBeNull();
 
@@ -815,6 +817,7 @@ describe("Navbar (Panelios — Spec 006)", () => {
         "Tecnologías",
         "Financiamiento",
         "Nosotros",
+        "Postventa",
         "Ingresar",
       ]);
 

@@ -27,9 +27,11 @@ import {
   type QuoteFilters,
 } from "@/lib/admin-types";
 import type { SystemType } from "@/lib/cotizador-logic";
+import type { MaintenanceRecord, MaintenanceType } from "@/lib/postventa-logic";
 
 export interface AdminLeadsViewProps {
   quotes: readonly NormalizedQuote[];
+  maintenances?: readonly MaintenanceRecord[];
   filters: QuoteFilters;
   onFiltersChange: (nextFilters: QuoteFilters) => void;
   onUpdateStatus: (
@@ -38,6 +40,17 @@ export interface AdminLeadsViewProps {
     options?: { silentBanner?: boolean },
   ) => Promise<QuoteActionResult>;
   onSaveNotes: (quoteId: string, notes: string) => Promise<QuoteActionResult>;
+  onSaveInstalledAt?: (
+    quoteId: string,
+    installedAt: string | null,
+  ) => Promise<QuoteActionResult>;
+  onRegisterMaintenance?: (input: {
+    saleId: string;
+    type: MaintenanceType;
+    status: "Realizada";
+    completedAt?: string;
+    adminNotes?: string;
+  }) => Promise<QuoteActionResult>;
   pendingStatusIds?: ReadonlySet<string>;
   totalHistoricalCount?: number;
   periodLabel?: string | null;
@@ -86,10 +99,13 @@ function renderInstallationCell(quote: NormalizedQuote) {
 
 export function AdminLeadsView({
   quotes,
+  maintenances = [],
   filters,
   onFiltersChange,
   onUpdateStatus,
   onSaveNotes,
+  onSaveInstalledAt,
+  onRegisterMaintenance,
   pendingStatusIds,
   totalHistoricalCount,
   periodLabel = null,
@@ -441,6 +457,7 @@ export function AdminLeadsView({
 
       <AdminLeadDrawer
         quote={selectedQuote}
+        maintenances={maintenances}
         isUpdatingStatus={
           selectedQuote
             ? (pendingStatusIds?.has(selectedQuote.id) ?? false)
@@ -449,6 +466,8 @@ export function AdminLeadsView({
         onClose={() => setSelectedQuoteId(null)}
         onUpdateStatus={onUpdateStatus}
         onSaveNotes={onSaveNotes}
+        onSaveInstalledAt={onSaveInstalledAt}
+        onRegisterMaintenance={onRegisterMaintenance}
       />
     </div>
   );

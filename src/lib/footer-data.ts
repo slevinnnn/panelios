@@ -127,6 +127,7 @@ export const FOOTER_BRAND = {
 export const FOOTER_NAV_LINKS: readonly FooterNavLink[] = [
   { key: "financiamiento", label: "Financiamiento", href: "/financiamiento" },
   { key: "nosotros", label: "Nosotros", href: "/nosotros" },
+  { key: "postventa", label: "Postventa", href: "/postventa" },
   { key: "cotizador", label: "Cotizador", href: "/cotizador" },
 ];
 
