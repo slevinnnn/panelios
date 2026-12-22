@@ -48,10 +48,12 @@ import {
 describe("tecnologias-data (RF-5, RF-7, RF-9, RF-13, RF-19, RF-21, RF-22, RF-24)", () => {
   it("define las 4 pestañas en orden y nombre exacto", () => {
     expect(TECH_TAB_KEYS).toEqual(["paneles", "inversor", "bateria", "anclaje"]);
-    expect(TECH_CATALOG.paneles.tabLabel).toBe("01 Paneles 585W+");
+    expect(TECH_CATALOG.paneles.tabLabel).toBe("01 Paneles solares");
     expect(TECH_CATALOG.inversor.tabLabel).toBe("02 Inversor");
     expect(TECH_CATALOG.bateria.tabLabel).toBe("03 Batería");
     expect(TECH_CATALOG.anclaje.tabLabel).toBe("04 Anclaje Panelios");
+    expect(TECNOLOGIAS_HERO.subtitle).toContain("nuestros paneles solares");
+    expect(TECNOLOGIAS_HERO.subtitle).not.toContain("585W+");
   });
 
   it("expone exactamente los 4 modelos oficiales y 5 rutas locales bajo /assets/tecnologias/", () => {

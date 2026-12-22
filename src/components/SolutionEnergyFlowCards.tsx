@@ -1,7 +1,14 @@
 "use client";
 
 import type { PointerEvent } from "react";
-import { BatteryCharging, Cpu, ShieldCheck, Sun, Zap } from "lucide-react";
+import {
+  BatteryCharging,
+  Cpu,
+  DollarSign,
+  ShieldCheck,
+  Sun,
+  Zap,
+} from "lucide-react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
 import type { SolutionKey } from "@/lib/solutions-canvas-logic";
@@ -28,6 +35,8 @@ function renderFlowIcon(iconId: EnergyFlowIconId) {
       return <Sun size={20} strokeWidth={1.85} aria-hidden="true" />;
     case "cpu":
       return <Cpu size={20} strokeWidth={1.85} aria-hidden="true" />;
+    case "dollar":
+      return <DollarSign size={20} strokeWidth={2} aria-hidden="true" />;
     case "zap":
       return <Zap size={20} strokeWidth={1.85} aria-hidden="true" />;
     case "battery":

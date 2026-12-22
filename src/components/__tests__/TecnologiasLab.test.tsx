@@ -110,7 +110,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     const tabs = within(tablist).getAllByRole("tab");
     expect(tabs).toHaveLength(4);
     expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual([
-      "01 Paneles 585W+",
+      "01 Paneles solares",
       "02 Inversor",
       "03 Batería",
       "04 Anclaje Panelios",
@@ -120,7 +120,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
         t.querySelector(".sw-tech-accordion-title")?.textContent?.trim(),
       ),
     ).toEqual([
-      "Paneles 585W+",
+      "Paneles solares",
       "Inversor",
       "Batería",
       "Anclaje Panelios",
@@ -197,13 +197,20 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(container.textContent).not.toContain("N-Type Half-Cell");
     expect(container.textContent).not.toContain("Estación del año en Santiago");
 
-    // Presupuesto instantáneo vs. electrodomésticos va inmediatamente después de la fila de selección y antes de la curva solar
+    // Presupuesto instantáneo vs. electrodomésticos va inmediatamente después de la fila de selección y la curva solar vive dentro de .sw-tech-season-card
     const simStack = container.querySelector(".sw-tech-sim-stack");
     expect(simStack).not.toBeNull();
     const stackChildren = Array.from(simStack?.children ?? []);
+    expect(stackChildren).toHaveLength(2);
     expect(stackChildren[0]).toHaveClass("sw-tech-controls-row");
     expect(stackChildren[1]).toHaveClass("sw-tech-budget-card");
-    expect(stackChildren[2]).toHaveClass("sw-tech-curve-card");
+    const seasonCard = container.querySelector(".sw-tech-season-card");
+    expect(seasonCard).not.toBeNull();
+    expect(seasonCard?.textContent).toContain("Curva solar");
+    expect(container.textContent).not.toContain(
+      "Comparativa de potencia instantánea",
+    );
+    expect(container.textContent).not.toContain("W pico");
     expect(container.querySelector("[data-winter-rain='true']")).toBeNull();
     expect(screen.getByTestId("panels-load-readout")).toHaveTextContent("250 W");
     const availableReadout = screen.getByTestId("panels-available-readout");
@@ -212,9 +219,9 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       "sw-tech-budget-metric--right",
     );
 
-    // Curva solar SVG 07:00-19:00 presente
+    // Curva solar SVG 07:00-19:00 integrada dentro de .sw-tech-season-card
     const solarCurve = screen.getByTestId("solar-curve-svg");
-    expect(solarCurve).toBeInTheDocument();
+    expect(seasonCard?.contains(solarCurve)).toBe(true);
     expect(solarCurve).toHaveTextContent("07:00");
     expect(solarCurve).toHaveTextContent("13:00");
     expect(solarCurve).toHaveTextContent("19:00");
@@ -503,7 +510,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     );
 
     // Volver a Paneles -> conserva 5 paneles + Invierno y reanuda lluvia
-    fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585W\+/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /01 Paneles solares/i }));
     expect(
       screen.getByRole("slider", { name: /Cantidad de paneles solares/i }),
     ).toHaveValue("5");
@@ -819,7 +826,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
         expect(node).toHaveAttribute("data-reveal-state", "visible");
       }
 
-      fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585W\+/i }));
+      fireEvent.click(screen.getByRole("tab", { name: /01 Paneles solares/i }));
       expect(container.querySelector("canvas")).toBeNull();
       for (const node of revealNodes) {
         expect(node).toHaveAttribute("data-reveal-state", "visible");

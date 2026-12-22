@@ -15,6 +15,10 @@ export interface SolutionIncludesBentoProps {
 }
 
 function formatCountValue(item: SolutionIncludeItem, value: number): string {
+  if (item.countDecimals && item.countDecimals > 0) {
+    const fixed = value.toFixed(item.countDecimals).replace(".", ",");
+    return `${item.countPrefix ?? ""}${fixed}${item.countSuffix ?? ""}`;
+  }
   const rounded = Math.round(value);
   const formattedNumber = item.formatThousands
     ? rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")

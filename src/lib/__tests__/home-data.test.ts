@@ -25,7 +25,7 @@ const PREVIOUS_HOMEPAGE_STRINGS = [
   "Ingeniería de montaje adaptada a la materialidad de tu techo",
 ];
 
-const VERIFIED_HOME_NUMBERS = new Set(["5", "100", "37", "24", "7"]);
+const VERIFIED_HOME_NUMBERS = new Set(["3", "5", "100", "37", "24", "7"]);
 
 const DISCARDED_SEISMIC_FOURTH_SENTENCE =
   "El sol carga al atardecer; tus baterías mantienen el suministro cuando la red falla.";
@@ -282,10 +282,13 @@ describe("home-data", () => {
     it("incluye exactamente On-Grid, Off-Grid e Híbrido con la Foto 1 unificada del Hero de cada solución sin Financiamiento ni plan de inversión", () => {
       expect("eyebrow" in HOME_SOLUTIONS).toBe(false);
       expect(HOME_SOLUTIONS.heading).toBe(
-        "Tres caminos pensados para la realidad eléctrica de tu casa",
+        "3 caminos pensados para la realidad eléctrica de tu casa",
       );
       expect(HOME_SOLUTIONS.intro).toBe(
-        "Cada vivienda tiene un perfil de consumo y un entorno distinto. Revisa nuestras tres alternativas residenciales y elige la que mejor acompaña a tu hogar.",
+        "Revisa nuestras 3 alternativas residenciales y elige la que mejor acompaña a tu hogar.",
+      );
+      expect(HOME_SOLUTIONS.items[0].description).toBe(
+        "Tus paneles producen energía y abastecen tu hogar de día, inyectan los excedentes a la red eléctrica como crédito y compensan tu consumo nocturno o en días nublados.",
       );
       expect(HOME_SOLUTIONS.items).toHaveLength(3);
       expect(
@@ -353,7 +356,7 @@ describe("home-data", () => {
     it("expone HOME_POSTVENTA con el titular exacto, párrafo profesional y los 3 pilares con fotografías aprobadas sin kicker", () => {
       expect("eyebrow" in HOME_POSTVENTA).toBe(false);
       expect(HOME_POSTVENTA.heading).toBe(
-        "Acompañamiento de postventa que sigue contigo después de instalar",
+        "Tu inversión solar respaldada por nuestra postventa",
       );
       expect(HOME_POSTVENTA.intro).toBe("");
       expect(HOME_POSTVENTA.items).toHaveLength(3);

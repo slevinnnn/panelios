@@ -17,7 +17,13 @@ export interface SolutionHeroSpec extends HeroCopyContent {
 
 export type EnergyFlowTint = "solar" | "electric" | "grid" | "battery";
 
-export type EnergyFlowIconId = "sun" | "cpu" | "zap" | "battery" | "shield";
+export type EnergyFlowIconId =
+  | "sun"
+  | "cpu"
+  | "dollar"
+  | "zap"
+  | "battery"
+  | "shield";
 
 export interface SolutionEnergyFlowCard {
   readonly id: string;
@@ -59,6 +65,7 @@ export interface SolutionIncludeItem {
   readonly id: string;
   readonly iconId: SolutionIncludeIconId;
   readonly countTo: number;
+  readonly countDecimals?: number;
   readonly countPrefix?: string;
   readonly countSuffix?: string;
   readonly formatThousands?: boolean;
@@ -312,7 +319,7 @@ export const SOLUTIONS_CATALOG: Readonly<
       "Conectado a la red bajo Net Billing para reducir tu cuenta mensual sin banco de baterías.",
     highlights: [
       "Consumo directo de la energía generada por tus paneles durante el día.",
-      "Inyección de excedentes desde el inversor hacia la red eléctrica bajo Net Billing.",
+      "El excedente de energía que no consumes se vende a la red eléctrica, acumulándose como saldo a favor en tu cuenta.",
       "Consumo nocturno desde la red descontando el crédito acumulado de día.",
     ],
     energyFlow: [
@@ -327,10 +334,10 @@ export const SOLUTIONS_CATALOG: Readonly<
       {
         id: "on-grid-flow-2",
         stepNumber: "02",
-        title: "Inyección Net Billing",
-        badge: "Ley 21.118 en Chile",
+        title: "Venta de excedentes",
+        badge: "Saldo a favor en CLP",
         tint: "electric",
-        iconId: "cpu",
+        iconId: "dollar",
       },
       {
         id: "on-grid-flow-3",
@@ -375,10 +382,10 @@ export const SOLUTIONS_CATALOG: Readonly<
           countSuffix: " años",
           figureDisplay: "25 años",
           figureUnit: "Vida útil proyectada",
-          title: "Inversor On-Grid",
+          title: "Vida útil paneles",
           detail:
-            "Sincronizado con la red eléctrica doméstica y protección automática integrada.",
-          specNote: "Operación silenciosa",
+            "Respaldo de producción solar certificada para tu vivienda durante más de dos décadas.",
+          specNote: "Desempeño certificado",
         },
         {
           id: "og-app",
@@ -395,14 +402,15 @@ export const SOLUTIONS_CATALOG: Readonly<
         {
           id: "og-net-billing",
           iconId: "net-billing",
-          countTo: 21118,
-          formatThousands: true,
-          figureDisplay: "21.118",
-          figureUnit: "Ley Net Billing",
-          title: "Medidor Net Billing",
+          countTo: 98.4,
+          countDecimals: 1,
+          countSuffix: " %",
+          figureDisplay: "98,4 %",
+          figureUnit: "Conversión solar",
+          title: "Eficiencia del inversor",
           detail:
-            "Gestión completa ante Enel o CGE para acreditar tus excedentes en CLP.",
-          specNote: "Descuento en tu boleta",
+            "Conversión solar de alta eficiencia sincronizada con la red eléctrica de tu hogar.",
+          specNote: "Operación silenciosa",
         },
         {
           id: "og-seismic",

@@ -333,12 +333,12 @@ function SolarCurveChart({
   season,
   panelCount,
 }: SolarCurveChartProps) {
-  const width = 560;
-  const height = 168;
-  const padLeft = 48;
-  const padRight = 18;
-  const padTop = 18;
-  const padBottom = 30;
+  const width = 360;
+  const height = 122;
+  const padLeft = 40;
+  const padRight = 14;
+  const padTop = 10;
+  const padBottom = 22;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -377,32 +377,8 @@ function SolarCurveChart({
   const xLabels = [0, 3, 6, 9, 12];
 
   return (
-    <div className="sw-tech-curve-card">
-      <div className="sw-tech-curve-header">
-        <div>
-          <h3 className="sw-tech-subcard-title">
-            Curva solar horaria (07:00 – 19:00)
-          </h3>
-          <p className="sw-tech-subcard-note">
-            Comparativa de potencia instantánea para {panelCount}{" "}
-            {panelCount === 1 ? "panel" : "paneles"} de 585W+ en Santiago.
-          </p>
-        </div>
-        <div className="sw-tech-curve-legend" aria-hidden="true">
-          <span
-            className={`sw-tech-legend-chip${season === "verano" ? " is-active" : ""}`}
-          >
-            <span className="sw-tech-legend-dot sw-tech-legend-dot--summer" />
-            Verano ({formatIntCL(peakSummer)} W pico)
-          </span>
-          <span
-            className={`sw-tech-legend-chip${season === "invierno" ? " is-active" : ""}`}
-          >
-            <span className="sw-tech-legend-dot sw-tech-legend-dot--winter" />
-            Invierno ({formatIntCL(peakWinter)} W pico)
-          </span>
-        </div>
-      </div>
+    <div className="sw-tech-curve-inline">
+      <h3 className="sw-tech-curve-inline-title">Curva solar</h3>
 
       <svg
         data-testid="solar-curve-svg"
@@ -1187,6 +1163,12 @@ export function TecnologiasLab() {
                       </button>
                     </div>
 
+                    <SolarCurveChart
+                      points={solarCurvePoints}
+                      season={panelsSeason}
+                      panelCount={panelsSim.panelCount}
+                    />
+
                     <div className="sw-tech-kpi-strip">
                       <div className="sw-tech-kpi-pill">
                         <span className="sw-tech-kpi-label">
@@ -1322,13 +1304,6 @@ export function TecnologiasLab() {
                     ))}
                   </div>
                 </div>
-
-                {/* Curva solar comparativa SVG 07:00–19:00 */}
-                <SolarCurveChart
-                  points={solarCurvePoints}
-                  season={panelsSeason}
-                  panelCount={panelsSim.panelCount}
-                />
               </div>
             )}
 
@@ -1626,6 +1601,12 @@ export function TecnologiasLab() {
                     >
                       {batterySim.subStatusLabel}
                     </div>
+
+                    <SolarCurveChart
+                      points={solarCurvePoints}
+                      season={panelsSeason}
+                      panelCount={panelsSim.panelCount}
+                    />
 
                     <div className="sw-tech-kpi-strip">
                       <div className="sw-tech-kpi-pill">

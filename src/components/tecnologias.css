@@ -941,6 +941,23 @@
   background: #facc15;
 }
 
+.sw-tech-curve-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px 6px;
+  border-radius: 12px;
+  border: 1px solid #edf1f4;
+  background: #f8fafc;
+}
+
+.sw-tech-curve-inline-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #0b1526;
+}
+
 .sw-tech-curve-svg {
   width: 100%;
   height: auto;
@@ -948,13 +965,13 @@
 }
 
 .sw-tech-curve-grid {
-  stroke: #edf1f4;
+  stroke: #e2e8f0;
   stroke-width: 1;
 }
 
 .sw-tech-curve-axis-label {
   fill: #475569;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }

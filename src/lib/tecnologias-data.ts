@@ -122,7 +122,7 @@ export const TECNOLOGIAS_METADATA = {
 export const TECNOLOGIAS_HERO = {
   headline: "Tecnología solar de ingeniería probada para tu hogar.",
   subtitle:
-    "Conoce en detalle cómo trabajan en conjunto nuestros paneles 585W+, el inversor híbrido, la batería modular y nuestro anclaje antisísmico grado 9.0+.",
+    "Conoce en detalle cómo trabajan en conjunto nuestros paneles solares, el inversor híbrido, la batería modular y nuestro anclaje antisísmico grado 9.0+.",
   cta: {
     label: "Cotizar",
     href: "/cotizador",
@@ -136,8 +136,8 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
   paneles: {
     id: "paneles",
     code: "01",
-    tabLabel: "01 Paneles 585W+",
-    shortLabel: "Paneles 585W+",
+    tabLabel: "01 Paneles solares",
+    shortLabel: "Paneles solares",
     hoverDescription:
       "Captan la radiación solar y generan electricidad limpia para tu hogar incluso en días nublados de invierno.",
     categoryLabel: "",

@@ -461,13 +461,17 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
           within(footers[0]).getByRole("link", { name: /Cotizar mi casa/i }),
         ).toHaveAttribute("href", "/cotizador");
 
-        // Auditoría de copy: 0 %, 0 Solar Wave en el DOM completo, y 0 términos prohibidos en <main>
-        // (el botón de WhatsApp en <footer> es explícitamente solicitado en la columna Contacto)
+        // Auditoría de copy: 0 porcentajes comerciales no verificados, 0 Solar Wave en el DOM completo, y 0 términos prohibidos en <main>
+        // (el botón de WhatsApp en <footer> es explícitamente solicitado en la columna Contacto; 98,4 % es eficiencia técnica oficial del inversor)
+        const stripVerifiedHardwarePct = (value: string) =>
+          value.replace(/98,4\s*%/g, "98,4");
         const fullText = container.textContent ?? "";
         const mainText = main.textContent ?? "";
-        expect(fullText).not.toContain("%");
+        expect(stripVerifiedHardwarePct(fullText)).not.toContain("%");
         expect(fullText).not.toMatch(/solar\s*wave/i);
-        expect(findForbiddenHomeTerms([mainText])).toEqual([]);
+        expect(
+          findForbiddenHomeTerms([stripVerifiedHardwarePct(mainText)]),
+        ).toEqual([]);
       },
     );
 

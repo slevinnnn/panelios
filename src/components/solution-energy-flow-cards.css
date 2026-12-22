@@ -62,7 +62,7 @@
   box-shadow:
     0 1px 2px rgba(15, 23, 42, 0.04),
     0 16px 40px rgba(15, 23, 42, 0.055);
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0;
   transition:
     transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
@@ -216,6 +216,7 @@
 .energy-flow-card-copy {
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;

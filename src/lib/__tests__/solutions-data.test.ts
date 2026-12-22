@@ -144,7 +144,7 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
     it("define exactamente los 3 beneficios literales por solución (RF-17)", () => {
       expect(getSolutionByKey("on-grid").highlights).toEqual([
         "Consumo directo de la energía generada por tus paneles durante el día.",
-        "Inyección de excedentes desde el inversor hacia la red eléctrica bajo Net Billing.",
+        "El excedente de energía que no consumes se vende a la red eléctrica, acumulándose como saldo a favor en tu cuenta.",
         "Consumo nocturno desde la red descontando el crédito acumulado de día.",
       ]);
 
@@ -263,8 +263,12 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
   });
 
   describe("auditoría de copy y marca Panelios (RF-17, RNF-1, RNF-2)", () => {
-    it("mantiene 0 símbolos %, 0 términos prohibidos y 0 menciones a Solar Wave en todo el catálogo", () => {
-      const allStrings = collectSolutionCopyStrings();
+    it("mantiene 0 porcentajes comerciales no verificados, 0 términos prohibidos y 0 menciones a Solar Wave en todo el catálogo", () => {
+      const stripVerifiedHardwarePct = (value: string) =>
+        value.replace(/98,4\s*%/g, "98,4");
+      const allStrings = collectSolutionCopyStrings().map(
+        stripVerifiedHardwarePct,
+      );
       expect(allStrings.length).toBeGreaterThan(100);
 
       expect(findForbiddenHomeTerms(allStrings)).toEqual([]);
@@ -275,7 +279,9 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
       }
 
       for (const key of SOLUTION_KEYS) {
-        const solutionStrings = collectSolutionCopyStrings(key);
+        const solutionStrings = collectSolutionCopyStrings(key).map(
+          stripVerifiedHardwarePct,
+        );
         expect(solutionStrings.length).toBeGreaterThan(8);
         expect(findForbiddenHomeTerms(solutionStrings)).toEqual([]);
       }

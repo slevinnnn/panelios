@@ -238,7 +238,7 @@ export const HOME_SOLUTIONS: HomeSolutionsContent = {
       id: "on-grid",
       title: "On-Grid",
       description:
-        "Sistema conectado a la red eléctrica doméstica bajo Ley Net Billing para aprovechar la energía solar durante el día e inyectar excedentes.",
+        "Tus paneles producen energía y abastecen tu hogar de día, inyectan los excedentes a la red eléctrica como crédito y compensan tu consumo nocturno o en días nublados.",
       href: "/soluciones/on-grid",
       previewImageSrc: SOLUTIONS_CATALOG["on-grid"].hero.slides[0].src,
     },
