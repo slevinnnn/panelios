@@ -10,7 +10,7 @@ import { EDITORIAL_ROUTE_DELAYS_MS } from "@/lib/reveal-logic";
 import { SOLUTION_KEYS, SOLUTIONS_CATALOG } from "@/lib/solutions-data";
 import "./soluciones.css";
 
-type PanelModelKey = "tier1" | "jinko";
+type PanelModelKey = "tier1";
 
 interface PanelModelSpec {
   id: PanelModelKey;
@@ -25,22 +25,13 @@ interface PanelModelSpec {
 const PANEL_MODELS: PanelModelSpec[] = [
   {
     id: "tier1",
-    name: "Panel Solar Monocristalino Bifacial 585W Renesola Tier 1",
-    power: "580+ W (585 W)",
+    name: "Panel Solar Monocristalino Bifacial 585W+ Renesola Tier 1",
+    power: "585W+",
     warranty: "25 años de garantía",
     degradation: "0.55% de degradación anual",
     imageSrc: "/assets/panels/renesola-585w.webp",
     imageAlt:
-      "Fotografía real del Panel Solar Monocristalino Bifacial 585W Renesola Tier 1 azul oscuro",
-  },
-  {
-    id: "jinko",
-    name: "Panel Solar Jinko All Black 445W",
-    power: "445+ W",
-    warranty: "25 años de garantía",
-    degradation: "0.4% de degradación anual",
-    imageSrc: "/assets/panels/jinko-445w-all-black.png",
-    imageAlt: "Fotografía real del Panel Solar Jinko All Black 445W",
+      "Fotografía real del Panel Solar Monocristalino Bifacial 585W+ Renesola Tier 1 azul oscuro",
   },
 ];
 
@@ -51,8 +42,9 @@ export default function SolucionesPage() {
 
   const currentPanel = PANEL_MODELS[panelIndex];
 
-  // Auto-switch solar panel model every 15 seconds (resets whenever panelIndex or slideKey changes)
+  // Auto-switch solar panel model only if multiple models exist
   useEffect(() => {
+    if (PANEL_MODELS.length <= 1) return;
     const timer = setTimeout(() => {
       setSlideDirection("ltr");
       setPanelIndex((prev) => (prev + 1) % PANEL_MODELS.length);
@@ -105,24 +97,26 @@ export default function SolucionesPage() {
             delayMs={EDITORIAL_ROUTE_DELAYS_MS.solucionesPanelCard}
             scrollDelayMs={0}
           >
-            <button
-              type="button"
-              className="panel-side-arrow arrow-left"
-              onClick={handleLeftArrowPanel}
-              aria-label="Cambiar de panel solar (anterior)"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                aria-hidden="true"
+            {PANEL_MODELS.length > 1 ? (
+              <button
+                type="button"
+                className="panel-side-arrow arrow-left"
+                onClick={handleLeftArrowPanel}
+                aria-label="Cambiar de panel solar (anterior)"
               >
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : null}
 
             <div
               className="panel-showcase-stage"
@@ -186,24 +180,26 @@ export default function SolucionesPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              className="panel-side-arrow arrow-right"
-              onClick={handleRightArrowPanel}
-              aria-label="Cambiar de panel solar (siguiente)"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                aria-hidden="true"
+            {PANEL_MODELS.length > 1 ? (
+              <button
+                type="button"
+                className="panel-side-arrow arrow-right"
+                onClick={handleRightArrowPanel}
+                aria-label="Cambiar de panel solar (siguiente)"
               >
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  aria-hidden="true"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            ) : null}
           </ScrollReveal>
         </section>
 

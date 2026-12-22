@@ -1558,7 +1558,7 @@ function renderTechScene(
 function buildDefaultAriaLabel(payload: ScenePayload): string {
   switch (payload.tab) {
     case "paneles":
-      return `Escena 2.5D de ${payload.simulation.panelCount} paneles monocristalinos 585 W en ${payload.simulation.season}, potencia disponible ${payload.simulation.availableWatts} W`;
+      return `Escena 2.5D de ${payload.simulation.panelCount} paneles monocristalinos 585W+ en ${payload.simulation.season}, potencia disponible ${payload.simulation.availableWatts} W`;
     case "inversor":
       return `Diagrama 2.5D del inversor Huawei SUN2000 con 5 nodos en modo ${payload.simulation.moment}${payload.simulation.blackout ? " con respaldo UPS menor a 10 ms" : ""}, batería al ${payload.simulation.socPct} %`;
     case "bateria":
@@ -1575,7 +1575,7 @@ function buildFallbackSummary(payload: ScenePayload): {
   switch (payload.tab) {
     case "paneles":
       return {
-        title: "Paneles Monocristalinos 585 W",
+        title: "Paneles Monocristalinos 585W+",
         detail: `${payload.simulation.panelCount} paneles · ${payload.simulation.availableWatts} W disponibles (${payload.simulation.season})`,
       };
     case "inversor":

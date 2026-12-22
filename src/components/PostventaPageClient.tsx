@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock, Mail, MessageCircle, Plus, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { PostventaServiceShowcase } from "@/components/PostventaServiceShowcase";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { FOOTER_CONTACT } from "@/lib/footer-data";
@@ -44,8 +45,6 @@ export function PostventaPageClient() {
     null,
   );
 
-  // Sección "Qué incluye la mantención" (foto izq + 3 tarjetas desplegables)
-  const [activeIncludedIndex, setActiveIncludedIndex] = useState(0);
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     POSTVENTA_FAQS[0].id,
   );
@@ -410,128 +409,10 @@ export function PostventaPageClient() {
           </div>
 
           <ScrollReveal variant="card" delayMs={SECTION_CASCADE_DELAYS_MS.cards}>
-            <div className="sw-pv-split-interactive">
-              <div
-                className="sw-pv-split-media"
-                data-active-service={
-                  POSTVENTA_INCLUDED_SERVICES[activeIncludedIndex].id
-                }
-              >
-                {POSTVENTA_INCLUDED_SERVICES.map((service, index) => {
-                  const isActive = index === activeIncludedIndex;
-                  return (
-                    <motion.div
-                      key={service.id}
-                      className="sw-pv-split-photo-layer"
-                      aria-hidden={!isActive}
-                      initial={false}
-                      animate={{
-                        opacity: isActive ? 1 : 0,
-                        scale: prefersReducedMotion ? 1 : isActive ? 1 : 1.03,
-                      }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
-                      }
-                      style={{ zIndex: isActive ? 2 : 1 }}
-                    >
-                      <img
-                        src={service.imageSrc}
-                        alt={isActive ? service.imageAlt : ""}
-                        className="sw-pv-split-photo"
-                        loading={index === 0 ? "eager" : "lazy"}
-                      />
-                    </motion.div>
-                  );
-                })}
-              </div>
-
-              <div
-                className="sw-pv-split-list"
-                role="tablist"
-                aria-label="Servicios incluidos en la mantención técnica"
-              >
-                {POSTVENTA_INCLUDED_SERVICES.map((service, index) => {
-                  const isSelected = index === activeIncludedIndex;
-                  const buttonId = `${baseId}-inc-btn-${service.id}`;
-                  const panelId = `${baseId}-inc-panel-${service.id}`;
-
-                  return (
-                    <div
-                      key={service.id}
-                      className={`sw-pv-split-item${isSelected ? " is-active" : ""}`}
-                    >
-                      <h3 className="sw-pv-split-heading">
-                        <button
-                          id={buttonId}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          aria-expanded={isSelected}
-                          aria-controls={panelId}
-                          className="sw-pv-split-trigger"
-                          onClick={() => setActiveIncludedIndex(index)}
-                        >
-                          <span>{service.title}</span>
-                          <span
-                            className="sw-pv-split-plus"
-                            aria-hidden="true"
-                          >
-                            <Plus size={16} strokeWidth={2} />
-                          </span>
-                        </button>
-                      </h3>
-
-                      <div
-                        id={panelId}
-                        role="tabpanel"
-                        aria-labelledby={buttonId}
-                        aria-hidden={!isSelected}
-                      >
-                        <AnimatePresence initial={false}>
-                          {isSelected ? (
-                            <motion.div
-                              key={`inc-desc-${service.id}`}
-                              style={{ overflow: "hidden" }}
-                              initial={
-                                prefersReducedMotion
-                                  ? { opacity: 1, height: "auto" }
-                                  : { opacity: 0, height: 0, y: 12 }
-                              }
-                              animate={{ opacity: 1, height: "auto", y: 0 }}
-                              exit={{ opacity: 0, height: 0, y: 8 }}
-                              transition={
-                                prefersReducedMotion
-                                  ? { duration: 0 }
-                                  : {
-                                      height: {
-                                        duration: 0.36,
-                                        ease: [0.22, 1, 0.36, 1],
-                                      },
-                                      opacity: {
-                                        duration: 0.28,
-                                        ease: [0.22, 1, 0.36, 1],
-                                      },
-                                      y: {
-                                        duration: 0.34,
-                                        ease: [0.22, 1, 0.36, 1],
-                                      },
-                                    }
-                              }
-                            >
-                              <p className="sw-pv-split-desc">
-                                {service.description}
-                              </p>
-                            </motion.div>
-                          ) : null}
-                        </AnimatePresence>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <PostventaServiceShowcase
+              items={POSTVENTA_INCLUDED_SERVICES}
+              ariaLabel="Servicios incluidos en la mantención técnica"
+            />
           </ScrollReveal>
         </div>
       </section>

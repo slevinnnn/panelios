@@ -146,6 +146,12 @@ function advanceToStep(
         if (chip) fireEvent.click(chip);
       }
     }
+    const confirmPin = container.querySelector<HTMLInputElement>(
+      "#confirmPinCheckbox"
+    );
+    if (confirmPin && !confirmPin.checked) {
+      fireEvent.click(confirmPin);
+    }
     fireEvent.click(nextBtn);
   }
 
@@ -240,7 +246,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       "#12325c"
     );
     expect(legend?.querySelector("#ttPanelDesc")?.textContent).toBe(
-      "Tier 1 Monocristalino 580W · 580W por panel"
+      "Monocristalino Tier 1 585W+ · 585W+ por panel"
     );
     expect(legend?.querySelector("#ttInvDesc")?.textContent).toBe(
       "Convierte la energía solar en electricidad utilizable para tu hogar."
@@ -303,7 +309,14 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     const toggleBtn = container.querySelector<HTMLButtonElement>("#comunaToggleBtn")!;
     const nextBtn = container.querySelector<HTMLButtonElement>("#nextBtn")!;
 
+    const confirmPin = container.querySelector<HTMLInputElement>(
+      "#confirmPinCheckbox"
+    )!;
     expect(comunaInput.value).toBe("La Florida");
+    // Paso 2 exige confirmar el pin sobre la casa para habilitar Siguiente
+    expect(confirmPin.checked).toBe(false);
+    expect(nextBtn.disabled).toBe(true);
+    fireEvent.click(confirmPin);
     expect(nextBtn.disabled).toBe(false);
 
     // Abrir por botón muestra las 37 comunas
@@ -364,24 +377,29 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     expect(chips.map((c) => c.textContent)).toEqual(["CGE", "EEPA"]);
     expect(nextBtn.disabled).toBe(true);
 
-    // Al elegir EEPA habilita Siguiente
+    // Al elegir EEPA sigue bloqueado hasta confirmar el pin (al cambiar de comuna se reinició)
     fireEvent.click(chips[1]);
+    expect(confirmPin.checked).toBe(false);
+    expect(nextBtn.disabled).toBe(true);
+    fireEvent.click(confirmPin);
     expect(nextBtn.disabled).toBe(false);
 
-    // CL-2: cambiar de El Bosque (CGE) a Maipú (Enel/CGE) mantiene CGE válida
+    // CL-2: cambiar de El Bosque (CGE) a Maipú (Enel/CGE) mantiene CGE válida y reinicia confirmación de pin
     fireEvent.focus(comunaInput);
     fireEvent.click(
       Array.from(
         dropdown.querySelectorAll<HTMLButtonElement>(".comuna-option")
       ).find((b) => b.textContent === "El Bosque")!
     );
-    expect(nextBtn.disabled).toBe(false);
+    expect(confirmPin.checked).toBe(false);
+    expect(nextBtn.disabled).toBe(true);
     fireEvent.focus(comunaInput);
     fireEvent.click(
       Array.from(
         dropdown.querySelectorAll<HTMLButtonElement>(".comuna-option")
       ).find((b) => b.textContent === "Maipú")!
     );
+    fireEvent.click(confirmPin);
     expect(nextBtn.disabled).toBe(false);
     const selectedChip = container.querySelector(".utility-chip-btn.selected");
     expect(selectedChip?.textContent).toBe("CGE");
@@ -556,7 +574,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(stageStatus.textContent).toBe("5 paneles (580W) en tu techo");
+    expect(stageStatus.textContent).toBe("5 paneles (585W+) en tu techo");
 
     // Primer movimiento a $60.000 -> 6 paneles (580W)
     fireEvent.change(slider, { target: { value: "60000" } });
@@ -578,7 +596,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(stageStatus.textContent).toBe("10 paneles (580W) en tu techo");
+    expect(stageStatus.textContent).toBe("10 paneles (585W+) en tu techo");
 
     // Cambiar a kWh, mover a 300 kWh y volver a CLP preserva billClp redondeado a $5.000
     fireEvent.click(container.querySelector("#modeKwhBtn")!);
@@ -654,7 +672,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     expect(sysOnGrid.disabled).toBe(false);
   });
 
-  it("Paso 5 y Paso 6: actualiza estados de sistema, los 4 estados exactos de #aesInfo, colores de #aesBadge, tope 20 paneles y tooltip Full Black (RF-11, RF-12, CL-6)", () => {
+  it("Paso 5 y Paso 6: actualiza estados de sistema, registra preferencia estética 1-10 sin animar ni cambiar paneles ni mostrar #aesInfo/#aesBadge", () => {
     const { container } = render(<CotizadorInteractivo />);
     advanceToStep(container, 5, { roof: "teja-asfaltica", billClp: 260000 });
 
@@ -669,52 +687,23 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     );
     fireEvent.click(container.querySelector("#nextBtn")!);
 
-    // Paso 6 estado 1 (inicial antes de pulsar botón)
-    const aesInfo = container.querySelector("#aesInfo")!;
-    const aesBadge = container.querySelector<HTMLElement>("#aesBadge")!;
+    // Paso 6: sin #aesInfo ni #aesBadge
     expect(container.querySelector("#aesDisplay")?.textContent).toBe("5 / 10");
-    expect(aesBadge.textContent).toBe("Monocristalino 580W");
-    expect(aesInfo.textContent?.trim()).toBe(
-      "Usando paneles Tier 1 Monocristalino 580W. Sube sobre 5 para cambiar a Full Black 445W."
-    );
+    expect(container.querySelector("#aesBadge")).toBeNull();
+    expect(container.querySelector("#aesInfo")).toBeNull();
 
-    // Estado 2: > 5 con techo compatible (teja-asfaltica) y tope de 20 paneles ($260.000)
+    // Seleccionar 8/10 actualiza únicamente el puntaje estético (no cambia paneles ni stageStatus ni color del panel)
+    const statusBefore = container.querySelector("#stageStatus")?.textContent;
     fireEvent.click(container.querySelector('[data-aes="8"]')!);
     expect(container.querySelector("#aesDisplay")?.textContent).toBe("8 / 10");
-    expect(aesBadge.textContent).toBe("Full Black 445W");
-    expect(aesInfo.textContent?.trim()).toBe(
-      "Activamos 20 paneles Full Black (445W) y teja negra compatible para máxima elegancia."
-    );
     expect(container.querySelector("#stageStatus")?.textContent).toBe(
-      "Actualizado a 20 paneles Full Black"
+      statusBefore
+    );
+    expect(container.querySelector("#specPanels")?.textContent).toBe(
+      "20 (585W+)"
     );
     expect(container.querySelector("#ttPanelPoly")?.getAttribute("fill")).toBe(
-      "#0b101b"
-    );
-
-    // Estado 4: <= 5 tras pulsar botón
-    fireEvent.click(container.querySelector('[data-aes="3"]')!);
-    expect(aesBadge.textContent).toBe("Monocristalino 580W");
-    expect(aesInfo.textContent?.trim()).toBe(
-      "Usando 20 paneles Tier 1 Monocristalino (580W) para máxima potencia por panel."
-    );
-    expect(container.querySelector("#stageStatus")?.textContent).toBe(
-      "Actualizado a 20 paneles Tier 1 (580W)"
-    );
-
-    // Estado 3: > 5 con techo NO compatible (teja-chilena)
-    const backBtn = container.querySelector<HTMLButtonElement>("#backBtn")!;
-    fireEvent.click(backBtn); // Paso 5
-    fireEvent.click(backBtn); // Paso 4
-    fireEvent.click(backBtn); // Paso 3
-    fireEvent.click(container.querySelector('[data-roof="teja-chilena"]')!);
-    const nextBtn = container.querySelector<HTMLButtonElement>("#nextBtn")!;
-    fireEvent.click(nextBtn); // Paso 4
-    fireEvent.click(nextBtn); // Paso 5
-    fireEvent.click(nextBtn); // Paso 6
-    fireEvent.click(container.querySelector('[data-aes="7"]')!);
-    expect(aesInfo.textContent?.trim()).toBe(
-      "Activamos 20 paneles Full Black (445W) con marco negro anodizado."
+      "#12325c"
     );
   });
 
@@ -743,15 +732,15 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     );
     expect(container.querySelector("#mobileHouseCanvas")).not.toBeNull();
 
-    // Banner + 4 tarjetas (80.000 CLP -> 8 paneles 580W = 4.64 kWp, Híbrido 5 kW + 1 batería 6 kWp)
+    // Banner + 4 tarjetas (80.000 CLP -> 8 paneles 585W = 4.68 kWp, Híbrido 5 kW + 1 batería 6 kWp)
     expect(container.querySelector("#sumCostDetail")?.textContent).toBe(
       "Sistema Híbrido"
     );
     expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
-      "$5.568.800 CLP"
+      "$5.605.600 CLP"
     );
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
-      "8 paneles solares"
+      "8 paneles solares (585W+)"
     );
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
       "Inversor Híbrido 5 kW"
@@ -759,12 +748,17 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
       "1 batería (6 kWp)"
     );
-    expect(container.querySelector("#sumPanelType")?.textContent).toBe(
-      "Tier 1 Monocristalino 580W"
-    );
-    expect(container.querySelector(".sum-surplus-pill")?.textContent).toContain(
+    expect(container.querySelector("#sumPanelType")).toBeNull();
+    // Esquina superior derecha: Ahorro mensual + saldo a favor; abajo izquierda: Ahorro anual solo
+    const sumCards = Array.from(container.querySelectorAll(".summary-grid .sum-card"));
+    expect(sumCards[1]?.querySelector(".sum-lbl")?.textContent).toBe("Ahorro mensual");
+    expect(sumCards[1]?.querySelector("#sumMonthlySave")?.textContent).toContain("/ mes");
+    expect(sumCards[1]?.querySelector(".sum-surplus-pill")?.textContent).toContain(
       "/ mes a favor"
     );
+    expect(sumCards[2]?.querySelector(".sum-lbl")?.textContent).toBe("Ahorro anual");
+    expect(sumCards[2]?.querySelector("#sumAnnualSave")?.textContent).toContain("/ año");
+    expect(sumCards[2]?.querySelector(".sum-surplus-pill")).toBeNull();
     expect(
       container.querySelector("#savingsCalcTooltip")?.textContent
     ).toContain("Saldo a favor mensual");
@@ -828,11 +822,11 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       estetica: 5,
       calculo: {
         panels: 8,
-        panelWatts: 580,
-        panelType: "Tier 1 Monocristalino 580W",
+        panelWatts: 585,
+        panelType: "Monocristalino Tier 1 585W+",
         batteryCount: 1,
         batteryKwh: 6,
-        totalCostClp: 5568800,
+        totalCostClp: 5605600,
         surplusClpMonth: 0,
       },
       contacto: {
@@ -943,26 +937,23 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       expect(container.querySelector("#sumTotalCost")).toBeNull();
       expect(container.querySelector("#sumPaybackBig")).toBeNull();
       expect(container.textContent).not.toContain("Retorno de inversión");
-      expect(container.textContent).not.toContain("$5.568.800");
+      expect(container.textContent).not.toContain("$5.605.600");
       expect(container.textContent).toMatch(/revisión del especialista/i);
 
-      // Conserva visibles ahorro mensual CLP, datos técnicos (paneles, kWp, baterías, tecnología) y formulario
+      // Conserva visibles ahorro mensual CLP, ahorro anual, datos técnicos (paneles, kWp, baterías, tecnología) y formulario
       expect(container.querySelector("#sumMonthlySave")?.textContent).toMatch(
         /\$[\d.]+\s*\/\s*mes/
       );
-      expect(container.querySelector("#sumAnnualInline")?.textContent).toMatch(
+      expect(container.querySelector("#sumAnnualSave")?.textContent).toMatch(
         /\$[\d.]+\s*\/\s*año/
       );
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
-        "8 paneles solares"
+        "8 paneles solares (585W+)"
       );
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
         "1 batería (6 kWp)"
       );
-      expect(container.querySelector("#sumPanelType")?.textContent).toBe(
-        "Tier 1 Monocristalino 580W"
-      );
-      expect(container.textContent).toContain("4.64 kWp");
+      expect(container.textContent).toContain("4.68 kWp");
 
       // Al enviar, el payload interno conserva totalCostClp y paybackYears completos para /administrador (CL-7)
       fireEvent.change(container.querySelector("#cName")!, {
@@ -982,7 +973,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       const payload = JSON.parse(String(init.body));
-      expect(payload.calculo.totalCostClp).toBe(5568800);
+      expect(payload.calculo.totalCostClp).toBe(5605600);
       expect(payload.calculo.paybackYears).toBeGreaterThan(0);
     });
 
@@ -1003,9 +994,9 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       const { container } = render(
         <CotizadorInteractivo initialConfig={config} />
       );
-      // billClp = 80000, clpPerWatt = 20 -> 4000W -> ceil(4000 / 580) = 7 paneles = 4.06 kWp
-      // On-Grid: round(4.06 * 1.000.000) = 4.060.000 CLP
-      // Excedente: (4.06 - 4.00) * 126 * 200 = round(1512) = 1.512 CLP -> ahorro mensual 81.512 CLP
+      // billClp = 80000, clpPerWatt = 20 -> 4000W -> ceil(4000 / 585) = 7 paneles = 4.095 kWp
+      // On-Grid: round(4.095 * 1.000.000) = 4.095.000 CLP
+      // Excedente: (4.095 - 4.00) * 126 * 200 = round(2394) = 2.394 CLP -> ahorro mensual 82.394 CLP
       advanceToStep(container, 7, {
         roof: "teja-asfaltica",
         billClp: 80000,
@@ -1013,13 +1004,13 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       });
 
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
-        "7 paneles solares"
+        "7 paneles solares (585W+)"
       );
       expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
-        "$4.060.000 CLP"
+        "$4.095.000 CLP"
       );
       expect(container.querySelector("#sumMonthlySave")?.textContent).toBe(
-        "$81.512 / mes"
+        "$82.394 / mes"
       );
     });
 

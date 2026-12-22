@@ -618,6 +618,45 @@
   justify-content: space-between;
 }
 
+.panelios-cotizador-root .pin-confirm-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid #b6c2cc;
+  background: #f8fafc;
+  color: #0b1526;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.panelios-cotizador-root .pin-confirm-box:hover {
+  border-color: #2a7d81;
+}
+
+.panelios-cotizador-root .pin-confirm-box.confirmed {
+  border-color: #2a7d81;
+  background: #eef8f9;
+  font-weight: 600;
+}
+
+.panelios-cotizador-root .pin-confirm-box input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2a7d81;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 /* Sliders */
 .panelios-cotizador-root .slider-card {
   padding: 18px;

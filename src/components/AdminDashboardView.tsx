@@ -343,7 +343,9 @@ export function AdminDashboardView({
               <div className="pnl-bars-list">
                 <div className="pnl-bar-row">
                   <div className="pnl-bar-meta">
-                    <span className="pnl-bar-label">Full Black 445W</span>
+                    <span className="pnl-bar-label">
+                      Alta prioridad estética (6–10)
+                    </span>
                     <span className="pnl-bar-value tabular-num">
                       {stats.aestheticsBreakdown.fullBlackCount} ·{" "}
                       {formatPct(stats.aestheticsBreakdown.fullBlackPct)}
@@ -362,7 +364,7 @@ export function AdminDashboardView({
                 <div className="pnl-bar-row">
                   <div className="pnl-bar-meta">
                     <span className="pnl-bar-label">
-                      Tier 1 Monocristalino 580W
+                      Prioridad rendimiento (1–5 · 585W+)
                     </span>
                     <span className="pnl-bar-value tabular-num">
                       {stats.aestheticsBreakdown.standardCount} ·{" "}

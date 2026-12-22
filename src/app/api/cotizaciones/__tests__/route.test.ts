@@ -222,21 +222,22 @@ describe("API /api/cotizaciones — protección, estado Nuevo y configuración e
 
       const data = await response.json();
       expect(data.ok).toBe(true);
-      expect(data.quote.id).toMatch(/^PNL-\d+$/);
+      expect(data.quote.id).toMatch(/^PNL-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
       expect(data.quote.id).not.toMatch(/^SW-/);
       expect(data.quote.status).toBe("Nuevo");
       expect(data.quote.notes).toBe("");
-      expect(data.quote.notifyTargets).toEqual({
+      expect(data.quote.notifyTargets).toMatchObject({
         email: "gmromanivan@gmail.com",
         whatsapp: "+569 65919089",
       });
 
-      // Recalculado en vivo en servidor: billClp=100000 / 17.6 = 5681.82W; Full Black 445W -> 13 paneles = 5.785 kWp
-      // Base: Math.round(5.785 * 1_000_000) = 5_785_000; 1 batería (ceil(5.785/6)=1) = 1_500_000 => 7_285_000
-      expect(data.quote.calculo.panels).toBe(13);
-      expect(data.quote.calculo.kwp).toBeCloseTo(5.785, 3);
+      // Recalculado en vivo en servidor: billClp=100000 / 17.6 = 5681.82W; 585W -> 10 paneles = 5.85 kWp
+      // Base: Math.round(5.85 * 1_000_000) = 5_850_000; 1 batería (ceil(5.85/6)=1) = 1_500_000 => 7_350_000
+      expect(data.quote.calculo.panels).toBe(10);
+      expect(data.quote.calculo.panelWatts).toBe(585);
+      expect(data.quote.calculo.kwp).toBeCloseTo(5.85, 3);
       expect(data.quote.calculo.batteryCount).toBe(1);
-      expect(data.quote.calculo.totalCostClp).toBe(7285000);
+      expect(data.quote.calculo.totalCostClp).toBe(7350000);
       expect(data.quote.calculo.monthlyBenefitClp).toBeGreaterThan(100000);
 
       const persisted = await readRawQuotes();

@@ -206,7 +206,7 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
     });
   });
 
-  it("en /postventa/mi-sistema muestra ficha completa, pregunta primero el servicio antes de revelar el precio ($15.000 traslado o tramo) y muestra comparativa abajo", async () => {
+  it("en /postventa/mi-sistema omite el subtítulo redundante del banner, muestra tabla unificada (fecha/tipo/costo), abre modal al pedir servicio y muestra las 2 secciones interactivas con foto izquierda", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({
       ok: true,
       status: 201,
@@ -236,6 +236,7 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
     const portalEl = screen.getByTestId("postventa-client-portal");
     expect(portalEl.textContent).toContain("Carolina Vega");
     expect(portalEl.textContent).toContain("PNL-84K29M");
+    expect(portalEl.textContent).not.toContain("Instalación finalizada el");
     expect(portalEl.textContent).toContain("15-02-2026");
     expect(portalEl.textContent).toContain("10 paneles");
     expect(portalEl.textContent).toContain("580 W");
@@ -243,6 +244,21 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
     expect(portalEl.textContent).toContain("2 baterías");
     expect(portalEl.textContent).toContain("12 kWh");
     expect(portalEl.textContent).toContain("730 kWh / mes");
+
+    // Tabla unificada de mantenciones muestra fecha, tipo y costo
+    const historyTable = screen.getByTestId("postventa-history-table");
+    expect(historyTable.textContent).toContain("12-08-2026");
+    expect(historyTable.textContent).toContain("Mantención Preventiva Completa");
+    expect(historyTable.textContent).toContain("$135.000 CLP");
+
+    // El modal está cerrado inicialmente
+    expect(
+      screen.queryByTestId("postventa-request-modal"),
+    ).not.toBeInTheDocument();
+
+    // Abrir modal con el botón "Solicitar un servicio"
+    fireEvent.click(screen.getByTestId("postventa-open-request-modal"));
+    expect(screen.getByTestId("postventa-request-modal")).toBeInTheDocument();
 
     // Antes de elegir servicio, NO muestra el recuadro de precio
     expect(
@@ -252,26 +268,26 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
       screen.getByTestId("postventa-select-service-prompt"),
     ).toBeInTheDocument();
 
-    // Al seleccionar Mantención Preventiva Completa -> muestra $135.000 (10 paneles)
+    // Al seleccionar Mantención Preventiva Completa -> muestra $135.000 CLP (10 paneles)
     fireEvent.click(
       screen.getByRole("button", { name: /Mantención Preventiva Completa/i }),
     );
     expect(screen.getByTestId("postventa-selected-price")).toHaveTextContent(
-      "$135.000",
+      "$135.000 CLP",
     );
 
-    // Al cambiar a Visita de Revisión Técnica -> muestra $15.000 + nota de traslado
+    // Al cambiar a Visita de Revisión Técnica -> muestra $15.000 CLP + nota de traslado
     fireEvent.click(
       screen.getByRole("button", { name: /Visita de Revisión Técnica/i }),
     );
     expect(screen.getByTestId("postventa-selected-price")).toHaveTextContent(
-      "$15.000",
+      "$15.000 CLP",
     );
     expect(screen.getByTestId("postventa-service-price-box")).toHaveTextContent(
       /traslado/i,
     );
 
-    // Enviar solicitud
+    // Enviar solicitud -> cierra modal y muestra aviso de éxito + nueva fila en la tabla
     await act(async () => {
       fireEvent.click(
         screen.getByRole("button", { name: /Confirmar solicitud de servicio/i }),
@@ -283,9 +299,28 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
         "MNT-VIS1",
       );
     });
+    expect(screen.getByTestId("postventa-history-table").textContent).toContain(
+      "$15.000 CLP",
+    );
 
-    // Sección comparativa inferior presente
-    expect(portalEl.textContent).toContain("Qué se realiza en cada servicio");
+    // Dos secciones consecutivas con foto izquierda + 3 tarjetas desplegables derecha
+    const mantShowcase = screen.getByTestId("portal-mantencion-showcase");
+    const mantTabs = mantShowcase.querySelectorAll('[role="tab"]');
+    expect(mantTabs).toHaveLength(3);
+    fireEvent.click(mantTabs[2]);
+    expect(mantShowcase.querySelector(".sw-pv-split-media")).toHaveAttribute(
+      "data-active-service",
+      "limpieza",
+    );
+
+    const visitaShowcase = screen.getByTestId("portal-visita-showcase");
+    const visitaTabs = visitaShowcase.querySelectorAll('[role="tab"]');
+    expect(visitaTabs).toHaveLength(3);
+    fireEvent.click(visitaTabs[1]);
+    expect(visitaShowcase.querySelector(".sw-pv-split-media")).toHaveAttribute(
+      "data-active-service",
+      "alertas",
+    );
   });
 
   it("respeta 100 % la paleta oficial Platino & Aqua Splash y 0 uppercase en postventa.css", () => {

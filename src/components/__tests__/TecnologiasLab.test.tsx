@@ -110,7 +110,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     const tabs = within(tablist).getAllByRole("tab");
     expect(tabs).toHaveLength(4);
     expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual([
-      "01 Paneles 585 W",
+      "01 Paneles 585W+",
       "02 Inversor Huawei",
       "03 Batería Huawei LUNA2000",
       "04 Anclaje Panelios",
@@ -120,7 +120,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
         t.querySelector(".sw-tech-accordion-title")?.textContent?.trim(),
       ),
     ).toEqual([
-      "Paneles 585 W",
+      "Paneles 585W+",
       "Inversor Huawei",
       "Batería Huawei LUNA2000",
       "Anclaje Panelios",
@@ -462,7 +462,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     );
 
     // Volver a Paneles -> conserva 5 paneles + Invierno y reanuda lluvia
-    fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585 W/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585W\+/i }));
     expect(
       screen.getByRole("slider", { name: /Cantidad de paneles solares/i }),
     ).toHaveValue("5");
@@ -774,7 +774,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
         expect(node).toHaveAttribute("data-reveal-state", "visible");
       }
 
-      fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585 W/i }));
+      fireEvent.click(screen.getByRole("tab", { name: /01 Paneles 585W\+/i }));
       expect(container.querySelector("canvas")).toBeNull();
       for (const node of revealNodes) {
         expect(node).toHaveAttribute("data-reveal-state", "visible");

@@ -69,7 +69,7 @@ export function TecnologiasHero() {
         ) : (
           <div className="sw-tech-hero-fallback" aria-hidden="true">
             <div className="sw-tech-hero-fallback-badge">
-              Ecosistema fotovoltaico Panelios · 585 W + Huawei SUN2000 + LUNA2000
+              Ecosistema fotovoltaico Panelios · 585W+ + Huawei SUN2000 + LUNA2000
             </div>
           </div>
         )}

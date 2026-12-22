@@ -1,9 +1,13 @@
-export interface PostventaIncludedService {
-  readonly id: "conexionado" | "mediciones" | "limpieza";
+export interface PostventaSplitServiceItem {
+  readonly id: string;
   readonly title: string;
   readonly description: string;
   readonly imageSrc: string;
   readonly imageAlt: string;
+}
+
+export interface PostventaIncludedService extends PostventaSplitServiceItem {
+  readonly id: "conexionado" | "mediciones" | "limpieza";
 }
 
 export interface PostventaReasonCard {
@@ -86,6 +90,40 @@ export const POSTVENTA_INCLUDED_SERVICES: readonly [
     imageSrc: "/assets/postventa/mantencion-limpieza.jpg",
     imageAlt:
       "Técnico realizando limpieza especializada de paneles solares con la cordillera de fondo",
+  },
+] as const;
+
+export const POSTVENTA_TECHNICAL_VISIT_SERVICES: readonly [
+  PostventaSplitServiceItem,
+  PostventaSplitServiceItem,
+  PostventaSplitServiceItem,
+] = [
+  {
+    id: "diagnostico",
+    title: "Diagnóstico eléctrico y parámetros",
+    description:
+      "Evaluamos en terreno las mediciones del inversor, cadenas de paneles y baterías (si aplica) para verificar el comportamiento eléctrico y detectar cualquier desviación de rendimiento.",
+    imageSrc: "/assets/postventa/mantencion-mediciones.jpg",
+    imageAlt:
+      "Técnico de Panelios midiendo parámetros eléctricos en el inversor solar del domicilio",
+  },
+  {
+    id: "alertas",
+    title: "Revisión de alertas en monitoreo y tablero",
+    description:
+      "Revisamos junto a ti las alertas en la app de monitoreo, el historial reciente de producción y el estado del tablero de protecciones eléctricas del hogar.",
+    imageSrc: "/assets/postventa/hero-postventa.jpg",
+    imageAlt:
+      "Especialista de Panelios revisando alertas y gráficas de monitoreo junto al propietario",
+  },
+  {
+    id: "informe",
+    title: "Informe técnico y recomendación de solución",
+    description:
+      "Te entregamos un diagnóstico claro con el estado actual de tu instalación y la recomendación técnica precisa en caso de requerir alguna intervención adicional.",
+    imageSrc: "/assets/postventa/mantencion-conexionado.jpg",
+    imageAlt:
+      "Técnico de Panelios inspeccionando conexiones sobre techo para emitir informe técnico",
   },
 ] as const;
 

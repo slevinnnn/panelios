@@ -146,8 +146,6 @@ export function CotizadorInteractivo({
   const [addrStatus, setAddrStatus] = useState<{ text: string; color: string }>(
     { text: "", color: "#059669" }
   );
-  const [hasPickedAesthetics, setHasPickedAesthetics] =
-    useState<boolean>(false);
 
   const [contactName, setContactName] = useState<string>("");
   const [contactPhone, setContactPhone] = useState<string>("");
@@ -302,7 +300,7 @@ export function CotizadorInteractivo({
         );
         setStageStatus(
           qNow.panels > 0
-            ? `${qNow.panels} paneles (${qNow.panelWatts}W) en tu techo`
+            ? `${qNow.panels} paneles (${qNow.panelWatts}W+) en tu techo`
             : "Sin paneles asignados"
         );
       }, 500);
@@ -519,6 +517,7 @@ export function CotizadorInteractivo({
         comuna: c.name,
         lat: c.lat,
         lng: c.lng,
+        pinConfirmed: false,
         utility: nextUtility,
       };
     });
@@ -577,7 +576,7 @@ export function CotizadorInteractivo({
         const lat = parseFloat(first.lat);
         const lng = parseFloat(first.lon);
         setCoordsPrecision(5);
-        updateState((prev) => ({ ...prev, lat, lng }));
+        updateState((prev) => ({ ...prev, lat, lng, pinConfirmed: false }));
         if (roofMapRef.current && roofMarkerRef.current) {
           roofMapRef.current.flyTo([lat, lng], 18, { duration: 1.1 });
           roofMarkerRef.current.setLatLng([lat, lng]);
@@ -714,29 +713,14 @@ export function CotizadorInteractivo({
     }
   };
 
-  // Step 6 handler
+  // Step 6 handler — registra solo la preferencia estética (sin cambiar paneles ni animar la casa 2.5D)
   const handleSelectAesthetics = (aes: number) => {
-    setHasPickedAesthetics(true);
     const nextState: CotizadorState = {
       ...stateRef.current,
       aesthetics: aes,
     };
     stateRef.current = nextState;
     setState(nextState);
-
-    const qNow = computeQuote(nextState, runtimePricingRef.current);
-    if (animRef.current.displayedPanelCount > 0) {
-      syncPanelsDifferential(
-        animRef.current,
-        qNow.panels,
-        performance.now() / 1000
-      );
-    }
-    setStageStatus(
-      aes > 5
-        ? `Actualizado a ${qNow.panels} paneles Full Black`
-        : `Actualizado a ${qNow.panels} paneles Tier 1 (580W)`
-    );
   };
 
   // Step 7 submit handler (immediate UI confirmation + silent non-blocking idempotent API call, reverting on HTTP 503)
@@ -810,8 +794,8 @@ export function CotizadorInteractivo({
     state.billClp <= 0
       ? "Mueve la barra para calcular tus paneles"
       : state.billMode === "clp"
-        ? `${(quote.wattsNeeded / 1000).toFixed(2)} kWp req. · ${quote.panels} paneles (${quote.panelWatts}W)`
-        : `≈ $${state.billClp.toLocaleString("es-CL")}/mes · ${quote.panels} paneles (${quote.panelWatts}W)`;
+        ? `${(quote.wattsNeeded / 1000).toFixed(2)} kWp req. · ${quote.panels} paneles (${quote.panelWatts}W+)`
+        : `≈ $${state.billClp.toLocaleString("es-CL")}/mes · ${quote.panels} paneles (${quote.panelWatts}W+)`;
 
   const mobileMiniSummaryText =
     quote.panels > 0
@@ -821,7 +805,7 @@ export function CotizadorInteractivo({
   const ttPanelDescText =
     quote.panels > 0
       ? `${quote.panelType} · ${quote.panels} unid. · ${quote.kwp.toFixed(2)} kWp totales`
-      : `${quote.panelType} · ${quote.panelWatts}W por panel`;
+      : `${quote.panelType} · ${quote.panelWatts}W+ por panel`;
 
   const ttInvDescText = state.system
     ? `${quote.inverterLabel}. Convierte la energía solar para el consumo de tu casa.`
@@ -833,14 +817,17 @@ export function CotizadorInteractivo({
       : "Almacenamiento en muro para respaldo ante cortes en sistemas Híbrido y Off-Grid.";
 
   const techItems = useMemo(() => {
-    const items = [`${quote.panels} paneles solares`, quote.inverterLabel];
+    const items = [
+      `${quote.panels} paneles solares (${quote.panelWatts}W+)`,
+      quote.inverterLabel,
+    ];
     if (quote.batteryCount > 0) {
       items.push(
         `${quote.batteryCount} ${quote.batteryCount === 1 ? "batería" : "baterías"} (${quote.batteryCount * 6} kWp)`
       );
     }
     return items;
-  }, [quote.panels, quote.inverterLabel, quote.batteryCount]);
+  }, [quote.panels, quote.panelWatts, quote.inverterLabel, quote.batteryCount]);
 
   if (siteAccess === "maintenance") {
     return <MaintenanceScreen variant="maintenance" />;
@@ -1034,7 +1021,7 @@ export function CotizadorInteractivo({
               <span className="mini-spec-lbl">Paneles</span>
               <span id="specPanels" className="mini-spec-val">
                 {quote.panels > 0
-                  ? `${quote.panels} (${quote.isFullBlack ? "Black" : "580W"})`
+                  ? `${quote.panels} (${quote.panelWatts}W+)`
                   : "—"}
               </span>
             </div>
@@ -1317,6 +1304,24 @@ export function CotizadorInteractivo({
                   {`${state.lat.toFixed(coordsPrecision)}, ${state.lng.toFixed(coordsPrecision)}`}
                 </span>
               </div>
+
+              <label
+                htmlFor="confirmPinCheckbox"
+                className={`pin-confirm-box${state.pinConfirmed ? " confirmed" : ""}`}
+              >
+                <input
+                  id="confirmPinCheckbox"
+                  type="checkbox"
+                  checked={state.pinConfirmed}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    updateState((prev) => ({ ...prev, pinConfirmed: checked }));
+                  }}
+                />
+                <span>
+                  Confirmo que el pin está ubicado sobre mi casa
+                </span>
+              </label>
             </section>
 
             {/* STEP 3: Material del techo */}
@@ -1512,29 +1517,14 @@ export function CotizadorInteractivo({
                 Del 1 al 10, ¿cuánto te importa que se vea el panel solar?
               </h2>
               <p className="q-sub">
-                Si eliges sobre 5, configuraremos paneles{" "}
-                <strong>Full Black</strong> (y teja negra integrada si tu techo
-                es compatible).
+                Tu respuesta ayuda a nuestro equipo técnico a diseñar la
+                disposición y canalización más discreta para tu techo.
               </p>
 
               <div className="slider-card">
                 <div className="slider-top">
                   <span id="aesDisplay" className="slider-big">
                     {`${state.aesthetics} / 10`}
-                  </span>
-                  <span
-                    id="aesBadge"
-                    className="opt-tag"
-                    style={{
-                      background: quote.isFullBlack
-                        ? "rgba(15, 23, 42, 0.10)"
-                        : "rgba(16, 185, 129, 0.12)",
-                      color: quote.isFullBlack ? "#0b1526" : "#059669",
-                    }}
-                  >
-                    {quote.isFullBlack
-                      ? "Full Black 445W"
-                      : "Monocristalino 580W"}
                   </span>
                 </div>
 
@@ -1555,35 +1545,6 @@ export function CotizadorInteractivo({
                   <span>1 · Priorizo solo rendimiento</span>
                   <span>10 · Máxima integración estética</span>
                 </div>
-              </div>
-
-              <div id="aesInfo" className="notice-box info visible">
-                {!hasPickedAesthetics ? (
-                  <>
-                    Usando paneles{" "}
-                    <strong>Tier 1 Monocristalino 580W</strong>. Sube sobre 5
-                    para cambiar a <strong>Full Black 445W</strong>.
-                  </>
-                ) : quote.isFullBlack && quote.blackRoofApplied ? (
-                  <>
-                    Activamos{" "}
-                    <strong>{`${quote.panels} paneles Full Black (445W)`}</strong>{" "}
-                    y <strong>teja negra</strong> compatible para máxima
-                    elegancia.
-                  </>
-                ) : quote.isFullBlack ? (
-                  <>
-                    Activamos{" "}
-                    <strong>{`${quote.panels} paneles Full Black (445W)`}</strong>{" "}
-                    con marco negro anodizado.
-                  </>
-                ) : (
-                  <>
-                    Usando{" "}
-                    <strong>{`${quote.panels} paneles Tier 1 Monocristalino (580W)`}</strong>{" "}
-                    para máxima potencia por panel.
-                  </>
-                )}
               </div>
             </section>
 
@@ -1644,13 +1605,7 @@ export function CotizadorInteractivo({
                   </div>
                 </div>
                 <div className="sum-card">
-                  <div className="sum-lbl">Tipo de paneles</div>
-                  <div id="sumPanelType" className="sum-val">
-                    {quote.panelType}
-                  </div>
-                </div>
-                <div className="sum-card">
-                  <div className="sum-lbl">Ahorro</div>
+                  <div className="sum-lbl">Ahorro mensual</div>
                   <button
                     className="info-trigger"
                     type="button"
@@ -1738,15 +1693,22 @@ export function CotizadorInteractivo({
                   <div id="sumMonthlySave" className="sum-val">
                     {`$${quote.monthlyBenefitClp.toLocaleString("es-CL")} / mes`}
                   </div>
-                  <div id="sumAnnualInline" className="sum-sub">
-                    {`$${quote.annualSavingsClp.toLocaleString("es-CL")} / año`}
-                  </div>
                   <div id="sumSurplusWrap">
                     {quote.canInject && quote.surplusClpMonth > 0 ? (
                       <span className="sum-surplus-pill">
                         {`+$${quote.surplusClpMonth.toLocaleString("es-CL")} / mes a favor`}
                       </span>
                     ) : null}
+                  </div>
+                </div>
+                <div className="sum-card">
+                  <div className="sum-lbl">Ahorro anual</div>
+                  <div
+                    id="sumAnnualSave"
+                    className="sum-val"
+                    style={{ fontSize: "1.22rem", marginTop: "4px" }}
+                  >
+                    {`$${quote.annualSavingsClp.toLocaleString("es-CL")} / año`}
                   </div>
                 </div>
                 {showPricesToClient ? (

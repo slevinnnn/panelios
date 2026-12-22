@@ -45,6 +45,7 @@ export interface CotizadorState {
   address: string;
   lat: number;
   lng: number;
+  pinConfirmed: boolean;
   utility: UtilityKey | null;
   billMode: BillMode;
   billClp: number;
@@ -143,6 +144,8 @@ export interface CotizacionPayload {
 
 export const TOTAL_STEPS = 7;
 export const MAX_PANELS = 20;
+export const STANDARD_PANEL_WATTS = 585;
+export const STANDARD_PANEL_LABEL = "Monocristalino Tier 1 585W+";
 
 export const DEFAULT_ON_GRID_PRICE_PER_KWP = 850000;
 export const DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP = 920000;
@@ -156,6 +159,7 @@ export const INITIAL_COTIZADOR_STATE: CotizadorState = {
   address: "",
   lat: -33.5227,
   lng: -70.5983,
+  pinConfirmed: false,
   utility: "Enel",
   billMode: "clp",
   billClp: 0,
@@ -349,8 +353,8 @@ function resolvePositiveRuntimeNumber(
 }
 
 // Exact Panelios sizing, pricing & Net Billing savings formula:
-// 17.6 CLP per Watt required -> panels = ceil(wattsNeeded / panelWatts)
-// Tier 1 Monocristalino = 580W | Full Black (estética > 5) = 445W
+// 17.6 CLP per Watt required -> panels = ceil(wattsNeeded / 585)
+// Panel único estándar: Monocristalino Tier 1 585W+ (585W nominal)
 // Pricing by solution:
 // - On-Grid: $850.000 CLP por kWp (por defecto, configurable en vivo)
 // - Off-Grid / Híbrido: $920.000 CLP por kWp + $1.300.000 CLP por batería (cada batería cubre 6 kWp)
@@ -377,8 +381,8 @@ export function computeQuote(
 
   const wattsNeeded = input.billClp / clpPerWatt;
   const kwpNeeded = wattsNeeded / 1000;
-  const isFullBlack = input.aesthetics > 5;
-  const panelWatts = isFullBlack ? 445 : 580;
+  const isFullBlack = false;
+  const panelWatts = STANDARD_PANEL_WATTS;
 
   const panels =
     input.billClp <= 0
@@ -387,9 +391,7 @@ export function computeQuote(
   const installedWatts = panels * panelWatts;
   const kwp = installedWatts / 1000;
   const estKwhMonth = Math.round(kwp * 126);
-  const panelType = isFullBlack
-    ? "Full Black 445W"
-    : "Tier 1 Monocristalino 580W";
+  const panelType = STANDARD_PANEL_LABEL;
 
   // Inverter sizing
   let invKw = 3;
@@ -436,8 +438,7 @@ export function computeQuote(
       ? totalCostClp / annualSavingsClp
       : 0;
 
-  const blackRoofApplied =
-    isFullBlack && input.roof !== null && BLACK_ROOF_COMPATIBLE.has(input.roof);
+  const blackRoofApplied = false;
 
   return {
     wattsNeeded,
@@ -486,7 +487,7 @@ export function canProceedStep(state: CotizadorState): boolean {
     return state.owner === "owner" || state.owner === "third";
   if (state.step === 2) {
     const isMulti = Boolean(MULTI_UTILITY_COMUNAS[state.comuna]);
-    return !isMulti || Boolean(state.utility);
+    return (!isMulti || Boolean(state.utility)) && state.pinConfirmed;
   }
   if (state.step === 3) return Boolean(state.roof);
   if (state.step === 4) return state.billClp > 0;

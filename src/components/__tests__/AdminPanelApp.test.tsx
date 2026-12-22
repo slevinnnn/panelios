@@ -604,8 +604,10 @@ describe("AdminPanelApp — Shell y Vista 1 Resumen y estadísticas (Spec 009 T7
     const aestheticsBlock = container.querySelector(
       '[data-chart="aesthetics-utilities"]',
     )!;
-    expect(aestheticsBlock).toHaveTextContent("Full Black 445W");
-    expect(aestheticsBlock).toHaveTextContent("Tier 1 Monocristalino 580W");
+    expect(aestheticsBlock).toHaveTextContent("Alta prioridad estética (6–10)");
+    expect(aestheticsBlock).toHaveTextContent(
+      "Prioridad rendimiento (1–5 · 585W+)",
+    );
     expect(aestheticsBlock).toHaveTextContent("50%");
     expect(aestheticsBlock).toHaveTextContent("Enel");
     expect(aestheticsBlock).toHaveTextContent("CGE");

@@ -116,41 +116,41 @@ export const TECH_IMAGE_PATHS = {
 export const TECNOLOGIAS_METADATA = {
   title: "Tecnologías | Panelios — Energía Solar Residencial",
   description:
-    "Simula y revisa las especificaciones técnicas de los paneles monocristalinos 585 W, inversor Huawei SUN2000 Híbrido L1, batería modular Huawei LUNA2000-5-E0 y anclaje antisísmico Panelios 9.0+.",
+    "Simula y revisa las especificaciones técnicas de los paneles monocristalinos 585W+, inversor Huawei SUN2000 Híbrido L1, batería modular Huawei LUNA2000-5-E0 y anclaje antisísmico Panelios 9.0+.",
 } as const;
 
 export const TECNOLOGIAS_HERO = {
   headline: "Tecnología solar de ingeniería probada para tu hogar.",
   subtitle:
-    "Conoce en detalle cómo trabajan en conjunto nuestros paneles 585 W, el inversor híbrido, la batería modular y nuestro anclaje antisísmico grado 9.0+.",
+    "Conoce en detalle cómo trabajan en conjunto nuestros paneles 585W+, el inversor híbrido, la batería modular y nuestro anclaje antisísmico grado 9.0+.",
   cta: {
     label: "Cotizar",
     href: "/cotizador",
   },
   imageSrc: TECH_IMAGE_PATHS.hero,
   imageAlt:
-    "Equipamiento fotovoltaico residencial Panelios compuesto por paneles solares monocristalinos 585 W, inversor blanco Huawei SUN2000 Híbrido L1 y batería modular blanca Huawei LUNA2000-5-E0",
+    "Equipamiento fotovoltaico residencial Panelios compuesto por paneles solares monocristalinos 585W+, inversor blanco Huawei SUN2000 Híbrido L1 y batería modular blanca Huawei LUNA2000-5-E0",
 } as const;
 
 export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
   paneles: {
     id: "paneles",
     code: "01",
-    tabLabel: "01 Paneles 585 W",
-    shortLabel: "Paneles 585 W",
+    tabLabel: "01 Paneles 585W+",
+    shortLabel: "Paneles 585W+",
     hoverDescription:
       "Captan la radiación solar y generan electricidad limpia para tu hogar incluso en días nublados de invierno.",
     categoryLabel: "Generación fotovoltaica",
-    modelName: "Paneles Monocristalinos 585 W N-Type Half-Cell",
+    modelName: "Paneles Monocristalinos 585W+ N-Type Half-Cell",
     summary:
       "Módulos monocristalinos de celda partida N-Type con mayor estabilidad térmica y alto rendimiento bajo radiación difusa de invierno en Santiago.",
     imageSrc: TECH_IMAGE_PATHS.paneles,
     imageAlt:
-      "Panel solar monocristalino 585 W N-Type Half-Cell con marco anodizado sobre fondo claro de estudio",
+      "Panel solar monocristalino 585W+ N-Type Half-Cell con marco anodizado sobre fondo claro de estudio",
     bentoMetrics: [
       {
         id: "panel-potencia",
-        value: "585 W",
+        value: "585W+",
         label: "Potencia nominal STC",
         note: "Por módulo instalado",
       },
@@ -174,8 +174,8 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
       },
     ],
     specSheet: [
-      { label: "Modelo", value: "Paneles Monocristalinos 585 W N-Type Half-Cell" },
-      { label: "Potencia máxima nominal (Pmax)", value: "585 W (condiciones STC)" },
+      { label: "Modelo", value: "Paneles Monocristalinos 585W+ N-Type Half-Cell" },
+      { label: "Potencia máxima nominal (Pmax)", value: "585W+ (condiciones STC)" },
       { label: "Tecnología de celda", value: "Monocristalino N-Type TOPCon Half-Cell" },
       { label: "Eficiencia del módulo", value: "22,6 %" },
       { label: "Generación diaria verano (6,5 h sol pico)", value: "3,8 kWh/día por panel" },
@@ -381,7 +381,7 @@ export const INVERTER_MOMENTS: readonly InverterMomentSpec[] = [
 
 /** 5 nodos del flujo energético del Inversor Huawei (RF-15). */
 export const INVERTER_NODES: readonly InverterNodeSpec[] = [
-  { id: "paneles", label: "Paneles 585 W" },
+  { id: "paneles", label: "Paneles 585W+" },
   { id: "bateria", label: "Huawei LUNA2000" },
   { id: "inversor", label: "Huawei SUN2000" },
   { id: "hogar", label: "Tu Hogar" },

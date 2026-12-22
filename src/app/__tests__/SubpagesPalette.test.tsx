@@ -145,29 +145,15 @@ describe("Soluciones · Índice catálogo Platino & Aqua Volt (Spec 008 T5 — R
       vi.useRealTimers();
     });
 
-    it("carrusel de 2 paneles: flechas y rotación a los 15 s", () => {
+    it("muestra únicamente el panel estándar Monocristalino 585W+ sin menciones a 445W", () => {
       render(<SolucionesPage />);
       expect(
-        screen.getByRole("heading", { name: /Renesola/ }),
+        screen.getByRole("heading", { name: /585W\+ Renesola/ }),
       ).toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole("button", { name: /Cambiar de panel solar \(siguiente\)/ }),
-      );
+      expect(screen.getByText("585W+")).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { name: /Jinko All Black 445W/ }),
-      ).toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole("button", { name: /Cambiar de panel solar \(anterior\)/ }),
-      );
-      expect(
-        screen.getByRole("heading", { name: /Renesola/ }),
-      ).toBeInTheDocument();
-      act(() => {
-        vi.advanceTimersByTime(15000);
-      });
-      expect(
-        screen.getByRole("heading", { name: /Jinko All Black 445W/ }),
-      ).toBeInTheDocument();
+        screen.queryByRole("heading", { name: /445W/ }),
+      ).not.toBeInTheDocument();
     });
 
     it("3 tarjetas <Link> hacia /soluciones/on-grid, /off-grid y /hibrido con 'Explorar solución' + flecha SVG, RevealText/ScrollReveal, 0 '%' en tarjetas y sin .flow-diagram-section ni maqueta 2.5D", () => {
@@ -359,9 +345,13 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
     expect(container.querySelector("#tenantNotice")).not.toHaveClass("visible");
     expect(nextBtn).not.toBeDisabled();
 
-    // Paso 2: ubicación (La Florida inicial con Enel -> permite avanzar)
+    // Paso 2: ubicación (requiere confirmar el pin sobre la casa)
     fireEvent.click(nextBtn);
     expect(container.querySelector('[data-step="2"]')).toHaveClass("active");
+    expect(nextBtn).toBeDisabled();
+    fireEvent.click(
+      container.querySelector<HTMLInputElement>("#confirmPinCheckbox")!,
+    );
     expect(nextBtn).not.toBeDisabled();
 
     // Paso 3: material de techo
@@ -389,11 +379,12 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
     fireEvent.click(container.querySelector<HTMLButtonElement>("#sysOnGrid")!);
     expect(nextBtn).not.toBeDisabled();
 
-    // Paso 6: preferencia estética (subir sobre 5 -> Full Black 445W)
+    // Paso 6: preferencia estética (sin cambio de paneles ni texto informativo)
     fireEvent.click(nextBtn);
     expect(container.querySelector('[data-step="6"]')).toHaveClass("active");
     fireEvent.click(container.querySelector<HTMLButtonElement>('[data-aes="8"]')!);
-    expect(container.querySelector("#aesBadge")?.textContent).toBe("Full Black 445W");
+    expect(container.querySelector("#aesBadge")).toBeNull();
+    expect(container.querySelector("#aesInfo")).toBeNull();
 
     // Paso 7: resumen final y envío del formulario
     fireEvent.click(nextBtn);
@@ -403,8 +394,12 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
     expect(container.querySelector("#sumTotalCost")?.textContent).toMatch(
       /\$[\d.]+ CLP/,
     );
-    expect(container.querySelector("#sumPanelType")?.textContent).toBe(
-      "Full Black 445W",
+    expect(container.querySelector("#sumPanelType")).toBeNull();
+    expect(container.querySelector("#sumMonthlySave")?.textContent).toMatch(
+      /\/ mes$/,
+    );
+    expect(container.querySelector("#sumAnnualSave")?.textContent).toMatch(
+      /\/ año$/,
     );
 
     fireEvent.change(screen.getByLabelText("Tu nombre"), {

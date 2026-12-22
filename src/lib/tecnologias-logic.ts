@@ -294,7 +294,7 @@ export function computeInverterSimulation(
         },
         bannerTitle: "Corte de luz — Respaldo instantáneo (< 10 ms)",
         bannerMessage:
-          "Red eléctrica desconectada. Tus paneles 585 W y la batería Huawei LUNA2000 sostienen tu hogar sin interrupciones.",
+          "Red eléctrica desconectada. Tus paneles 585W+ y la batería Huawei LUNA2000 sostienen tu hogar sin interrupciones.",
       };
     }
 

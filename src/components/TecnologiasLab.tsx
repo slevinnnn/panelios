@@ -270,7 +270,7 @@ function SolarCurveChart({
           </h3>
           <p className="sw-tech-subcard-note">
             Comparativa de potencia instantánea para {panelCount}{" "}
-            {panelCount === 1 ? "panel" : "paneles"} de 585 W en Santiago.
+            {panelCount === 1 ? "panel" : "paneles"} de 585W+ en Santiago.
           </p>
         </div>
         <div className="sw-tech-curve-legend" aria-hidden="true">
@@ -947,7 +947,7 @@ export function TecnologiasLab() {
                           className="sw-tech-img-fallback"
                           aria-hidden="true"
                         >
-                          <span>Panel Monocristalino 585 W</span>
+                          <span>Panel Monocristalino 585W+</span>
                         </div>
                       )}
                     </div>
@@ -958,7 +958,7 @@ export function TecnologiasLab() {
                           htmlFor="panels-count-slider"
                           className="sw-tech-control-label"
                         >
-                          Cantidad de paneles 585 W
+                          Cantidad de paneles 585W+
                         </label>
                         <span className="sw-tech-control-value tabular-num">
                           {panelsSim.panelCount} / {PANEL_MAX_COUNT}
