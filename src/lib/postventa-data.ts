@@ -132,8 +132,9 @@ export const POSTVENTA_TECHNICAL_VISIT_CALLOUT = {
   headline: "¿Tienes alguna duda o problema con tu instalación?",
   body:
     "Recuerda que ante cualquier duda sobre el monitoreo, alertas del inversor o comportamiento de tu sistema puedes contactarte directamente con nuestro equipo. Si el caso lo requiere, coordinamos una visita de revisión técnica a tu domicilio.",
-  priceBadge: "Visita de revisión técnica: $15.000 CLP",
-  priceNote: "Valor destinado únicamente a cubrir el traslado técnico.",
+  priceBadge: "Atención directa con nuestro equipo",
+  priceNote:
+    "Contáctanos primero por WhatsApp o correo para orientarte y coordinar una visita técnica si corresponde.",
 } as const;
 
 export const POSTVENTA_REASONS: readonly [
@@ -212,7 +213,7 @@ export const POSTVENTA_FAQS: readonly [
     id: "pv-faq-2",
     question: "¿Qué diferencia hay entre mantención preventiva y visita de revisión técnica?",
     answer:
-      "La mantención preventiva completa incluye revisión de conexionado, mediciones de potencia y limpieza integral de paneles (desde $100.000 según cantidad de paneles). La visita de revisión técnica ($15.000 solo para cubrir traslado) está pensada para diagnosticar en terreno cualquier problema o alerta puntual tras contactarte con nuestro equipo.",
+      "La mantención preventiva completa incluye revisión de conexionado, mediciones de potencia y limpieza integral de paneles. La visita de revisión técnica incluye un costo de traslado de $15.000 CLP y está pensada para diagnosticar en terreno cualquier problema o alerta puntual tras contactarte con nuestro equipo. Puedes ver el valor exacto para tu sistema al solicitar un servicio dentro de tu portal de Postventa.",
   },
   {
     id: "pv-faq-3",

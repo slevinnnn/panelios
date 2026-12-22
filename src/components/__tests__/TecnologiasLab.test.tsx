@@ -245,15 +245,15 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       "538 W",
     );
 
-    // Activar los 4 electrodomésticos restantes (total 8 = 2.640 W) -> sobrecarga con + Agregar 8 paneles recomendados
-    for (const item of PANEL_APPLIANCES.slice(4)) {
-      fireEvent.click(
-        screen.getByRole("button", { name: new RegExp(item.label, "i") }),
-      );
+    // Activar TV LED, Microondas, Lavadora y Aire Acondicionado (total 2.640 W) -> sobrecarga con + Agregar 8 paneles recomendados
+    for (const id of ["tv-led", "microondas", "lavadora", "aire-acondicionado"]) {
+      const card = container.querySelector(`[data-appliance-id="${id}"]`)!;
+      fireEvent.click(card.querySelector(".sw-tech-appliance-main")!);
     }
     expect(screen.getByTestId("panels-load-readout")).toHaveTextContent(
       "2.640 W",
     );
+    expect(screen.getByTestId("capacity-segment-meter")).toBeInTheDocument();
     const alert = screen.getByRole("alert");
     expect(alert).toBeInTheDocument();
 
@@ -266,11 +266,29 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(slider).toHaveValue("10");
     expect(screen.queryByRole("alert")).toBeNull();
 
-    // Desactivar todos los artefactos -> 0 W sin sobrecarga ni NaN (CL-2)
+    // Aumentar cantidad de Secador de pelo hasta el máximo 5 (1 -> 5 = 7.500 W)
+    const hairdryerCard = container.querySelector(
+      '[data-appliance-id="secador-pelo"]',
+    )!;
+    fireEvent.click(hairdryerCard.querySelector(".sw-tech-appliance-main")!);
+    const incHairdryer = within(hairdryerCard as HTMLElement).getByRole(
+      "button",
+      { name: /Aumentar cantidad de Secador de pelo/i },
+    );
+    for (let i = 0; i < 4; i += 1) {
+      fireEvent.click(incHairdryer);
+    }
+    expect(screen.getByTestId("appliance-qty-secador-pelo")).toHaveTextContent(
+      "×5",
+    );
+    expect(incHairdryer).toBeDisabled();
+
+    // Desactivar todos los artefactos activos -> 0 W sin sobrecarga ni NaN (CL-2)
     for (const item of PANEL_APPLIANCES) {
-      fireEvent.click(
-        screen.getByRole("button", { name: new RegExp(item.label, "i") }),
-      );
+      const card = container.querySelector(`[data-appliance-id="${item.id}"]`)!;
+      if (card.getAttribute("data-appliance-qty") !== "0") {
+        fireEvent.click(card.querySelector(".sw-tech-appliance-main")!);
+      }
     }
     expect(screen.getByTestId("panels-load-readout")).toHaveTextContent("0 W");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -361,29 +379,41 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(screen.getByTestId("battery-load-readout")).toHaveTextContent("690 W");
 
     // Personalizar encendiendo Carga Celulares (+20 W -> 710 W): se desmarca el modo y aparece Personalizado (CL-5)
-    const phonesBtn = screen.getByRole("button", {
-      name: /Carga Celulares/i,
-    });
-    fireEvent.click(phonesBtn);
+    expect(screen.getByTestId("backup-days-meter")).toBeInTheDocument();
+    const phonesCard = container.querySelector(
+      '[data-appliance-id="carga-celulares"]',
+    )!;
+    const phonesMainBtn = phonesCard.querySelector(".sw-tech-appliance-main")!;
+    fireEvent.click(phonesMainBtn);
     expect(activeHouseBtn).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId("battery-mode-badge")).toHaveTextContent(
       /Personalizado/i,
     );
 
+    // Subir cantidad de Herramienta eléctrica a 2 (900 W) y luego volver a apagar
+    const drillCard = container.querySelector(
+      '[data-appliance-id="herramienta-electrica"]',
+    )!;
+    fireEvent.click(drillCard.querySelector(".sw-tech-appliance-main")!);
+    fireEvent.click(
+      within(drillCard as HTMLElement).getByRole("button", {
+        name: /Aumentar cantidad de Herramienta eléctrica/i,
+      }),
+    );
+    expect(
+      screen.getByTestId("appliance-qty-herramienta-electrica"),
+    ).toHaveTextContent("×2");
+    fireEvent.click(drillCard.querySelector(".sw-tech-appliance-main")!);
+
     // Al volver a desactivar Carga Celulares vuelve a marcarse Casa Activa (CL-5)
-    fireEvent.click(phonesBtn);
+    fireEvent.click(phonesMainBtn);
     expect(activeHouseBtn).toHaveAttribute("aria-pressed", "true");
 
     // Desactivar todos los artefactos -> En espera / Sin consumo (CL-2)
-    const appliancesGroup = screen.getByRole("group", {
-      name: /Artefactos de respaldo en batería/i,
-    });
     for (const item of BATTERY_APPLIANCES) {
-      const btn = within(appliancesGroup).getByRole("button", {
-        name: new RegExp(item.label.replace("+", "\\+"), "i"),
-      });
-      if (btn.getAttribute("aria-pressed") === "true") {
-        fireEvent.click(btn);
+      const card = container.querySelector(`[data-appliance-id="${item.id}"]`)!;
+      if (card.getAttribute("data-appliance-qty") !== "0") {
+        fireEvent.click(card.querySelector(".sw-tech-appliance-main")!);
       }
     }
     expect(screen.getByTestId("battery-autonomy-readout")).toHaveTextContent(
@@ -793,25 +823,29 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
 });
 
 describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 a RF-8, RF-11 a RF-15, RNF-1 a RNF-5, CL-1, CL-2, CL-4 a CL-8)", () => {
-  it("inicializa el escenario GPU de 4 ranuras (12 px brecha, 18 px radio) en reposo igualitario con data-gpu-accordion='tecnologias', variables CSS completas y HTML phrasing válido dentro de <button>", () => {
+  it("inicializa el escenario GPU de 4 ranuras con la tecnología seleccionada (0) expandida, variables CSS completas y HTML phrasing válido dentro de <button>", () => {
     render(<TecnologiasLab />);
 
     const tablist = screen.getByRole("tablist", {
       name: /Tecnologías Panelios/i,
     });
     expect(tablist).toHaveAttribute("data-gpu-accordion", "tecnologias");
-    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
 
     const restSlots = computeAccordionSlots(TECNOLOGIAS_ACCORDION_CONFIG, null);
+    const expanded0Slots = computeAccordionSlots(
+      TECNOLOGIAS_ACCORDION_CONFIG,
+      0,
+    );
     const tabs = within(tablist).getAllByRole("tab");
     expect(tabs).toHaveLength(4);
 
     tabs.forEach((tab, index) => {
       const restSlot = restSlots[index];
-      const expectedVars = getAccordionSlotCssVars(restSlot);
+      const expectedVars = getAccordionSlotCssVars(expanded0Slots[index]);
 
       expect(tab).toHaveAttribute("data-slot-index", String(index));
-      expect(tab).toHaveAttribute("data-expanded", "false");
+      expect(tab).toHaveAttribute("data-expanded", index === 0 ? "true" : "false");
       expect(tab).not.toHaveAttribute("data-keyboard-focused");
 
       for (const [varName, expectedValue] of Object.entries(expectedVars)) {
@@ -927,9 +961,10 @@ describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 
     fireEvent.pointerEnter(tabs[3], { pointerType: "touch" });
     expect(tablist).toHaveAttribute("data-expanded-index", "2");
 
-    // 5. Salir del contenedor completo retorna limpiamente a reposo
+    // 5. Salir del contenedor completo mantiene expandida la tarjeta seleccionada (0)
     fireEvent.pointerLeave(tablist, { pointerType: "mouse" });
-    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tablist).toHaveAttribute("data-expanded-index", "0");
+    expect(tabs[0]).toHaveAttribute("data-expanded", "true");
     expect(tabs[2]).toHaveAttribute("data-expanded", "false");
   });
 
@@ -990,12 +1025,12 @@ describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 
     expect(tablist).toHaveAttribute("data-expanded-index", "1");
     expect(tabs[1]).toHaveAttribute("data-expanded", "true");
 
-    // Blur devuelve a reposo
+    // Blur mantiene expandida la tarjeta seleccionada (tab 1)
     fireEvent.blur(tabs[1]);
-    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tablist).toHaveAttribute("data-expanded-index", "1");
     expect(tabs[1]).not.toHaveAttribute("data-keyboard-focused");
 
-    // Clic de ratón en tab 2 (Batería): cambia el simulador activo y NO deja atascado el foco visual al retirar puntero
+    // Clic de ratón en tab 2 (Batería): cambia el simulador activo y mantiene expandida tab 2 al quitar el mouse
     fireEvent.pointerEnter(tabs[2], { pointerType: "mouse" });
     fireEvent.pointerDown(tabs[2], { pointerType: "mouse" });
     fireEvent.focus(tabs[2]);
@@ -1004,11 +1039,11 @@ describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 
     expect(tabs[2]).not.toHaveAttribute("data-keyboard-focused");
     expect(tabs[2]).not.toHaveClass("is-keyboard-focused");
 
-    // Al salir el puntero del acordeón, regresa a reposo aunque tab 2 siga seleccionada en el simulador
+    // Al salir el puntero del acordeón, tab 2 sigue expandida porque es la seleccionada
     fireEvent.pointerLeave(tablist, { pointerType: "mouse" });
-    expect(tablist).toHaveAttribute("data-expanded-index", "none");
+    expect(tablist).toHaveAttribute("data-expanded-index", "2");
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
-    expect(tabs[2]).toHaveAttribute("data-expanded", "false");
+    expect(tabs[2]).toHaveAttribute("data-expanded", "true");
   });
 
   it("mantiene ranuras igualitarias 1/4 sin salto geométrico bajo prefers-reduced-motion: reduce (RF-14, CL-7)", () => {

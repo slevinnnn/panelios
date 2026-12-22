@@ -28,6 +28,7 @@ export const PANEL_MIN_COUNT = 1;
 export const PANEL_MAX_COUNT = 12;
 export const PANEL_DEFAULT_COUNT = 2;
 export const PANEL_RATED_WATTS = 585;
+export const APPLIANCE_MAX_QTY = 5;
 export const SUMMER_PEAK_SUN_HOURS = 6.5;
 export const WINTER_PEAK_SUN_HOURS = 3.0;
 export const SUMMER_DAILY_KWH_PER_PANEL = 3.8;
@@ -221,14 +222,67 @@ export function computePanelsSimulationFromLoad(
   };
 }
 
+export type ApplianceQuantities = Readonly<Record<string, number>>;
+
+export function clampApplianceQty(qty: number): number {
+  if (!Number.isFinite(qty) || qty <= 0) return 0;
+  return Math.min(APPLIANCE_MAX_QTY, Math.round(qty));
+}
+
+export function createApplianceQuantitiesFromIds(
+  ids: readonly string[],
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const id of ids) {
+    result[id] = clampApplianceQty((result[id] ?? 0) + 1);
+  }
+  return result;
+}
+
+export function setApplianceQuantity(
+  current: ApplianceQuantities,
+  id: string,
+  nextQty: number,
+): Record<string, number> {
+  const clamped = clampApplianceQty(nextQty);
+  const copy: Record<string, number> = {};
+  for (const [key, val] of Object.entries(current)) {
+    if (key === id) continue;
+    const safeVal = clampApplianceQty(val);
+    if (safeVal > 0) copy[key] = safeVal;
+  }
+  if (clamped > 0) {
+    copy[id] = clamped;
+  }
+  return copy;
+}
+
+function normalizeApplianceQuantities(
+  input: readonly string[] | ApplianceQuantities,
+): Record<string, number> {
+  if (Array.isArray(input)) {
+    const map: Record<string, number> = {};
+    for (const id of input) {
+      map[id] = 1;
+    }
+    return map;
+  }
+  const map: Record<string, number> = {};
+  for (const [id, rawQty] of Object.entries(input)) {
+    const qty = clampApplianceQty(rawQty);
+    if (qty > 0) map[id] = qty;
+  }
+  return map;
+}
+
 export function computePanelsSimulation(
   panelCount: number,
   season: SeasonKey,
-  activeApplianceIds: readonly string[],
+  activeAppliances: readonly string[] | ApplianceQuantities,
 ): PanelsSimulationResult {
-  const activeSet = new Set(activeApplianceIds);
+  const qtyMap = normalizeApplianceQuantities(activeAppliances);
   const activeLoadWatts = PANEL_APPLIANCES.reduce(
-    (sum, item) => (activeSet.has(item.id) ? sum + item.watts : sum),
+    (sum, item) => sum + item.watts * (qtyMap[item.id] ?? 0),
     0,
   );
   return computePanelsSimulationFromLoad(panelCount, season, activeLoadWatts);
@@ -417,11 +471,18 @@ export function clampBatteryModules(m: number): number {
 }
 
 export function resolveBatteryHouseMode(
-  activeApplianceIds: readonly string[],
+  activeAppliances: readonly string[] | ApplianceQuantities,
 ): BatteryHouseModeId | "personalizado" {
-  const normalized = new Set(
-    activeApplianceIds.filter((id) => VALID_BATTERY_APPLIANCE_IDS.has(id)),
+  const qtyMap = normalizeApplianceQuantities(activeAppliances);
+  const activeEntries = Object.entries(qtyMap).filter(
+    ([id, qty]) => VALID_BATTERY_APPLIANCE_IDS.has(id) && qty > 0,
   );
+
+  // Un modo predefinido coincide solo si todos sus ítems están en cantidad exacta 1 y no hay otros activos
+  if (activeEntries.some(([, qty]) => qty !== 1)) {
+    return "personalizado";
+  }
+  const normalized = new Set(activeEntries.map(([id]) => id));
 
   for (const mode of BATTERY_HOUSE_MODES) {
     if (
@@ -447,7 +508,7 @@ export function formatAutonomyDuration(hours: number): string {
 
 export function computeBatterySimulation(
   modules: number,
-  activeApplianceIds: readonly string[],
+  activeAppliances: readonly string[] | ApplianceQuantities,
 ): BatterySimulationResult {
   const clampedModules = clampBatteryModules(modules);
   const nominalKwh =
@@ -456,12 +517,12 @@ export function computeBatterySimulation(
     Math.round(clampedModules * BATTERY_NOMINAL_KWH_PER_MODULE * BATTERY_DOD * 10) /
     10;
 
-  const activeSet = new Set(activeApplianceIds);
+  const qtyMap = normalizeApplianceQuantities(activeAppliances);
   const activeLoadWatts = BATTERY_APPLIANCES.reduce(
-    (sum, item) => (activeSet.has(item.id) ? sum + item.watts : sum),
+    (sum, item) => sum + item.watts * (qtyMap[item.id] ?? 0),
     0,
   );
-  const activeMode = resolveBatteryHouseMode(activeApplianceIds);
+  const activeMode = resolveBatteryHouseMode(qtyMap);
   const canDecrement = clampedModules > BATTERY_MIN_MODULES;
   const canIncrement = clampedModules < BATTERY_MAX_MODULES;
 

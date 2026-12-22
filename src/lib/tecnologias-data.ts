@@ -352,16 +352,20 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
   },
 };
 
-/** 8 electrodomésticos exactos de Pestaña 01 (RF-13). */
+/** 12 electrodomésticos de Pestaña 01 (cantidades 0–5 por ítem). */
 export const PANEL_APPLIANCES: readonly TechApplianceItem[] = [
   { id: "celular", label: "Celular", watts: 20, iconId: "smartphone" },
   { id: "router", label: "Router Wi-Fi", watts: 15, iconId: "wifi" },
   { id: "notebook", label: "Notebook", watts: 65, iconId: "laptop" },
   { id: "refrigerador", label: "Refrigerador", watts: 150, iconId: "fridge" },
+  { id: "iluminacion-led", label: "Iluminación LED", watts: 60, iconId: "lamp" },
   { id: "tv-led", label: "TV LED", watts: 90, iconId: "tv" },
   { id: "microondas", label: "Microondas", watts: 800, iconId: "microwave" },
   { id: "lavadora", label: "Lavadora", watts: 500, iconId: "washer" },
   { id: "aire-acondicionado", label: "Aire Acondicionado", watts: 1000, iconId: "ac" },
+  { id: "secador-pelo", label: "Secador de pelo", watts: 1500, iconId: "hairdryer" },
+  { id: "secadora-ropa", label: "Secadora de ropa", watts: 2200, iconId: "dryer" },
+  { id: "cargador-ev", label: "Cargador rápido auto eléctrico", watts: 7000, iconId: "ev-charger" },
 ];
 
 /** Primeros 4 encendidos por defecto = 250 W (RF-13). */
@@ -388,7 +392,7 @@ export const INVERTER_NODES: readonly InverterNodeSpec[] = [
   { id: "red", label: "Red Eléctrica" },
 ];
 
-/** 8 artefactos propios de Pestaña 03 Batería (RF-21). */
+/** 12 artefactos propios de Pestaña 03 Batería (cantidades 0–5 por ítem). */
 export const BATTERY_APPLIANCES: readonly TechApplianceItem[] = [
   { id: "refrigerador", label: "Refrigerador", watts: 150, iconId: "fridge" },
   { id: "router", label: "Router Wi-Fi", watts: 15, iconId: "wifi" },
@@ -398,6 +402,10 @@ export const BATTERY_APPLIANCES: readonly TechApplianceItem[] = [
   { id: "smart-tv", label: "Smart TV", watts: 90, iconId: "tv" },
   { id: "microondas-prom", label: "Microondas prom.", watts: 200, iconId: "microwave" },
   { id: "carga-celulares", label: "Carga Celulares", watts: 20, iconId: "smartphone" },
+  { id: "herramienta-electrica", label: "Herramienta eléctrica", watts: 450, iconId: "drill" },
+  { id: "secador-pelo", label: "Secador de pelo", watts: 1500, iconId: "hairdryer" },
+  { id: "secadora-ropa", label: "Secadora de ropa", watts: 2200, iconId: "dryer" },
+  { id: "cargador-ev", label: "Cargador rápido auto eléctrico", watts: 7000, iconId: "ev-charger" },
 ];
 
 /** 4 Modos de Casa exactos (150 / 225 / 400 / 690 W) para Pestaña 03 (RF-21). */

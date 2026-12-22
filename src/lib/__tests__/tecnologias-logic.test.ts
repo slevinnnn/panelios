@@ -128,30 +128,32 @@ describe("tecnologias-data (RF-5, RF-7, RF-9, RF-13, RF-19, RF-21, RF-22, RF-24)
     expect(findRetiredPaletteMatches(serialized)).toEqual([]);
   });
 
-  it("define los 8 artefactos exactos de Paneles sumando 250 W por defecto y 2640 W todos activos", () => {
-    expect(PANEL_APPLIANCES).toHaveLength(8);
+  it("define los 12 artefactos de Paneles (incluyendo Iluminación LED, Secador, Secadora y Cargador EV) sumando 250 W por defecto", () => {
+    expect(PANEL_APPLIANCES).toHaveLength(12);
     expect(PANEL_APPLIANCES.map((a) => [a.label, a.watts])).toEqual([
       ["Celular", 20],
       ["Router Wi-Fi", 15],
       ["Notebook", 65],
       ["Refrigerador", 150],
+      ["Iluminación LED", 60],
       ["TV LED", 90],
       ["Microondas", 800],
       ["Lavadora", 500],
       ["Aire Acondicionado", 1000],
+      ["Secador de pelo", 1500],
+      ["Secadora de ropa", 2200],
+      ["Cargador rápido auto eléctrico", 7000],
     ]);
 
     const defaultSum = PANEL_APPLIANCES.filter((a) =>
       PANEL_DEFAULT_APPLIANCE_IDS.includes(a.id),
     ).reduce((sum, a) => sum + a.watts, 0);
-    const totalSum = PANEL_APPLIANCES.reduce((sum, a) => sum + a.watts, 0);
 
     expect(defaultSum).toBe(250);
-    expect(totalSum).toBe(2640);
   });
 
-  it("define los 8 artefactos propios de Batería y los 4 Modos de Casa exactos (150/225/400/690 W)", () => {
-    expect(BATTERY_APPLIANCES).toHaveLength(8);
+  it("define los 12 artefactos propios de Batería (incluyendo Herramienta eléctrica, Secador, Secadora y Cargador EV) y los 4 Modos de Casa exactos (150/225/400/690 W)", () => {
+    expect(BATTERY_APPLIANCES).toHaveLength(12);
     expect(BATTERY_APPLIANCES.map((a) => [a.label, a.watts])).toEqual([
       ["Refrigerador", 150],
       ["Router Wi-Fi", 15],
@@ -161,6 +163,10 @@ describe("tecnologias-data (RF-5, RF-7, RF-9, RF-13, RF-19, RF-21, RF-22, RF-24)
       ["Smart TV", 90],
       ["Microondas prom.", 200],
       ["Carga Celulares", 20],
+      ["Herramienta eléctrica", 450],
+      ["Secador de pelo", 1500],
+      ["Secadora de ropa", 2200],
+      ["Cargador rápido auto eléctrico", 7000],
     ]);
 
     const wattsById = new Map(BATTERY_APPLIANCES.map((a) => [a.id, a.watts]));
@@ -241,9 +247,18 @@ describe("Pestaña 01 — Simulador de Paneles 585 W (RF-10, RF-11, RF-13, RF-14
     expect(res.isOverloaded).toBe(false);
   });
 
-  it("cumple CL-1: los 8 artefactos en Invierno (2640 W) con 2 paneles recomiendan +8 para subir a 10 (2691 W)", () => {
-    const allIds = PANEL_APPLIANCES.map((a) => a.id);
-    const res = computePanelsSimulation(2, "invierno", allIds);
+  it("cumple CL-1 y cantidades 0–5: 2640 W en Invierno con 2 paneles recomiendan +8 para subir a 10 (2691 W) y multiplicar cantidades acota en 5", () => {
+    const base8Ids = [
+      "celular",
+      "router",
+      "notebook",
+      "refrigerador",
+      "tv-led",
+      "microondas",
+      "lavadora",
+      "aire-acondicionado",
+    ];
+    const res = computePanelsSimulation(2, "invierno", base8Ids);
     expect(res.activeLoadWatts).toBe(2640);
     expect(res.availableWatts).toBe(538);
     expect(res.isOverloaded).toBe(true);
@@ -251,10 +266,14 @@ describe("Pestaña 01 — Simulador de Paneles 585 W (RF-10, RF-11, RF-13, RF-14
     expect(res.recommendedAddCount).toBe(8);
     expect(res.exceedsMaxCapacity).toBe(false);
 
-    const afterAdd = computePanelsSimulation(10, "invierno", allIds);
+    const afterAdd = computePanelsSimulation(10, "invierno", base8Ids);
     expect(afterAdd.availableWatts).toBe(2691);
     expect(afterAdd.isOverloaded).toBe(false);
     expect(afterAdd.recommendedAddCount).toBe(0);
+
+    // Cantidades múltiples (acotado al máximo 5 por ítem): 8 solicitado -> 5 * 150W = 750W
+    const multiQty = computePanelsSimulation(2, "verano", { refrigerador: 8 });
+    expect(multiQty.activeLoadWatts).toBe(750);
   });
 
   it("cumple CL-1 techo 12: si requiredPanels > 12 o N = 12 sobrecargado, bloquea botón de agregado", () => {

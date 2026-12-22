@@ -12,10 +12,15 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import Link from "next/link";
-import { CloudRain, Sun } from "lucide-react";
+import { CloudRain, Minus, Plus, Sun } from "lucide-react";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TecnologiasCanvas25D } from "@/components/TecnologiasCanvas25D";
+import {
+  BackupDaysMeter,
+  CapacitySegmentMeter,
+  HeroFloatingSlider,
+} from "@/components/TecnologiasControls";
 import { WinterRainOverlay } from "@/components/WinterRainOverlay";
 import {
   TECNOLOGIAS_ACCORDION_CONFIG,
@@ -50,6 +55,7 @@ import {
   ANCHOR_DEFAULT_STRESS,
   ANCHOR_MAX_STRESS,
   ANCHOR_MIN_STRESS,
+  APPLIANCE_MAX_QTY,
   BATTERY_DEFAULT_MODULES,
   BATTERY_MAX_MODULES,
   BATTERY_MIN_MODULES,
@@ -69,6 +75,9 @@ import {
   computePanelsSimulation,
   computeSeismicSimulation,
   computeSolarCurvePoints,
+  createApplianceQuantitiesFromIds,
+  setApplianceQuantity,
+  type ApplianceQuantities,
   type SolarCurvePoint,
 } from "@/lib/tecnologias-logic";
 import "./tecnologias.css";
@@ -103,16 +112,6 @@ function formatDecimalCL(value: number, maxDecimals = 2): string {
     return formattedInt;
   }
   return `${formattedInt},${decPart}`;
-}
-
-function toggleStringId(
-  current: readonly string[],
-  id: string,
-): readonly string[] {
-  if (current.includes(id)) {
-    return current.filter((item) => item !== id);
-  }
-  return [...current, id];
 }
 
 function ApplianceGlyph({ iconId }: { readonly iconId: string }) {
@@ -198,6 +197,39 @@ function ApplianceGlyph({ iconId }: { readonly iconId: string }) {
           <line x1="12" y1="16" x2="12" y2="20" />
         </svg>
       );
+    case "hairdryer":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 9a4 4 0 0 1 4-4h5l4 2v6l-4 2H8a4 4 0 0 1-4-4V9Z" />
+          <path d="M9 15l-1 6h3l1-6" />
+          <path d="M19 8.5c1 .5 1.5 1 1.5 1.5s-.5 1-1.5 1.5" />
+          <path d="M19 12.5c1 .5 1.5 1 1.5 1.5" />
+        </svg>
+      );
+    case "dryer":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <line x1="4" y1="7.5" x2="20" y2="7.5" />
+          <circle cx="12" cy="14" r="4.2" />
+          <path d="M10.4 15.2c.6-1 1.2-1.8 1.6-2.8.6.9 1.2 1.7 1.6 2.8" />
+        </svg>
+      );
+    case "ev-charger":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="4" width="11" height="16" rx="2" />
+          <path d="M15 9h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2" />
+          <path d="M10.5 8.5 8 12.5h2.5L9.5 16l3-4.2H10l.5-3.3Z" />
+        </svg>
+      );
+    case "drill":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 7h9a3 3 0 0 1 3 3v1a2 2 0 0 1-2 2H9l-1 6H5l1-6H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
+          <line x1="16" y1="9.5" x2="21.5" y2="9.5" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -205,6 +237,89 @@ function ApplianceGlyph({ iconId }: { readonly iconId: string }) {
         </svg>
       );
   }
+}
+
+interface ApplianceQtyCardProps {
+  readonly id: string;
+  readonly label: string;
+  readonly watts: number;
+  readonly iconId: string;
+  readonly qty: number;
+  readonly onChangeQty: (nextQty: number) => void;
+}
+
+function ApplianceQtyCard({
+  id,
+  label,
+  watts,
+  iconId,
+  qty,
+  onChangeQty,
+}: ApplianceQtyCardProps) {
+  const isOn = qty > 0;
+  const totalWatts = isOn ? watts * qty : watts;
+
+  return (
+    <div
+      className={`sw-tech-appliance-card${isOn ? " is-active" : ""}`}
+      data-appliance-id={id}
+      data-appliance-qty={String(qty)}
+    >
+      <button
+        type="button"
+        className="sw-tech-appliance-main"
+        aria-pressed={isOn}
+        onClick={() => onChangeQty(isOn ? 0 : 1)}
+      >
+        <div className="sw-tech-appliance-top-row">
+          <span className="sw-tech-appliance-icon">
+            <ApplianceGlyph iconId={iconId} />
+          </span>
+          {isOn ? (
+            <span
+              className="sw-tech-appliance-qty-pill tabular-num"
+              data-testid={`appliance-qty-${id}`}
+            >
+              ×{qty}
+            </span>
+          ) : null}
+        </div>
+        <span className="sw-tech-appliance-name">{label}</span>{" "}
+        <span className="sw-tech-appliance-watts tabular-num">
+          {formatIntCL(totalWatts)} W
+        </span>
+      </button>
+
+      {isOn ? (
+        <div
+          className="sw-tech-appliance-stepper"
+          role="group"
+          aria-label={`Cantidad de ${label}`}
+        >
+          <button
+            type="button"
+            className="sw-tech-qty-btn"
+            aria-label={`Reducir cantidad de ${label}`}
+            onClick={() => onChangeQty(qty - 1)}
+          >
+            <Minus size={13} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+          <span className="sw-tech-qty-readout tabular-num">
+            {qty} / {APPLIANCE_MAX_QTY}
+          </span>
+          <button
+            type="button"
+            className="sw-tech-qty-btn"
+            aria-label={`Aumentar cantidad de ${label}`}
+            disabled={qty >= APPLIANCE_MAX_QTY}
+            onClick={() => onChangeQty(qty + 1)}
+          >
+            <Plus size={13} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 interface SolarCurveChartProps {
@@ -385,11 +500,11 @@ export function TecnologiasLab() {
   // Estado persistente de las 4 pestañas durante toda la visita (RF-8, CL-7)
   const [activeTab, setActiveTab] = useState<TechTabKey>("paneles");
 
-  // Pestaña 01 — Paneles 585 W
+  // Pestaña 01 — Paneles 585W+ (cantidades 0..5 por electrodoméstico)
   const [panelsCount, setPanelsCount] = useState<number>(PANEL_DEFAULT_COUNT);
   const [panelsSeason, setPanelsSeason] = useState<SeasonKey>("verano");
-  const [panelsAppliances, setPanelsAppliances] = useState<readonly string[]>(
-    () => [...PANEL_DEFAULT_APPLIANCE_IDS],
+  const [panelsAppliances, setPanelsAppliances] = useState<ApplianceQuantities>(
+    () => createApplianceQuantitiesFromIds(PANEL_DEFAULT_APPLIANCE_IDS),
   );
 
   // Pestaña 02 — Inversor Huawei SUN2000 Híbrido L1
@@ -400,13 +515,14 @@ export function TecnologiasLab() {
     useState<number>(RESERVE_DEFAULT_PCT);
   const [inverterBlackout, setInverterBlackout] = useState<boolean>(false);
 
-  // Pestaña 03 — Batería Huawei LUNA2000-5-E0
+  // Pestaña 03 — Batería Huawei LUNA2000-5-E0 (cantidades 0..5 por artefacto)
   const [batteryModules, setBatteryModules] = useState<number>(
     BATTERY_DEFAULT_MODULES,
   );
-  const [batteryAppliances, setBatteryAppliances] = useState<readonly string[]>(
-    () => [...BATTERY_DEFAULT_APPLIANCE_IDS],
-  );
+  const [batteryAppliances, setBatteryAppliances] =
+    useState<ApplianceQuantities>(() =>
+      createApplianceQuantitiesFromIds(BATTERY_DEFAULT_APPLIANCE_IDS),
+    );
 
   // Pestaña 04 — Anclaje Antisísmico Panelios 9.0+
   const [anchorStressPct, setAnchorStressPct] = useState<number>(
@@ -459,10 +575,18 @@ export function TecnologiasLab() {
 
   const activeProduct = TECH_CATALOG[activeTab];
 
-  const expandedIndex = resolveAccordionExpandedIndex(
+  const activeTabIndex = TECH_TAB_KEYS.indexOf(activeTab);
+  const pointerOrKeyboardExpanded = resolveAccordionExpandedIndex(
     accordionFocusState,
     TECNOLOGIAS_ACCORDION_CONFIG.count,
   );
+  // Mantiene expandida la tecnología seleccionada cuando el mouse sale del acordeón
+  const expandedIndex =
+    pointerOrKeyboardExpanded !== null
+      ? pointerOrKeyboardExpanded
+      : activeTabIndex >= 0
+        ? activeTabIndex
+        : 0;
   const accordionSlots = prefersReducedMotion
     ? TECNOLOGIAS_REST_SLOTS
     : computeAccordionSlots(TECNOLOGIAS_ACCORDION_CONFIG, expandedIndex);
@@ -977,19 +1101,17 @@ export function TecnologiasLab() {
                         >
                           −
                         </button>
-                        <input
+                        <HeroFloatingSlider
                           id="panels-count-slider"
-                          type="range"
-                          className="sw-tech-slider"
                           min={PANEL_MIN_COUNT}
                           max={PANEL_MAX_COUNT}
                           step={1}
                           value={panelsSim.panelCount}
-                          aria-label="Cantidad de paneles solares"
-                          onChange={(event) =>
-                            setPanelsCount(
-                              clampPanelCount(Number(event.target.value)),
-                            )
+                          ariaLabel="Cantidad de paneles solares"
+                          bubbleText={`${panelsSim.panelCount} ${panelsSim.panelCount === 1 ? "panel" : "paneles"}`}
+                          tickCount={PANEL_MAX_COUNT}
+                          onChange={(val) =>
+                            setPanelsCount(clampPanelCount(val))
                           }
                         />
                         <button
@@ -1092,19 +1214,11 @@ export function TecnologiasLab() {
                     </div>
                   </div>
 
-                  <div
-                    className="sw-tech-progress-track"
-                    role="progressbar"
-                    aria-label="Uso de potencia solar disponible"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={panelsSim.usagePct}
-                  >
-                    <div
-                      className={`sw-tech-progress-fill${panelsSim.isOverloaded ? " is-overloaded" : ""}`}
-                      style={{ width: `${panelsSim.usagePct}%` }}
-                    />
-                  </div>
+                  <CapacitySegmentMeter
+                    usagePct={panelsSim.usagePct}
+                    isOverloaded={panelsSim.isOverloaded}
+                    activeLoadWatts={panelsSim.activeLoadWatts}
+                  />
 
                   {panelsSim.isOverloaded ? (
                     <div className="sw-tech-overload-alert" role="alert">
@@ -1162,32 +1276,21 @@ export function TecnologiasLab() {
                     role="group"
                     aria-label="Electrodomésticos simulados en paneles"
                   >
-                    {PANEL_APPLIANCES.map((item) => {
-                      const isOn = panelsAppliances.includes(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`sw-tech-appliance-btn${isOn ? " is-active" : ""}`}
-                          aria-pressed={isOn}
-                          onClick={() =>
-                            setPanelsAppliances((prev) =>
-                              toggleStringId(prev, item.id),
-                            )
-                          }
-                        >
-                          <span className="sw-tech-appliance-icon">
-                            <ApplianceGlyph iconId={item.iconId} />
-                          </span>
-                          <span className="sw-tech-appliance-name">
-                            {item.label}
-                          </span>{" "}
-                          <span className="sw-tech-appliance-watts tabular-num">
-                            {formatIntCL(item.watts)} W
-                          </span>
-                        </button>
-                      );
-                    })}
+                    {PANEL_APPLIANCES.map((item) => (
+                      <ApplianceQtyCard
+                        key={item.id}
+                        id={item.id}
+                        label={item.label}
+                        watts={item.watts}
+                        iconId={item.iconId}
+                        qty={panelsAppliances[item.id] ?? 0}
+                        onChangeQty={(nextQty) =>
+                          setPanelsAppliances((prev) =>
+                            setApplianceQuantity(prev, item.id, nextQty),
+                          )
+                        }
+                      />
+                    ))}
                   </div>
                 </div>
 
@@ -1282,19 +1385,17 @@ export function TecnologiasLab() {
                     </span>
                   </div>
 
-                  <input
+                  <HeroFloatingSlider
                     id="inverter-reserve-slider"
-                    type="range"
-                    className="sw-tech-slider"
                     min={RESERVE_MIN_PCT}
                     max={RESERVE_MAX_PCT}
                     step={1}
                     value={inverterSim.reservePct}
-                    aria-label="Reserva intocable de batería"
-                    onChange={(event) =>
-                      setInverterReservePct(
-                        clampReservePct(Number(event.target.value)),
-                      )
+                    ariaLabel="Reserva intocable de batería"
+                    bubbleText={`${inverterSim.reservePct} %`}
+                    tickCount={8}
+                    onChange={(val) =>
+                      setInverterReservePct(clampReservePct(val))
                     }
                   />
 
@@ -1438,19 +1539,17 @@ export function TecnologiasLab() {
                         >
                           −
                         </button>
-                        <input
+                        <HeroFloatingSlider
                           id="battery-modules-slider"
-                          type="range"
-                          className="sw-tech-slider"
                           min={BATTERY_MIN_MODULES}
                           max={BATTERY_MAX_MODULES}
                           step={1}
                           value={batterySim.modules}
-                          aria-label="Cantidad de módulos de batería Huawei LUNA2000"
-                          onChange={(event) =>
-                            setBatteryModules(
-                              clampBatteryModules(Number(event.target.value)),
-                            )
+                          ariaLabel="Cantidad de módulos de batería Huawei LUNA2000"
+                          bubbleText={`${batterySim.modules} ${batterySim.modules === 1 ? "módulo" : "módulos"}`}
+                          tickCount={BATTERY_MAX_MODULES}
+                          onChange={(val) =>
+                            setBatteryModules(clampBatteryModules(val))
                           }
                         />
                         <button
@@ -1524,35 +1623,12 @@ export function TecnologiasLab() {
                   </div>
                 </div>
 
-                {/* Línea de tiempo multi-día Día 1 .. Día 4+ (96 h) */}
+                {/* Medidor multi-día Día 1 .. Día 4+ (96 h) en 4 celdas independientes */}
                 <div className="sw-tech-timeline-card">
-                  <div className="sw-tech-control-label-row">
-                    <span className="sw-tech-control-label">
-                      Horizonte de respaldo continuo (hasta 96 h)
-                    </span>
-                    <span className="sw-tech-control-value tabular-num">
-                      {Math.round(batterySim.timelinePct)} %
-                    </span>
-                  </div>
-                  <div
-                    className="sw-tech-progress-track"
-                    role="progressbar"
-                    aria-label="Progreso en línea de tiempo de respaldo hasta 4 días"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(batterySim.timelinePct)}
-                  >
-                    <div
-                      className="sw-tech-progress-fill"
-                      style={{ width: `${batterySim.timelinePct}%` }}
-                    />
-                  </div>
-                  <div className="sw-tech-timeline-marks tabular-num">
-                    <span>Día 1 (24 h)</span>
-                    <span>Día 2 (48 h)</span>
-                    <span>Día 3 (72 h)</span>
-                    <span>Día 4+ (96 h)</span>
-                  </div>
+                  <BackupDaysMeter
+                    timelinePct={batterySim.timelinePct}
+                    autonomyHours={batterySim.autonomyHours}
+                  />
                 </div>
 
                 {/* 4 Modos de Casa + 8 artefactos propios */}
@@ -1574,7 +1650,11 @@ export function TecnologiasLab() {
                           className={`sw-tech-mode-btn${isActive ? " is-active" : ""}`}
                           aria-pressed={isActive}
                           onClick={() =>
-                            setBatteryAppliances([...mode.applianceIds])
+                            setBatteryAppliances(
+                              createApplianceQuantitiesFromIds(
+                                mode.applianceIds,
+                              ),
+                            )
                           }
                         >
                           <span className="sw-tech-mode-name">
@@ -1599,32 +1679,21 @@ export function TecnologiasLab() {
                     role="group"
                     aria-label="Artefactos de respaldo en batería"
                   >
-                    {BATTERY_APPLIANCES.map((item) => {
-                      const isOn = batteryAppliances.includes(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`sw-tech-appliance-btn${isOn ? " is-active" : ""}`}
-                          aria-pressed={isOn}
-                          onClick={() =>
-                            setBatteryAppliances((prev) =>
-                              toggleStringId(prev, item.id),
-                            )
-                          }
-                        >
-                          <span className="sw-tech-appliance-icon">
-                            <ApplianceGlyph iconId={item.iconId} />
-                          </span>
-                          <span className="sw-tech-appliance-name">
-                            {item.label}
-                          </span>{" "}
-                          <span className="sw-tech-appliance-watts tabular-num">
-                            {formatIntCL(item.watts)} W
-                          </span>
-                        </button>
-                      );
-                    })}
+                    {BATTERY_APPLIANCES.map((item) => (
+                      <ApplianceQtyCard
+                        key={item.id}
+                        id={item.id}
+                        label={item.label}
+                        watts={item.watts}
+                        iconId={item.iconId}
+                        qty={batteryAppliances[item.id] ?? 0}
+                        onChangeQty={(nextQty) =>
+                          setBatteryAppliances((prev) =>
+                            setApplianceQuantity(prev, item.id, nextQty),
+                          )
+                        }
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1652,19 +1721,17 @@ export function TecnologiasLab() {
                     </span>
                   </div>
 
-                  <input
+                  <HeroFloatingSlider
                     id="anchor-stress-slider"
-                    type="range"
-                    className="sw-tech-slider"
                     min={ANCHOR_MIN_STRESS}
                     max={ANCHOR_MAX_STRESS}
                     step={1}
                     value={anchorSim.stressPct}
-                    aria-label="Nivel de exigencia estructural"
-                    onChange={(event) =>
-                      setAnchorStressPct(
-                        clampStructuralStress(Number(event.target.value)),
-                      )
+                    ariaLabel="Nivel de exigencia estructural"
+                    bubbleText={`${anchorSim.stressPct} %`}
+                    tickCount={5}
+                    onChange={(val) =>
+                      setAnchorStressPct(clampStructuralStress(val))
                     }
                   />
 

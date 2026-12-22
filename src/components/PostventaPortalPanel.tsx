@@ -493,7 +493,7 @@ export function PostventaPortalPanel({
 
               <span className="sw-pv-duration-pill">
                 <ShieldCheck size={16} aria-hidden="true" />
-                <span>$15.000 CLP · traslado técnico</span>
+                <span>Diagnóstico en domicilio</span>
               </span>
             </div>
 

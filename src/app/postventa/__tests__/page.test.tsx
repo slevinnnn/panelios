@@ -128,12 +128,12 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
       "/assets/postventa/mantencion-limpieza.jpg",
     ]);
 
-    // Sección soporte y visita técnica ($15.000 traslado)
+    // Sección soporte y visita técnica SIN precios en la tarjeta
     const supportSection = container.querySelector<HTMLElement>(
       '[data-postventa-section="support"]',
     );
-    expect(supportSection?.textContent).toContain("$15.000");
-    expect(supportSection?.textContent).toContain("traslado");
+    expect(supportSection?.textContent ?? "").not.toMatch(/\$\s?\d/);
+    expect(supportSection?.textContent).toContain("Contactar por WhatsApp");
   });
 
   it("inicia sesión con N° de venta + verificación y redirige a /postventa/mi-sistema", async () => {
@@ -321,6 +321,16 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
       "data-active-service",
       "alertas",
     );
+
+    // Ninguna de las 2 tarjetas explicativas del portal muestra precios
+    const mantCard = portalEl.querySelector(
+      '[data-portal-service-section="mantencion"]',
+    );
+    const visitaCard = portalEl.querySelector(
+      '[data-portal-service-section="visita-tecnica"]',
+    );
+    expect(mantCard?.textContent ?? "").not.toMatch(/\$\s?\d/);
+    expect(visitaCard?.textContent ?? "").not.toMatch(/\$\s?\d/);
   });
 
   it("respeta 100 % la paleta oficial Platino & Aqua Splash y 0 uppercase en postventa.css", () => {

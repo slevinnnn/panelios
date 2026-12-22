@@ -736,12 +736,13 @@
 
 .sw-tech-stepper-controls {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 
 .sw-tech-stepper-btn {
   appearance: none;
+  margin-top: 26px;
   min-width: 44px;
   min-height: 44px;
   border-radius: 12px;
@@ -2240,6 +2241,472 @@
   .sw-tech-drawer-footer {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+
+/* ── Sliders estilo HeroUI con burbuja flotante ─────────────────────────────── */
+
+.sw-hero-slider {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-hero-slider-stage {
+  position: relative;
+  width: 100%;
+  padding-top: 34px;
+  padding-bottom: 6px;
+}
+
+.sw-hero-slider-bubble {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0b1526;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(11, 21, 38, 0.22);
+  pointer-events: none;
+  z-index: 3;
+  transition: left 90ms ease-out, transform 140ms ease;
+}
+
+.sw-hero-slider-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: #0b1526;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 1px;
+}
+
+.sw-hero-slider-rail-wrap {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.sw-hero-slider-track {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+  box-shadow: inset 0 1px 2px rgba(11, 21, 38, 0.08);
+  overflow: hidden;
+}
+
+.sw-hero-slider-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #85ced1 0%, #2a7d81 100%);
+  transition: width 90ms ease-out;
+}
+
+.sw-hero-slider-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sw-hero-slider-tick {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #94a3b8;
+  transform: translate(-50%, -50%);
+}
+
+.sw-hero-slider-tick.is-passed {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.sw-hero-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #2a7d81;
+  box-shadow:
+    0 0 0 4px rgba(133, 206, 209, 0.35),
+    0 4px 10px rgba(11, 21, 38, 0.22);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition: left 90ms ease-out, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.sw-hero-slider-grip {
+  width: 6px;
+  height: 10px;
+  border-left: 1.5px solid #2a7d81;
+  border-right: 1.5px solid #2a7d81;
+  opacity: 0.85;
+}
+
+.sw-hero-slider-native {
+  position: absolute;
+  inset: 22px 0 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  z-index: 4;
+}
+
+.sw-hero-slider-native:active {
+  cursor: grabbing;
+}
+
+.sw-hero-slider-stage:hover .sw-hero-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow:
+    0 0 0 6px rgba(133, 206, 209, 0.48),
+    0 6px 14px rgba(11, 21, 38, 0.28);
+}
+
+.sw-hero-slider-stage:has(.sw-hero-slider-native:focus-visible)
+  .sw-hero-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 7px #2a7d81;
+}
+
+.sw-hero-slider-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #2a7d81;
+}
+
+/* ── Medidor segmentado de solo lectura (Presupuesto instantáneo) ───────────── */
+
+.sw-meter-box {
+  margin: 12px 0 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #b6c2cc;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: default;
+  user-select: none;
+}
+
+.sw-meter-box--overloaded {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.sw-meter-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sw-meter-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #216468;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.sw-meter-box--overloaded .sw-meter-live-tag {
+  background: #ffffff;
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.sw-meter-pct-badge {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0b1526;
+}
+
+.sw-meter-box--overloaded .sw-meter-pct-badge {
+  color: #dc2626;
+}
+
+.sw-meter-segments {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+  height: 18px;
+}
+
+.sw-meter-seg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  transition: background-color 180ms ease;
+}
+
+.sw-meter-seg--empty {
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+}
+
+.sw-meter-seg--ok {
+  background: #2a7d81;
+}
+
+.sw-meter-seg--warn {
+  background: #d97706;
+}
+
+.sw-meter-seg--danger {
+  background: #dc2626;
+}
+
+.sw-meter-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* ── Medidor de 4 celdas independientes por día (Horizonte de respaldo) ────── */
+
+.sw-days-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: default;
+  user-select: none;
+}
+
+.sw-days-meter-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sw-days-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sw-day-cell {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #b6c2cc;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-day-cell.is-complete {
+  border-color: #2a7d81;
+  background: #eef8f9;
+}
+
+.sw-day-cell.is-partial {
+  border-color: #85ced1;
+  background: #ffffff;
+}
+
+.sw-day-cell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.sw-day-cell-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0b1526;
+}
+
+.sw-day-cell-hours {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.sw-day-cell-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #edf1f4;
+  overflow: hidden;
+}
+
+.sw-day-cell-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: #2a7d81;
+  transition: width 220ms ease;
+}
+
+.sw-day-cell-status {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.sw-day-cell.is-complete .sw-day-cell-status {
+  color: #216468;
+}
+
+/* ── Tarjetas de electrodomésticos con cantidades 0–5 ───────────────────────── */
+
+.sw-tech-appliance-card {
+  border-radius: 14px;
+  border: 1px solid #64748b;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.sw-tech-appliance-card:hover {
+  border-color: #2a7d81;
+  background: #f8fafc;
+}
+
+.sw-tech-appliance-card.is-active {
+  border-color: #2a7d81;
+  background: #eef8f9;
+  box-shadow: inset 0 0 0 1px #2a7d81;
+}
+
+.sw-tech-appliance-main {
+  appearance: none;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sw-tech-appliance-main:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: -2px;
+}
+
+.sw-tech-appliance-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sw-tech-appliance-card.is-active .sw-tech-appliance-icon {
+  color: #2a7d81;
+}
+
+.sw-tech-appliance-qty-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0b1526;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sw-tech-appliance-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-top: 1px solid rgba(42, 125, 129, 0.24);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.sw-tech-qty-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #b6c2cc;
+  background: #ffffff;
+  color: #0b1526;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.sw-tech-qty-btn:hover:not(:disabled) {
+  border-color: #2a7d81;
+  background: #85ced1;
+  color: #04262b;
+}
+
+.sw-tech-qty-btn:disabled {
+  background: #edf1f4;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.sw-tech-qty-readout {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0b1526;
+}
+
+@media (max-width: 720px) {
+  .sw-days-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
