@@ -76,7 +76,7 @@ describe("financiamiento-logic", () => {
     expect(result.isSelfFinancing).toBe(false);
   });
 
-  it("calcula el 10 % de descuento exacto y hitos 50/50 para pago por transferencia", () => {
+  it("calcula el 10 % de descuento exacto y hitos 75/25 para pago por transferencia", () => {
     const result = computeFinancingSimulation({
       paymentMode: "transferencia",
       bankId: "santander",
@@ -89,8 +89,8 @@ describe("financiamiento-logic", () => {
     expect(result.transferDiscountRate).toBe(TRANSFER_DISCOUNT_RATE);
     expect(result.transferDiscountClp).toBe(600_000);
     expect(result.transferFinalTotalClp).toBe(5_400_000);
-    expect(result.transferFirstMilestoneClp).toBe(2_700_000);
-    expect(result.transferSecondMilestoneClp).toBe(2_700_000);
+    expect(result.transferFirstMilestoneClp).toBe(4_050_000);
+    expect(result.transferSecondMilestoneClp).toBe(1_350_000);
     expect(result.annualSavingsClp).toBe(1_500_000);
     expect(result.transferPaybackYears).toBe(3.6);
   });
@@ -151,7 +151,7 @@ describe("financiamiento-logic", () => {
       installments: null,
       downPaymentPct: 0,
       summaryLabel:
-        "Plan seleccionado: Transferencia 50/50 · 10 % de descuento",
+        "Plan seleccionado: Transferencia 75/25 · 10 % de descuento",
     });
 
     expect(parseCotizadorPlanFromSearch("")).toBeNull();

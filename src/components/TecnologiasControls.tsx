@@ -173,13 +173,7 @@ export function CapacitySegmentMeter({
           const isFilled = idx < filledCount;
           let segTone = "empty";
           if (isFilled) {
-            if (isOverloaded) {
-              segTone = "danger";
-            } else if (idx >= 16) {
-              segTone = "warn";
-            } else {
-              segTone = "ok";
-            }
+            segTone = isOverloaded ? "danger" : "ok";
           }
           return (
             <span

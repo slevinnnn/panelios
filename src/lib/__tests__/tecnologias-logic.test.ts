@@ -49,15 +49,16 @@ describe("tecnologias-data (RF-5, RF-7, RF-9, RF-13, RF-19, RF-21, RF-22, RF-24)
   it("define las 4 pestañas en orden y nombre exacto", () => {
     expect(TECH_TAB_KEYS).toEqual(["paneles", "inversor", "bateria", "anclaje"]);
     expect(TECH_CATALOG.paneles.tabLabel).toBe("01 Paneles 585W+");
-    expect(TECH_CATALOG.inversor.tabLabel).toBe("02 Inversor Huawei");
-    expect(TECH_CATALOG.bateria.tabLabel).toBe("03 Batería Huawei LUNA2000");
+    expect(TECH_CATALOG.inversor.tabLabel).toBe("02 Inversor");
+    expect(TECH_CATALOG.bateria.tabLabel).toBe("03 Batería");
     expect(TECH_CATALOG.anclaje.tabLabel).toBe("04 Anclaje Panelios");
   });
 
   it("expone exactamente los 4 modelos oficiales y 5 rutas locales bajo /assets/tecnologias/", () => {
     expect(TECH_CATALOG.paneles.modelName).toBe(
-      "Paneles Monocristalinos 585W+ N-Type Half-Cell",
+      "Paneles Monocristalinos 585W+",
     );
+    expect(TECH_CATALOG.paneles.categoryLabel).toBe("");
     expect(TECH_CATALOG.inversor.modelName).toBe(
       "Inversor Huawei SUN2000 Híbrido L1",
     );
@@ -209,13 +210,13 @@ describe("tecnologias-data (RF-5, RF-7, RF-9, RF-13, RF-19, RF-21, RF-22, RF-24)
 });
 
 describe("Pestaña 01 — Simulador de Paneles 585 W (RF-10, RF-11, RF-13, RF-14, CL-1, CL-2, CL-7)", () => {
-  it("acota la cantidad de paneles en [1, 12] con valor inicial 2", () => {
+  it("acota la cantidad de paneles en [1, 18] con valor inicial 2", () => {
     expect(PANEL_MIN_COUNT).toBe(1);
-    expect(PANEL_MAX_COUNT).toBe(12);
+    expect(PANEL_MAX_COUNT).toBe(18);
     expect(PANEL_DEFAULT_COUNT).toBe(2);
     expect(clampPanelCount(0)).toBe(1);
     expect(clampPanelCount(-5)).toBe(1);
-    expect(clampPanelCount(13)).toBe(12);
+    expect(clampPanelCount(19)).toBe(18);
     expect(clampPanelCount(6.4)).toBe(6);
     expect(clampPanelCount(Number.NaN)).toBe(1);
   });
@@ -276,21 +277,21 @@ describe("Pestaña 01 — Simulador de Paneles 585 W (RF-10, RF-11, RF-13, RF-14
     expect(multiQty.activeLoadWatts).toBe(750);
   });
 
-  it("cumple CL-1 techo 12: si requiredPanels > 12 o N = 12 sobrecargado, bloquea botón de agregado", () => {
-    const overloadBeyond12 = computePanelsSimulationFromLoad(10, "invierno", 3500);
-    expect(overloadBeyond12.isOverloaded).toBe(true);
-    expect(overloadBeyond12.requiredPanels).toBe(14);
-    expect(overloadBeyond12.recommendedAddCount).toBe(0);
-    expect(overloadBeyond12.exceedsMaxCapacity).toBe(true);
+  it("cumple CL-1 techo 18: si requiredPanels > 18 o N = 18 sobrecargado, bloquea botón de agregado", () => {
+    const overloadBeyond18 = computePanelsSimulationFromLoad(16, "invierno", 5200);
+    expect(overloadBeyond18.isOverloaded).toBe(true);
+    expect(overloadBeyond18.requiredPanels).toBe(20);
+    expect(overloadBeyond18.recommendedAddCount).toBe(0);
+    expect(overloadBeyond18.exceedsMaxCapacity).toBe(true);
 
-    const atCeiling = computePanelsSimulationFromLoad(12, "invierno", 3500);
+    const atCeiling = computePanelsSimulationFromLoad(18, "invierno", 5200);
     expect(atCeiling.isOverloaded).toBe(true);
     expect(atCeiling.recommendedAddCount).toBe(0);
     expect(atCeiling.exceedsMaxCapacity).toBe(true);
     expect(atCeiling.canIncrement).toBe(false);
   });
 
-  it("cumple CL-2 y CL-7: 0 artefactos activos no divide por cero ni alerta sobrecarga, y deshabilita límites 1 y 12", () => {
+  it("cumple CL-2 y CL-7: 0 artefactos activos no divide por cero ni alerta sobrecarga, y deshabilita límites 1 y 18", () => {
     const empty = computePanelsSimulation(1, "invierno", []);
     expect(empty.activeLoadWatts).toBe(0);
     expect(empty.isOverloaded).toBe(false);
@@ -299,7 +300,7 @@ describe("Pestaña 01 — Simulador de Paneles 585 W (RF-10, RF-11, RF-13, RF-14
     expect(empty.canDecrement).toBe(false);
     expect(empty.canIncrement).toBe(true);
 
-    const max = computePanelsSimulation(12, "verano", []);
+    const max = computePanelsSimulation(18, "verano", []);
     expect(max.canDecrement).toBe(true);
     expect(max.canIncrement).toBe(false);
   });

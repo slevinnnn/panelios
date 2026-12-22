@@ -11,13 +11,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CloudRain, Minus, Plus, Sun } from "lucide-react";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TecnologiasCanvas25D } from "@/components/TecnologiasCanvas25D";
 import {
-  BackupDaysMeter,
   CapacitySegmentMeter,
   HeroFloatingSlider,
 } from "@/components/TecnologiasControls";
@@ -411,6 +411,33 @@ function SolarCurveChart({
         role="img"
         aria-label={`Curva solar horaria de 07:00 a 19:00 para ${panelCount} paneles: pico de ${formatIntCL(peakSummer)} W en Verano y ${formatIntCL(peakWinter)} W en Invierno`}
       >
+        <defs>
+          <linearGradient
+            id="sw-solar-grad-summer"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="1"
+          >
+            <stop offset="0%" stopColor="#eab308" stopOpacity="0.42" />
+            <stop offset="45%" stopColor="#fde047" stopOpacity="0.16" />
+            <stop offset="80%" stopColor="#fef08a" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#fef9c3" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient
+            id="sw-solar-grad-winter"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="1"
+          >
+            <stop offset="0%" stopColor="#facc15" stopOpacity="0.34" />
+            <stop offset="48%" stopColor="#fde047" stopOpacity="0.12" />
+            <stop offset="82%" stopColor="#fef08a" stopOpacity="0.03" />
+            <stop offset="100%" stopColor="#fef9c3" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
         {/* Líneas guía horizontales */}
         {[0, 0.5, 1].map((ratio) => {
           const y = padTop + plotH * (1 - ratio);
@@ -436,9 +463,14 @@ function SolarCurveChart({
           );
         })}
 
-        {/* Área destacada de la estación activa */}
+        {/* Área destacada de la estación activa con degradado vertical solar */}
         <path
           d={activeArea}
+          fill={
+            season === "verano"
+              ? "url(#sw-solar-grad-summer)"
+              : "url(#sw-solar-grad-winter)"
+          }
           className={
             season === "verano"
               ? "sw-tech-curve-area--summer"
@@ -1130,9 +1162,6 @@ export function TecnologiasLab() {
                   </div>
 
                   <div className="sw-tech-season-card">
-                    <span className="sw-tech-control-label">
-                      Estación del año en Santiago
-                    </span>
                     <div
                       className="sw-tech-segmented"
                       role="group"
@@ -1202,7 +1231,7 @@ export function TecnologiasLab() {
                           {formatIntCL(panelsSim.activeLoadWatts)} W
                         </strong>
                       </div>
-                      <div className="sw-tech-budget-metric">
+                      <div className="sw-tech-budget-metric sw-tech-budget-metric--right">
                         <span>Disponible ahora</span>
                         <strong
                           data-testid="panels-available-readout"
@@ -1236,7 +1265,7 @@ export function TecnologiasLab() {
                         ) : (
                           <p>
                             Esta demanda excede la capacidad máxima del
-                            simulador residencial (12 paneles). Diseñamos
+                            simulador residencial (18 paneles). Diseñamos
                             sistemas a medida para consumos mayores.
                           </p>
                         )}
@@ -1623,15 +1652,7 @@ export function TecnologiasLab() {
                   </div>
                 </div>
 
-                {/* Medidor multi-día Día 1 .. Día 4+ (96 h) en 4 celdas independientes */}
-                <div className="sw-tech-timeline-card">
-                  <BackupDaysMeter
-                    timelinePct={batterySim.timelinePct}
-                    autonomyHours={batterySim.autonomyHours}
-                  />
-                </div>
-
-                {/* 4 Modos de Casa + 8 artefactos propios */}
+                {/* 4 Modos de Casa + 12 artefactos propios */}
                 <div className="sw-tech-budget-card">
                   <h3 className="sw-tech-subcard-title">
                     Modos de casa predefinidos
@@ -1868,9 +1889,11 @@ export function TecnologiasLab() {
               </div>
 
               <div className="sw-tech-product-body">
-                <span className="sw-tech-product-category">
-                  {activeProduct.categoryLabel}
-                </span>
+                {activeProduct.categoryLabel ? (
+                  <span className="sw-tech-product-category">
+                    {activeProduct.categoryLabel}
+                  </span>
+                ) : null}
                 <h3 className="sw-tech-product-title">
                   {activeProduct.modelName}
                 </h3>
@@ -1921,70 +1944,77 @@ export function TecnologiasLab() {
         </div>
       </div>
 
-      {/* Cajón lateral modal accesible (z-index: 120, sobre Navbar 100 y lluvia 50) */}
-      {drawerOpen ? (
-        <div className="sw-tech-drawer-root">
-          <div
-            data-testid="tech-drawer-backdrop"
-            className="sw-tech-drawer-backdrop"
-            aria-hidden="true"
-            onClick={closeDrawer}
-          />
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tech-drawer-title"
-            className="sw-tech-drawer-panel"
-            onKeyDown={handleDrawerKeyDown}
-          >
-            <div className="sw-tech-drawer-header">
-              <div>
-                <span className="sw-tech-drawer-category">
-                  {activeProduct.categoryLabel}
-                </span>
-                <h2 id="tech-drawer-title" className="sw-tech-drawer-title">
-                  {activeProduct.modelName}
-                </h2>
+      {/* Cajón lateral modal accesible montado en document.body vía portal (z-index: 250, sobre Navbar 100) */}
+      {drawerOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="sw-tech-drawer-root">
+              <div
+                data-testid="tech-drawer-backdrop"
+                className="sw-tech-drawer-backdrop"
+                aria-hidden="true"
+                onClick={closeDrawer}
+              />
+              <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="tech-drawer-title"
+                className="sw-tech-drawer-panel"
+                onKeyDown={handleDrawerKeyDown}
+              >
+                <div className="sw-tech-drawer-header">
+                  <div>
+                    {activeProduct.categoryLabel ? (
+                      <span className="sw-tech-drawer-category">
+                        {activeProduct.categoryLabel}
+                      </span>
+                    ) : null}
+                    <h2 id="tech-drawer-title" className="sw-tech-drawer-title">
+                      {activeProduct.modelName}
+                    </h2>
+                  </div>
+                  <button
+                    ref={closeDrawerBtnRef}
+                    type="button"
+                    className="sw-tech-drawer-close"
+                    aria-label="Cerrar especificaciones técnicas"
+                    onClick={closeDrawer}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="sw-tech-drawer-body">
+                  <p className="sw-tech-drawer-summary">
+                    {activeProduct.summary}
+                  </p>
+
+                  <table className="sw-tech-spec-table">
+                    <tbody>
+                      {activeProduct.specSheet.map((row) => (
+                        <tr key={row.label}>
+                          <th scope="row">{row.label}</th>
+                          <td className="tabular-num">{row.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="sw-tech-drawer-footer">
+                  <Link
+                    href="/cotizador"
+                    className="sw-tech-drawer-cta"
+                    onClick={closeDrawer}
+                  >
+                    Cotizar con esta tecnología
+                  </Link>
+                </div>
               </div>
-              <button
-                ref={closeDrawerBtnRef}
-                type="button"
-                className="sw-tech-drawer-close"
-                aria-label="Cerrar especificaciones técnicas"
-                onClick={closeDrawer}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="sw-tech-drawer-body">
-              <p className="sw-tech-drawer-summary">{activeProduct.summary}</p>
-
-              <table className="sw-tech-spec-table">
-                <tbody>
-                  {activeProduct.specSheet.map((row) => (
-                    <tr key={row.label}>
-                      <th scope="row">{row.label}</th>
-                      <td className="tabular-num">{row.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="sw-tech-drawer-footer">
-              <Link
-                href="/cotizador"
-                className="sw-tech-drawer-cta"
-                onClick={closeDrawer}
-              >
-                Cotizar con esta tecnología
-              </Link>
-            </div>
-          </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   );
 }

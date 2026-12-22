@@ -51,9 +51,11 @@ describe("FinanciamientoPage (/financiamiento)", () => {
       ),
     ).toBe(true);
 
-    // Hero split: imagen derecha y 3 cifras (10 %, 48, 24)
+    // Hero split: imagen derecha, badge limpio y 3 cifras (10 %, 48, 24)
     const heroImg = container.querySelector<HTMLImageElement>(".sw-fin-hero-img");
     expect(heroImg).toHaveAttribute("src", "/assets/plates/pillar-1-ahorro.jpg");
+    const heroPill = container.querySelector<HTMLElement>(".sw-fin-hero-pill");
+    expect(heroPill?.textContent?.trim()).toBe("Financiamiento residencial");
     const heroText =
       container.querySelector('[data-financiamiento-section="hero"]')
         ?.textContent ?? "";
@@ -62,7 +64,14 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(heroText).toContain("Cuotas con convenio");
     expect(heroText).toContain("24");
 
-    // 3 tarjetas de pago: La que más ahorra, La más flexible, Con pago inicial (con íconos y sin texto redundante en Tarjeta 1)
+    // 3 tarjetas de pago: título actualizado y hitos 75 % / 25 % en Tarjeta 1
+    const plansHeading = container.querySelector<HTMLElement>(
+      '[data-financiamiento-section="plans"] h2',
+    );
+    expect(plansHeading).toHaveAttribute(
+      "aria-label",
+      "3 formas de pagar tu solución solar",
+    );
     const planCards = Array.from(
       container.querySelectorAll<HTMLElement>("article.sw-fin-plan-card"),
     );
@@ -70,10 +79,14 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(planCards[0].textContent).toContain("La que más ahorra");
     expect(planCards[0].textContent).toContain("10 % de descuento");
     expect(planCards[0].textContent).not.toContain("Transferencia bancaria · 50 % / 50 %");
-    expect(planCards[0].textContent).toContain("Pagas el 50 % al iniciar la instalación.");
-    expect(planCards[0].textContent).toContain(
-      "Pagas el 50 % restante al finalizar la instalación en tu casa.",
-    );
+    const card0Items = Array.from(
+      planCards[0].querySelectorAll<HTMLLIElement>("li"),
+    ).map((li) => li.textContent?.trim());
+    expect(card0Items).toEqual([
+      "10 % de descuento directo sobre el total de tu proyecto.",
+      "Pagas el 75 % al iniciar la instalación.",
+      "Pagas el 25 % restante al finalizar la instalación en tu casa.",
+    ]);
     expect(
       planCards[0].querySelector('[data-plan-icon="savings"]'),
     ).toBeInTheDocument();
@@ -89,7 +102,12 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     ).toBeInTheDocument();
     expect(container.querySelector(".sw-fin-transfer-banner")).toBeNull();
 
-    // Autopago solar con foto del proyecto (sin grilla de 4 pasos)
+    // Autopago solar con foto del proyecto y palabra «generan» acentuada en color de marca
+    const accentWord = container.querySelector<HTMLElement>(
+      '[data-financiamiento-section="self-pay"] .sw-fin-accent-word',
+    );
+    expect(accentWord).not.toBeNull();
+    expect(accentWord?.textContent?.trim()).toBe("generan");
     const aboutImg = container.querySelector<HTMLImageElement>(
       ".sw-fin-about-img",
     );
@@ -100,7 +118,7 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(container.querySelector(".sw-fin-steps-grid")).toBeNull();
   });
 
-  it("muestra valor neto a pagar en grande, elimina Pie inicial e Interés total del resumen, actualiza cuota, % cubierto y modo transferencia 50/50", () => {
+  it("muestra valor neto a pagar en grande, elimina Pie inicial e Interés total del resumen, actualiza cuota, % cubierto y modo transferencia 75/25", () => {
     const { container } = render(<FinanciamientoPage />);
 
     // Por defecto: On-Grid $5.200.000, Santander, 48 cuotas, pie 0 %, cuenta de luz $110.000
@@ -161,9 +179,9 @@ describe("FinanciamientoPage (/financiamiento)", () => {
       "/cotizador?sistema=On-Grid&pago=cuotas&banco=itau&cuotas=48&pie=25",
     );
 
-    // Cambiar a Transferencia 50/50 (-10 %)
+    // Cambiar a Transferencia 75/25 (-10 %)
     fireEvent.click(
-      screen.getByRole("tab", { name: /Transferencia 50\/50/i }),
+      screen.getByRole("tab", { name: /Transferencia 75\/25/i }),
     );
     expect(screen.getByTestId("financing-transfer-total")).toHaveTextContent(
       "$4.680.000",

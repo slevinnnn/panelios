@@ -25,7 +25,7 @@ import {
 // ── Constantes del modelo determinista ───────────────────────────────────────
 
 export const PANEL_MIN_COUNT = 1;
-export const PANEL_MAX_COUNT = 12;
+export const PANEL_MAX_COUNT = 18;
 export const PANEL_DEFAULT_COUNT = 2;
 export const PANEL_RATED_WATTS = 585;
 export const APPLIANCE_MAX_QTY = 5;

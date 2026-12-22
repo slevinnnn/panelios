@@ -399,10 +399,11 @@ describe("Auditoría integral Spec 013 T6 — paleta, marca, ausencia de Pylonte
     expect(violations).toEqual([]);
   });
 
-  it("mantiene 0 menciones a US5000 y Solar Wave en el DOM renderizado de /tecnologias y conserva exactamente los 3 enlaces de Empresa en Footer (Financiamiento, Nosotros, Cotizador)", () => {
+  it("mantiene 0 menciones a US5000 y Solar Wave en el DOM renderizado de /tecnologias y conserva exactamente los 4 enlaces de Empresa en Footer (Financiamiento, Nosotros, Postventa, Cotizador)", () => {
     expect(FOOTER_NAV_LINKS).toEqual([
       { key: "financiamiento", label: "Financiamiento", href: "/financiamiento" },
       { key: "nosotros", label: "Nosotros", href: "/nosotros" },
+      { key: "postventa", label: "Postventa", href: "/postventa" },
       { key: "cotizador", label: "Cotizador", href: "/cotizador" },
     ]);
 
@@ -433,6 +434,7 @@ describe("Auditoría integral Spec 013 T6 — paleta, marca, ausencia de Pylonte
     ).toEqual([
       { label: "Financiamiento", href: "/financiamiento" },
       { label: "Nosotros", href: "/nosotros" },
+      { label: "Postventa", href: "/postventa" },
       { label: "Cotizador", href: "/cotizador" },
     ]);
   });

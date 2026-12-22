@@ -253,7 +253,7 @@ export function computeFinancingSimulation(
     0,
     projectAmountClp - transferDiscountClp,
   );
-  const transferFirstMilestoneClp = Math.round(transferFinalTotalClp / 2);
+  const transferFirstMilestoneClp = Math.round(transferFinalTotalClp * 0.75);
   const transferSecondMilestoneClp =
     transferFinalTotalClp - transferFirstMilestoneClp;
 
@@ -351,7 +351,7 @@ export function parseCotizadorPlanFromSearch(
       installments: null,
       downPaymentPct: 0,
       summaryLabel:
-        "Plan seleccionado: Transferencia 50/50 · 10 % de descuento",
+        "Plan seleccionado: Transferencia 75/25 · 10 % de descuento",
     };
   }
 

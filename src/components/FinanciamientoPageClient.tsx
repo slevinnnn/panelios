@@ -333,7 +333,7 @@ export function FinanciamientoPageClient() {
                 id={`${baseId}-plans-title`}
                 className="sw-fin-section-title"
                 baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-                text="Tres formas claras de pagar tu sistema solar"
+                text="3 formas de pagar tu solución solar"
               />
               <ScrollReveal
                 as="p"
@@ -457,7 +457,11 @@ export function FinanciamientoPageClient() {
                 id={`${baseId}-selfpay-title`}
                 className="sw-fin-section-title"
                 baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-                text={FINANCIAMIENTO_SELF_PAY.headline}
+                segments={[
+                  { text: "Tus paneles " },
+                  { text: "generan", className: "sw-fin-accent-word" },
+                  { text: " el ahorro que ayuda a pagar tus cuotas." },
+                ]}
               />
               <ScrollReveal
                 as="p"
@@ -543,7 +547,7 @@ export function FinanciamientoPageClient() {
                 className={`sw-fin-mode-tab${paymentMode === "transferencia" ? " is-active" : ""}`}
                 onClick={() => setPaymentMode("transferencia")}
               >
-                Transferencia 50/50 (-{TRANSFER_DISCOUNT_PCT} %)
+                Transferencia 75/25 (-{TRANSFER_DISCOUNT_PCT} %)
               </button>
             </div>
           </div>
@@ -660,11 +664,11 @@ export function FinanciamientoPageClient() {
                 </>
               ) : (
                 <div className="sw-fin-transfer-callout">
-                  <strong>Transferencia 50 % / 50 % con 10 % de descuento:</strong>{" "}
-                  pagas el 50 % ({formatClp(simulation.transferFirstMilestoneClp)})
-                  antes de iniciar la instalación y el 50 % restante (
+                  <strong>Transferencia 75 % / 25 % con 10 % de descuento:</strong>{" "}
+                  pagas el 75 % ({formatClp(simulation.transferFirstMilestoneClp)})
+                  al iniciar la instalación y el 25 % restante (
                   {formatClp(simulation.transferSecondMilestoneClp)}) al
-                  terminarla, ahorrando{" "}
+                  finalizarla, ahorrando{" "}
                   <strong>{formatClp(simulation.transferDiscountClp)}</strong>{" "}
                   de forma inmediata.
                 </div>
@@ -785,7 +789,7 @@ export function FinanciamientoPageClient() {
                     <>
                       <Landmark size={14} aria-hidden="true" />
                       <span>
-                        Transferencia 50/50 · {TRANSFER_DISCOUNT_PCT} % dcto.
+                        Transferencia 75/25 · {TRANSFER_DISCOUNT_PCT} % dcto.
                       </span>
                     </>
                   )}
@@ -866,7 +870,7 @@ export function FinanciamientoPageClient() {
                 <div className="sw-fin-breakdown">
                   <div className="sw-fin-breakdown-item">
                     <span className="sw-fin-breakdown-key">
-                      50 % antes de instalar
+                      75 % al iniciar
                     </span>
                     <span className="sw-fin-breakdown-val">
                       {formatClp(simulation.transferFirstMilestoneClp)}
@@ -874,7 +878,7 @@ export function FinanciamientoPageClient() {
                   </div>
                   <div className="sw-fin-breakdown-item">
                     <span className="sw-fin-breakdown-key">
-                      50 % al terminar
+                      25 % al finalizar
                     </span>
                     <span className="sw-fin-breakdown-val">
                       {formatClp(simulation.transferSecondMilestoneClp)}
@@ -979,7 +983,7 @@ export function FinanciamientoPageClient() {
                 ) : (
                   <p className="sw-fin-selfpay-summary">
                     Con el <strong>{TRANSFER_DISCOUNT_PCT} % de descuento</strong>{" "}
-                    (50 % al iniciar y 50 % al terminar) y un ahorro estimado de{" "}
+                    (75 % al iniciar y 25 % al finalizar) y un ahorro estimado de{" "}
                     <strong>
                       {formatClp(simulation.annualSavingsClp)} al año
                     </strong>{" "}

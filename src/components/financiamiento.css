@@ -312,6 +312,10 @@
   text-wrap: balance;
 }
 
+.sw-fin-accent-word {
+  color: #2a7d81;
+}
+
 .sw-fin-section-lead {
   font-size: clamp(0.95rem, 1.2vw, 1.04rem);
   line-height: 1.6;

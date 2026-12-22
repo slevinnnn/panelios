@@ -140,8 +140,8 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
     shortLabel: "Paneles 585W+",
     hoverDescription:
       "Captan la radiación solar y generan electricidad limpia para tu hogar incluso en días nublados de invierno.",
-    categoryLabel: "Generación fotovoltaica",
-    modelName: "Paneles Monocristalinos 585W+ N-Type Half-Cell",
+    categoryLabel: "",
+    modelName: "Paneles Monocristalinos 585W+",
     summary:
       "Módulos monocristalinos de celda partida N-Type con mayor estabilidad térmica y alto rendimiento bajo radiación difusa de invierno en Santiago.",
     imageSrc: TECH_IMAGE_PATHS.paneles,
@@ -174,7 +174,7 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
       },
     ],
     specSheet: [
-      { label: "Modelo", value: "Paneles Monocristalinos 585W+ N-Type Half-Cell" },
+      { label: "Modelo", value: "Paneles Monocristalinos 585W+" },
       { label: "Potencia máxima nominal (Pmax)", value: "585W+ (condiciones STC)" },
       { label: "Tecnología de celda", value: "Monocristalino N-Type TOPCon Half-Cell" },
       { label: "Eficiencia del módulo", value: "22,6 %" },
@@ -190,8 +190,8 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
   inversor: {
     id: "inversor",
     code: "02",
-    tabLabel: "02 Inversor Huawei",
-    shortLabel: "Inversor Huawei",
+    tabLabel: "02 Inversor",
+    shortLabel: "Inversor",
     hoverDescription:
       "Convierte la energía solar para tu casa y activa respaldo automático en menos de 10 ms ante cortes de luz.",
     categoryLabel: "Conversión y respaldo híbrido",
@@ -245,8 +245,8 @@ export const TECH_CATALOG: Readonly<Record<TechTabKey, TechProductSpec>> = {
   bateria: {
     id: "bateria",
     code: "03",
-    tabLabel: "03 Batería Huawei LUNA2000",
-    shortLabel: "Batería Huawei LUNA2000",
+    tabLabel: "03 Batería",
+    shortLabel: "Batería",
     hoverDescription:
       "Almacena tus excedentes solares en módulos silenciosos para seguir con energía de noche o ante cortes.",
     categoryLabel: "Almacenamiento modular LFP",

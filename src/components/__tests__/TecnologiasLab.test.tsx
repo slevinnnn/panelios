@@ -111,8 +111,8 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(tabs).toHaveLength(4);
     expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual([
       "01 Paneles 585W+",
-      "02 Inversor Huawei",
-      "03 Batería Huawei LUNA2000",
+      "02 Inversor",
+      "03 Batería",
       "04 Anclaje Panelios",
     ]);
     expect(
@@ -121,8 +121,8 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       ),
     ).toEqual([
       "Paneles 585W+",
-      "Inversor Huawei",
-      "Batería Huawei LUNA2000",
+      "Inversor",
+      "Batería",
       "Anclaje Panelios",
     ]);
     expect(
@@ -181,10 +181,10 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(document.activeElement).toBe(tabs[0]);
   });
 
-  it("Pestaña 01: muestra UNA SOLA imagen de panel sobre el selector incluso en N=6 y N=12, valida límites 1..12, curva solar, lluvia invernal, sobrecarga + Agregar K y 0 W", () => {
+  it("Pestaña 01: muestra UNA SOLA imagen de panel sobre el selector incluso en N=6 y N=18, omite el texto de estación, alinea Disponible ahora a la derecha, valida límites 1..18, curva solar, lluvia invernal, sobrecarga + Agregar K y 0 W", () => {
     const { container } = render(<TecnologiasLab />);
 
-    // Estado inicial: 2 paneles, Verano, 250 W activos, sin lluvia ni badge aqua sobre el preview
+    // Estado inicial: 2 paneles, Verano, 250 W activos, sin lluvia ni badge sobre el preview ni texto de estación
     const previewBox = screen.getByTestId("panels-single-preview");
     expect(within(previewBox).getAllByRole("img")).toHaveLength(1);
     expect(within(previewBox).getByRole("img")).toHaveAttribute(
@@ -192,6 +192,10 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       TECH_CATALOG.paneles.imageSrc,
     );
     expect(previewBox.querySelector(".sw-tech-single-preview-badge")).toBeNull();
+    expect(container.querySelector(".sw-tech-product-category")).toBeNull();
+    expect(container.textContent).not.toContain("Generación fotovoltaica");
+    expect(container.textContent).not.toContain("N-Type Half-Cell");
+    expect(container.textContent).not.toContain("Estación del año en Santiago");
 
     // Presupuesto instantáneo vs. electrodomésticos va inmediatamente después de la fila de selección y antes de la curva solar
     const simStack = container.querySelector(".sw-tech-sim-stack");
@@ -202,8 +206,10 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(stackChildren[2]).toHaveClass("sw-tech-curve-card");
     expect(container.querySelector("[data-winter-rain='true']")).toBeNull();
     expect(screen.getByTestId("panels-load-readout")).toHaveTextContent("250 W");
-    expect(screen.getByTestId("panels-available-readout")).toHaveTextContent(
-      "1.170 W",
+    const availableReadout = screen.getByTestId("panels-available-readout");
+    expect(availableReadout).toHaveTextContent("1.170 W");
+    expect(availableReadout.parentElement).toHaveClass(
+      "sw-tech-budget-metric--right",
     );
 
     // Curva solar SVG 07:00-19:00 presente
@@ -217,11 +223,12 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     const slider = screen.getByRole("slider", {
       name: /Cantidad de paneles solares/i,
     });
+    expect(slider).toHaveAttribute("max", "18");
     fireEvent.change(slider, { target: { value: "6" } });
     expect(within(previewBox).getAllByRole("img")).toHaveLength(1);
 
-    // Subir a 12 paneles -> botón + deshabilitado y sigue habiendo UNA SOLA imagen
-    fireEvent.change(slider, { target: { value: "12" } });
+    // Subir a 18 paneles -> botón + deshabilitado y sigue habiendo UNA SOLA imagen
+    fireEvent.change(slider, { target: { value: "18" } });
     expect(within(previewBox).getAllByRole("img")).toHaveLength(1);
     const incBtn = screen.getByRole("button", {
       name: /Aumentar cantidad de paneles/i,
@@ -302,7 +309,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
   it("Pestaña 02: simula los 3 momentos, Reserva intocable 10%–80% y corte de luz < 10 ms reversible (RF-15 a RF-18, CL-4)", () => {
     render(<TecnologiasLab />);
 
-    fireEvent.click(screen.getByRole("tab", { name: /02 Inversor Huawei/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /02 Inversor/i }));
 
     // Estado inicial: Mediodía Solar, Reserva 30%, SoC 85%
     expect(screen.getByTestId("inverter-soc-readout")).toHaveTextContent("85 %");
@@ -338,7 +345,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     const { container } = render(<TecnologiasLab />);
 
     fireEvent.click(
-      screen.getByRole("tab", { name: /03 Batería Huawei LUNA2000/i }),
+      screen.getByRole("tab", { name: /03 Batería/i }),
     );
 
     const previewBox = screen.getByTestId("battery-single-preview");
@@ -378,8 +385,12 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     expect(activeHouseBtn).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("battery-load-readout")).toHaveTextContent("690 W");
 
+    // La tarjeta redundante de Horizonte de respaldo continuo fue eliminada
+    expect(screen.queryByTestId("backup-days-meter")).toBeNull();
+    expect(container.textContent).not.toContain(
+      "Horizonte de respaldo continuo",
+    );
     // Personalizar encendiendo Carga Celulares (+20 W -> 710 W): se desmarca el modo y aparece Personalizado (CL-5)
-    expect(screen.getByTestId("backup-days-meter")).toBeInTheDocument();
     const phonesCard = container.querySelector(
       '[data-appliance-id="carga-celulares"]',
     )!;
@@ -481,7 +492,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
 
     // Cambiar a Batería -> lluvia se desmonta de inmediato
     fireEvent.click(
-      screen.getByRole("tab", { name: /03 Batería Huawei LUNA2000/i }),
+      screen.getByRole("tab", { name: /03 Batería/i }),
     );
     expect(container.querySelector("[data-winter-rain='true']")).toBeNull();
 
@@ -500,7 +511,7 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
 
     // Volver a Batería -> conserva 3 módulos
     fireEvent.click(
-      screen.getByRole("tab", { name: /03 Batería Huawei LUNA2000/i }),
+      screen.getByRole("tab", { name: /03 Batería/i }),
     );
     expect(
       screen.getByRole("slider", { name: /Cantidad de módulos de batería/i }),
@@ -519,6 +530,10 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("aria-labelledby");
+    expect(dialog.closest(".sw-tech-lab")).toBeNull();
+    expect(dialog.closest(".sw-tech-drawer-root")?.parentElement).toBe(
+      document.body,
+    );
     expect(document.body.style.overflow).toBe("hidden");
     expect(dialog).toHaveTextContent(TECH_CATALOG.paneles.modelName);
 
@@ -782,14 +797,14 @@ describe("TecnologiasLab (Spec 013 T4: RF-7 a RF-25, RNF-1, RNF-4 a RNF-6, CL-1 
       const observersCreatedBeforeSwitch = observers.length;
 
       // Alternar las 4 pestañas nunca re-observa ni revierte a hidden ninguno de los 5 nodos de revelación
-      fireEvent.click(screen.getByRole("tab", { name: /02 Inversor Huawei/i }));
+      fireEvent.click(screen.getByRole("tab", { name: /02 Inversor/i }));
       expect(container.querySelector("canvas")).not.toBeNull();
       for (const node of revealNodes) {
         expect(node).toHaveAttribute("data-reveal-state", "visible");
       }
 
       fireEvent.click(
-        screen.getByRole("tab", { name: /03 Batería Huawei LUNA2000/i }),
+        screen.getByRole("tab", { name: /03 Batería/i }),
       );
       expect(container.querySelector("canvas")).toBeNull();
       for (const node of revealNodes) {
@@ -1158,12 +1173,12 @@ describe("Acordeón fotográfico 100 % GPU de 4 tecnologías (Spec 016 T4: RF-1 
       /transform\s+950ms\s+cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)\s+0ms/i,
     );
 
-    // Anillo concéntrico de foco (:focus-visible) completo en los 4 lados (#2a7d81 + #85ced1)
+    // Anillo concéntrico de foco (:focus-visible) completo en los 4 lados (monocromático #0b1526 + #cbd5e1)
     expect(gpuCss).toMatch(/\.sw-tech-accordion-accent-ring/);
     expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-accent-clip\)/i);
     expect(gpuCss).toMatch(/clip-path:\s*var\(--gpu-focus-inner-clip\)/i);
-    expect(gpuCss).toMatch(/#2a7d81/i);
-    expect(gpuCss).toMatch(/#85ced1/i);
+    expect(gpuCss).toMatch(/#0b1526/i);
+    expect(gpuCss).toMatch(/#cbd5e1/i);
 
     // Anchos independientes de título (ranura comprimida ~16.41%) y descripción (ranura expandida ~50.76%)
     const titleRuleMatch = gpuCss.match(

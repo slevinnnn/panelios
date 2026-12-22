@@ -700,9 +700,9 @@ function renderInverterScene(
   if (sim.flows.inverterToBattery) {
     drawEnergyPath(
       pathInvToBat,
-      "rgba(133, 206, 209, 0.35)",
-      "#85ced1",
-      "#85ced1",
+      isDarkSky ? "rgba(248, 250, 252, 0.28)" : "rgba(11, 21, 38, 0.22)",
+      isDarkSky ? "#f8fafc" : "#0b1526",
+      isDarkSky ? "#cbd5e1" : "#475569",
       t,
       0.7,
       4,
@@ -711,9 +711,9 @@ function renderInverterScene(
   } else if (sim.flows.batteryToInverter) {
     drawEnergyPath(
       pathBatToInv,
-      "rgba(42, 125, 129, 0.42)",
-      sim.blackout ? "#85ced1" : "#2a7d81",
-      "#85ced1",
+      isDarkSky || sim.blackout ? "rgba(248, 250, 252, 0.32)" : "rgba(11, 21, 38, 0.28)",
+      isDarkSky || sim.blackout ? "#ffffff" : "#0b1526",
+      isDarkSky || sim.blackout ? "#cbd5e1" : "#475569",
       t,
       sim.blackout ? 0.95 : 0.72,
       4,
@@ -732,9 +732,9 @@ function renderInverterScene(
   if (sim.flows.inverterToHome) {
     drawEnergyPath(
       pathInvToHome,
-      "rgba(42, 125, 129, 0.38)",
-      isDarkSky || sim.blackout ? "#85ced1" : "#2a7d81",
-      "#85ced1",
+      isDarkSky || sim.blackout ? "rgba(248, 250, 252, 0.3)" : "rgba(11, 21, 38, 0.26)",
+      isDarkSky || sim.blackout ? "#ffffff" : "#0b1526",
+      isDarkSky || sim.blackout ? "#cbd5e1" : "#475569",
       t,
       0.85,
       4,
@@ -790,8 +790,8 @@ function renderInverterScene(
   const pp3 = iso(-128, -64, 14);
   drawPoly(
     [pp0, pp1, pp2, pp3],
-    sim.flows.panelsToInverter ? "#1d4e89" : "#0d2645",
-    sim.flows.panelsToInverter ? "#85ced1" : "#64748b",
+    sim.flows.panelsToInverter ? "#1e293b" : "#0b1526",
+    sim.flows.panelsToInverter ? "#cbd5e1" : "#64748b",
     1.4,
   );
 
@@ -836,14 +836,14 @@ function renderInverterScene(
       iso(gx2, gy, socTop),
       iso(gx1, gy, socTop),
     ],
-    sim.blackout ? "#85ced1" : "#2a7d81",
+    sim.blackout ? "#0f172a" : "#475569",
   );
 
   // Línea de umbral de Reserva Intocable
   const rA = iso(gx1 - 3, gy + 0.3, reserveZ);
   const rB = iso(gx2 + 3, gy + 0.3, reserveZ);
   ctx.save();
-  ctx.strokeStyle = "#04262b";
+  ctx.strokeStyle = "#0b1526";
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.moveTo(rA.x, rA.y);
@@ -851,7 +851,7 @@ function renderInverterScene(
   ctx.stroke();
   ctx.restore();
 
-  // ── Nodo 3: Huawei SUN2000 central con pulso Aqua Splash ──
+  // ── Nodo 3: Huawei SUN2000 central con pulso monocromático ──
   const invCenter = iso(I_POS[0], I_POS[1], 32);
   const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
   const auraR = (38 + pulse * 14) * unit;
@@ -863,8 +863,13 @@ function renderInverterScene(
     invCenter.y,
     auraR,
   );
-  aura.addColorStop(0, `rgba(133, 206, 209, ${sim.blackout ? 0.55 : 0.38})`);
-  aura.addColorStop(1, "rgba(133, 206, 209, 0)");
+  aura.addColorStop(
+    0,
+    isDarkSky
+      ? `rgba(255, 255, 255, ${sim.blackout ? 0.28 : 0.18})`
+      : `rgba(11, 21, 38, ${sim.blackout ? 0.24 : 0.14})`,
+  );
+  aura.addColorStop(1, "rgba(11, 21, 38, 0)");
   ctx.fillStyle = aura;
   ctx.beginPath();
   ctx.arc(invCenter.x, invCenter.y, auraR, 0, Math.PI * 2);
@@ -874,14 +879,14 @@ function renderInverterScene(
     top: "#ffffff",
     left: "#f8fafc",
     right: "#cbd5e1",
-  }, "#2a7d81", 1.3);
+  }, "#0b1526", 1.3);
 
-  // Franja frontal Aqua Splash del Huawei SUN2000
+  // Indicador frontal monocromático del Huawei SUN2000
   const ledPt = iso(24.4, 0, 26);
   ctx.save();
-  ctx.fillStyle = "#85ced1";
-  ctx.shadowColor = "#85ced1";
-  ctx.shadowBlur = 10 * unit;
+  ctx.fillStyle = sim.blackout ? "#dc2626" : "#0b1526";
+  ctx.shadowColor = sim.blackout ? "#dc2626" : "#475569";
+  ctx.shadowBlur = 8 * unit;
   ctx.beginPath();
   ctx.arc(ledPt.x, ledPt.y, 4.2 * Math.max(0.8, unit), 0, Math.PI * 2);
   ctx.fill();
@@ -900,8 +905,8 @@ function renderInverterScene(
   });
   const homeWinFill = sim.flows.inverterToHome
     ? isDarkSky
-      ? "#fde047"
-      : "#85ced1"
+      ? "#f8fafc"
+      : "#1e293b"
     : "#94a3b8";
   drawPoly(
     [iso(86, -57.6, 10), iso(124, -57.6, 10), iso(124, -57.6, 28), iso(86, -57.6, 28)],
@@ -934,7 +939,7 @@ function renderInverterScene(
   // Etiquetas limpias de los 5 nodos
   const tagBg = isDarkSky ? "rgba(15, 23, 42, 0.88)" : "rgba(255, 255, 255, 0.94)";
   const tagInk = isDarkSky ? "#f8fafc" : "#0f172a";
-  const tagBorder = isDarkSky ? "rgba(133, 206, 209, 0.35)" : "#b6c2cc";
+  const tagBorder = isDarkSky ? "rgba(203, 213, 225, 0.35)" : "#b6c2cc";
 
   const labelPanels = iso(P_POS[0], P_POS[1], 44);
   const labelBat = iso(B_POS[0], B_POS[1], 78);
@@ -958,9 +963,9 @@ function renderInverterScene(
     labelInv.x,
     labelInv.y,
     INVERTER_NODES[2].label,
-    "#85ced1",
-    "#04262b",
-    "#2a7d81",
+    "#0b1526",
+    "#ffffff",
+    "#0b1526",
     10.5,
   );
   drawPillTag(ctx, labelHome.x, labelHome.y, INVERTER_NODES[3].label, tagBg, tagInk, tagBorder, 10);
@@ -982,9 +987,9 @@ function renderInverterScene(
       invCenter.x,
       invCenter.y - 54 * unit,
       `Respaldo UPS ${sim.transferTimeLabel}`,
-      "#85ced1",
-      "#04262b",
-      "#2a7d81",
+      "#0b1526",
+      "#ffffff",
+      "#0b1526",
       11,
     );
   }
@@ -993,9 +998,9 @@ function renderInverterScene(
     labelBat.x,
     labelBat.y + 22,
     `Reserva ${sim.reservePct} %`,
-    "#eef8f9",
-    "#04262b",
-    "#2a7d81",
+    "#edf1f4",
+    "#0b1526",
+    "#64748b",
     9.5,
   );
 }
@@ -1271,7 +1276,7 @@ function renderAnchorScene(
     sim.stressPct >= 50
       ? "rgba(220, 38, 38, 0.65)"
       : sim.stressPct > 0
-        ? "rgba(42, 125, 129, 0.65)"
+        ? "rgba(11, 21, 38, 0.55)"
         : "rgba(148, 163, 184, 0.55)";
   ctx.lineWidth = sim.stressPct > 0 ? 2 : 1.2;
   ctx.beginPath();
@@ -1315,7 +1320,7 @@ function renderAnchorScene(
       left: "#1e293b",
       right: "#0f172a",
     },
-    isHot1 ? "#85ced1" : "rgba(15, 23, 42, 0.25)",
+    isHot1 ? "#0b1526" : "rgba(15, 23, 42, 0.25)",
     isHot1 ? 1.8 : 1,
   );
 
@@ -1341,13 +1346,13 @@ function renderAnchorScene(
     44,
     8,
     { top: "#1e293b", left: "#0f172a", right: "#0b1526" },
-    isHot3 ? "#85ced1" : "#2a7d81",
+    isHot3 ? "#0b1526" : "#475569",
     isHot3 ? 2.2 : 1.2,
   );
-  // Junta superior impermeable Aqua Splash
+  // Junta superior impermeable
   const epdmCenter = iso(0, 0, 45.5);
   ctx.save();
-  ctx.strokeStyle = isHot3 ? "#85ced1" : "rgba(42, 125, 129, 0.7)";
+  ctx.strokeStyle = isHot3 ? "#0b1526" : "rgba(71, 85, 105, 0.7)";
   ctx.lineWidth = isHot3 ? 2.4 : 1.4;
   ctx.beginPath();
   ctx.ellipse(epdmCenter.x, epdmCenter.y, 24 * unit, 13 * unit, 0, 0, Math.PI * 2);
@@ -1365,7 +1370,7 @@ function renderAnchorScene(
     12,
     66,
     { top: "#ffffff", left: "#cbd5e1", right: "#64748b" },
-    isHot2 ? "#2a7d81" : "rgba(15, 23, 42, 0.28)",
+    isHot2 ? "#0b1526" : "rgba(15, 23, 42, 0.28)",
     isHot2 ? 2 : 1,
   );
   // Cabeza hexagonal + escuadra L inoxidable
@@ -1377,7 +1382,7 @@ function renderAnchorScene(
     28,
     28,
     { top: "#f8fafc", left: "#e2e8f0", right: "#94a3b8" },
-    isHot2 ? "#2a7d81" : "rgba(15, 23, 42, 0.25)",
+    isHot2 ? "#0b1526" : "rgba(15, 23, 42, 0.25)",
     isHot2 ? 2 : 1,
   );
 
@@ -1399,14 +1404,14 @@ function renderAnchorScene(
   const p2 = iso(112, 46, 87);
   const p3 = iso(-112, 46, 87);
   const pGrad = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
-  pGrad.addColorStop(0, "#0d2645");
-  pGrad.addColorStop(0.5, "#153b66");
+  pGrad.addColorStop(0, "#0f172a");
+  pGrad.addColorStop(0.5, "#1e293b");
   pGrad.addColorStop(1, "#0b1526");
-  drawPoly([p0, p1, p2, p3], pGrad, "#85ced1", 1.8);
+  drawPoly([p0, p1, p2, p3], pGrad, "#cbd5e1", 1.8);
 
   // Grilla interna del panel solar
   ctx.save();
-  ctx.strokeStyle = "rgba(133, 206, 209, 0.35)";
+  ctx.strokeStyle = "rgba(203, 213, 225, 0.28)";
   ctx.lineWidth = 0.85;
   for (let i = 1; i < 6; i += 1) {
     const x = lerp(-112, 112, i / 6);
@@ -1450,12 +1455,12 @@ function renderAnchorScene(
       drawArrow(
         { x: target.x - len + pulseShift, y: target.y - 8 * unit },
         { x: target.x - 6 * unit + pulseShift, y: target.y },
-        "#2a7d81",
+        "#475569",
         2.2,
       );
     }
     // Reacción disipada hacia la cercha estructural
-    drawArrow(iso(0, 0, 56), iso(0, 0, 12), "#85ced1", 2.4);
+    drawArrow(iso(0, 0, 56), iso(0, 0, 12), "#0b1526", 2.4);
   }
 
   if (sim.seismicShearVector > 0) {
@@ -1477,7 +1482,7 @@ function renderAnchorScene(
     );
   }
 
-  // Pines visuales de los 3 hotspots con resaltado activo en Aqua Splash
+  // Pines visuales de los 3 hotspots con resaltado activo monocromático
   const hotspotCoords: readonly { readonly id: 1 | 2 | 3; readonly pt: Point2D }[] = [
     { id: 1, pt: iso(-72, 24, 12) },
     { id: 2, pt: iso(10, 14, 62) },
@@ -1491,7 +1496,7 @@ function renderAnchorScene(
     if (isActive) {
       const ringPulse = reducedMotion ? 1.35 : 1.2 + 0.35 * Math.sin(t * 4);
       ctx.save();
-      ctx.strokeStyle = "rgba(133, 206, 209, 0.85)";
+      ctx.strokeStyle = "rgba(11, 21, 38, 0.45)";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(h.pt.x, h.pt.y, r * ringPulse, 0, Math.PI * 2);
@@ -1500,15 +1505,15 @@ function renderAnchorScene(
     }
 
     ctx.save();
-    ctx.fillStyle = isActive ? "#85ced1" : "#ffffff";
-    ctx.strokeStyle = isActive ? "#2a7d81" : "#64748b";
+    ctx.fillStyle = isActive ? "#0b1526" : "#ffffff";
+    ctx.strokeStyle = isActive ? "#0b1526" : "#64748b";
     ctx.lineWidth = isActive ? 2 : 1.3;
     ctx.beginPath();
     ctx.arc(h.pt.x, h.pt.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isActive ? "#04262b" : "#0f172a";
+    ctx.fillStyle = isActive ? "#ffffff" : "#0f172a";
     ctx.font = `700 ${isActive ? 12 : 10}px "Host Grotesk", system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -1522,9 +1527,9 @@ function renderAnchorScene(
     viewW * 0.5,
     24,
     `${sim.statusLabel} · Desplazamiento ${ANCHOR_GUARANTEED_INTEGRITY.displacement}`,
-    sim.stressPct >= 50 ? "#0b1526" : "#85ced1",
-    sim.stressPct >= 50 ? "#f8fafc" : "#04262b",
-    "#2a7d81",
+    "#0b1526",
+    "#ffffff",
+    "#0b1526",
     11,
   );
 }
@@ -1871,8 +1876,8 @@ export function TecnologiasCanvas25D(props: TecnologiasCanvas25DProps) {
             style={{
               padding: "4px 10px",
               borderRadius: "999px",
-              background: "#85ced1",
-              color: "#04262b",
+              background: "#0b1526",
+              color: "#ffffff",
               fontSize: "0.75rem",
               fontWeight: 600,
             }}

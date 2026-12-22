@@ -29,7 +29,7 @@ export interface FinancingFaqItem {
 export const FINANCIAMIENTO_METADATA = {
   title: "Financiamiento | Panelios — 10 % Descuento o Hasta 48 Cuotas Sin Interés",
   description:
-    "Elige la forma de pago que más te acomode: 10 % de descuento con transferencia (50 % antes y 50 % al terminar), hasta 48 cuotas sin interés con Santander o Itaú, o 24 cuotas con otros bancos.",
+    "Elige la forma de pago que más te acomode: 10 % de descuento con transferencia (75 % al iniciar y 25 % al finalizar), hasta 48 cuotas sin interés con Santander o Itaú, o 24 cuotas con otros bancos.",
 } as const;
 
 export const FINANCIAMIENTO_HERO = {
@@ -41,7 +41,7 @@ export const FINANCIAMIENTO_HERO = {
   imageSrc: "/assets/plates/pillar-1-ahorro.jpg",
   imageAlt:
     "Techo residencial con paneles solares monocristalinos integrados bajo luz cálida",
-  imageBadge: "Financiamiento residencial en CLP",
+  imageBadge: "Financiamiento residencial",
   metrics: [
     {
       id: "transferencia",
@@ -79,8 +79,8 @@ export const FINANCIAMIENTO_PLAN_CARDS: readonly [
     headline: "10 % de descuento",
     highlights: [
       "10 % de descuento directo sobre el total de tu proyecto.",
-      "Pagas el 50 % al iniciar la instalación.",
-      "Pagas el 50 % restante al finalizar la instalación en tu casa.",
+      "Pagas el 75 % al iniciar la instalación.",
+      "Pagas el 25 % restante al finalizar la instalación en tu casa.",
     ],
     actionLabel: "Simular con 10 % dcto.",
   },
@@ -155,7 +155,7 @@ export const FINANCIAMIENTO_FAQS: readonly [
     id: "fin-faq-4",
     question: "¿Cómo funciona el 10 % de descuento por transferencia?",
     answer:
-      "Al elegir pago por transferencia bancaria abonas el 50 % antes de iniciar la instalación y el 50 % restante una vez terminada y probada en tu vivienda, accediendo a un 10 % de descuento directo sobre el total.",
+      "Al elegir pago por transferencia bancaria abonas el 75 % al iniciar la instalación y el 25 % restante una vez terminada y probada en tu vivienda, accediendo a un 10 % de descuento directo sobre el total.",
   },
   {
     id: "fin-faq-5",
@@ -167,4 +167,4 @@ export const FINANCIAMIENTO_FAQS: readonly [
 ] as const;
 
 export const FINANCIAMIENTO_LEGAL_NOTE =
-  "Simulación referencial en pesos chilenos (CLP). Cuotas sin interés sujetas a cupo disponible y condiciones vigentes de tarjetas de crédito emitidas en Chile por Banco Santander, Banco Itaú u otros bancos. Descuento del 10 % válido para pago vía transferencia bancaria (50 % antes de iniciar y 50 % al finalizar la instalación).";
+  "Simulación referencial en pesos chilenos (CLP). Cuotas sin interés sujetas a cupo disponible y condiciones vigentes de tarjetas de crédito emitidas en Chile por Banco Santander, Banco Itaú u otros bancos. Descuento del 10 % válido para pago vía transferencia bancaria (75 % al iniciar y 25 % al finalizar la instalación).";
