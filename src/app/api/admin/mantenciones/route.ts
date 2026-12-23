@@ -19,6 +19,7 @@ import {
   readRawQuotes,
   updateRawMaintenances,
 } from "@/lib/server/admin-storage";
+import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -167,10 +168,16 @@ export async function POST(request: Request) {
   });
 
   if (createdRecord) {
+    const createdId = (createdRecord as MaintenanceRecord).id;
     await appendAuditEntry(
       { id: auth.user.id, name: auth.user.name, role: auth.user.role },
-      `Registró mantención ${(createdRecord as MaintenanceRecord).id} (${status}) para venta ${matchedQuote.id}`,
+      `Registró mantención ${createdId} (${status}) para venta ${matchedQuote.id}`,
     );
+    void broadcastCrmEvent({
+      type: "maintenance_created",
+      resourceId: createdId,
+      at: now.toISOString(),
+    });
   }
 
   return NextResponse.json(

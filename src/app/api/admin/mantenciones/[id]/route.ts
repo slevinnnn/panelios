@@ -11,6 +11,7 @@ import {
   appendAuditEntry,
   updateRawMaintenances,
 } from "@/lib/server/admin-storage";
+import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -159,6 +160,12 @@ export async function PATCH(
       ? `Actualizó mantención ${finalRecord.id} (${finalRecord.saleId}): "${previousStatus}" → "${finalRecord.status}"`
       : `Actualizó detalles de mantención ${finalRecord.id} (${finalRecord.saleId})`,
   );
+
+  void broadcastCrmEvent({
+    type: "maintenance_updated",
+    resourceId: finalRecord.id,
+    at: nowIso,
+  });
 
   return NextResponse.json(
     { ok: true, maintenance: finalRecord },

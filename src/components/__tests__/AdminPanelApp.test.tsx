@@ -265,7 +265,7 @@ describe("AdminPanelApp — Shell y Vista 1 Resumen y estadísticas (Spec 009 T7
       name: /Navegaci[oó]n del panel/i,
     });
     const navButtons = within(nav).getAllByRole("button");
-    expect(navButtons).toHaveLength(2);
+    expect(navButtons).toHaveLength(3);
 
     expect(
       within(nav).getByRole("button", { name: /Resumen y estad[ií]sticas/i }),
@@ -273,6 +273,12 @@ describe("AdminPanelApp — Shell y Vista 1 Resumen y estadísticas (Spec 009 T7
     expect(
       within(nav).getByRole("button", { name: /Base de cotizaciones/i }),
     ).toHaveTextContent(String(quotes.length));
+    expect(
+      within(nav).getByRole("button", { name: /Mantenciones/i }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector("[data-realtime-state]"),
+    ).not.toBeNull();
 
     expect(
       within(nav).queryByRole("button", { name: /Administradores y roles/i }),
@@ -308,7 +314,7 @@ describe("AdminPanelApp — Shell y Vista 1 Resumen y estadísticas (Spec 009 T7
     const nav = screen.getByRole("navigation", {
       name: /Navegaci[oó]n del panel/i,
     });
-    expect(within(nav).getAllByRole("button")).toHaveLength(5);
+    expect(within(nav).getAllByRole("button")).toHaveLength(6);
     expect(
       within(nav).getByRole("button", { name: /Administradores y roles/i }),
     ).toHaveTextContent(String(SAMPLE_ACCOUNTS.length));

@@ -26,11 +26,12 @@ import type {
 import {
   STORAGE_FILES,
   appendAuditEntry,
+  persistSessions,
+  persistStoredAccounts,
   readSessions,
   readStoredAccounts,
   resolveStorageFilePath,
   withFileLock,
-  writeJsonAtomic,
   writeSessions,
   writeStoredAccounts,
   type StorageOptions,
@@ -246,7 +247,7 @@ export async function ensureInitialAccounts(
         );
       }
 
-      await writeJsonAtomic(accountsFile, seeded);
+      await persistStoredAccounts(seeded, options);
       return { configured: true, accounts: seeded };
     }
 
@@ -286,7 +287,7 @@ export async function ensureInitialAccounts(
       );
     }
 
-    await writeJsonAtomic(accountsFile, seeded);
+    await persistStoredAccounts(seeded, options);
     return { configured: true, accounts: seeded };
   });
 }
@@ -309,7 +310,7 @@ export async function invalidateSessionsForAccount(
     const remaining = current.filter((s) => s.accountId !== accountId);
     const removedCount = current.length - remaining.length;
     if (removedCount > 0) {
-      await writeJsonAtomic(sessionsFile, remaining);
+      await persistSessions(remaining, options);
     }
     return removedCount;
   });
@@ -388,7 +389,7 @@ export async function authenticateWithCredentials(
       lastActivityAt: nowIso,
     };
     activeSessions.push(newSession);
-    await writeJsonAtomic(sessionsFile, activeSessions);
+    await persistSessions(activeSessions, options);
   });
 
   const updatedAccounts = ensured.accounts.map((acc) =>
@@ -439,7 +440,7 @@ export async function verifySessionToken(
           s.tokenHash !== tokenHash &&
           !isSessionExpired(s.lastActivityAt, now, SESSION_IDLE_TIMEOUT_MS)
       );
-      await writeJsonAtomic(sessionsFile, remaining);
+      await persistSessions(remaining, options);
       return null;
     }
 
@@ -477,7 +478,7 @@ export async function verifySessionToken(
         return s;
       });
     if (changed || updated.length !== sessions.length) {
-      await writeJsonAtomic(sessionsFile, updated);
+      await persistSessions(updated, options);
     }
   });
 
@@ -501,7 +502,7 @@ export async function invalidateSessionToken(
     const found = sessions.find((s) => s.tokenHash === tokenHash) ?? null;
     if (found) {
       const remaining = sessions.filter((s) => s.tokenHash !== tokenHash);
-      await writeJsonAtomic(sessionsFile, remaining);
+      await persistSessions(remaining, options);
     }
     return found;
   });

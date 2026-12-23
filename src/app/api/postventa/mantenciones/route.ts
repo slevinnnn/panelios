@@ -16,6 +16,7 @@ import {
   updateRawMaintenances,
 } from "@/lib/server/admin-storage";
 import { getCurrentPostventaSaleId } from "@/lib/server/postventa-auth";
+import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -146,10 +147,16 @@ export async function POST(request: Request) {
   });
 
   if (createdRecord) {
+    const createdId = (createdRecord as MaintenanceRecord).id;
     await appendAuditEntry(
       { name: matchedQuote.nombre || "Cliente Postventa", role: "Sistema" },
-      `Nueva solicitud ${(createdRecord as MaintenanceRecord).id} (${normalizedType}) para venta ${matchedQuote.id}`,
+      `Nueva solicitud ${createdId} (${normalizedType}) para venta ${matchedQuote.id}`,
     );
+    void broadcastCrmEvent({
+      type: "maintenance_created",
+      resourceId: createdId,
+      at: now.toISOString(),
+    });
   }
 
   const portal = buildPublicPostventaPortalRecord(matchedQuote, updatedList, now);

@@ -6,6 +6,7 @@ import {
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/admin-types";
 import { requireAdminSession } from "@/lib/server/admin-auth";
 import { appendAuditEntry, updateRawQuotes } from "@/lib/server/admin-storage";
+import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -190,6 +191,12 @@ export async function PATCH(
       `Actualizó las notas internas de la cotización ${normalized.id}`
     );
   }
+
+  void broadcastCrmEvent({
+    type: "quote_updated",
+    resourceId: normalized.id,
+    at: nowIso,
+  });
 
   return NextResponse.json(
     { ok: true, quote: normalized },

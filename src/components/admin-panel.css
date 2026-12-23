@@ -272,7 +272,8 @@
   flex-shrink: 0;
 }
 
-.pnl-admin-nav-btn.is-active .pnl-admin-nav-count {
+.pnl-admin-nav-btn.is-active .pnl-admin-nav-count,
+.pnl-admin-nav-count.is-unread {
   background: #85ced1;
   border-color: #85ced1;
   color: #04262b;
@@ -437,6 +438,99 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.pnl-admin-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: #edf1f4;
+  color: #475569;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-admin-live-badge.is-connected {
+  background: #eef8f9;
+  color: #04262b;
+  border-color: #6bbec2;
+}
+
+.pnl-admin-live-badge.is-connecting {
+  background: #edf1f4;
+  color: #475569;
+  border-color: #b6c2cc;
+}
+
+.pnl-admin-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.pnl-admin-live-badge.is-connected .pnl-admin-live-dot {
+  background: #2a7d81;
+  box-shadow: 0 0 0 3px rgba(133, 206, 209, 0.45);
+}
+
+.pnl-admin-live-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #eef8f9;
+  border: 1px solid #6bbec2;
+  color: #04262b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.pnl-admin-live-notice-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pnl-admin-live-notice-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pnl-admin-live-notice-cta {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid #2a7d81;
+  background: #2a7d81;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pnl-admin-live-notice-cta:hover {
+  background: #04262b;
+  border-color: #04262b;
+}
+
+.pnl-admin-live-notice-cta:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
 }
 
 .pnl-admin-header-role-badge {

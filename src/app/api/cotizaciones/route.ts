@@ -28,6 +28,7 @@ import {
   sendAdminQuoteNotifications,
   sendClientQuoteCopyEmail,
 } from "@/lib/server/notifications";
+import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -197,7 +198,7 @@ export async function POST(request: Request) {
       const notifyByEmail = config.switches.notifyQuotesByEmail !== false;
       const notifyByWhatsapp = config.switches.notifyQuotesByWhatsapp !== false;
 
-      // Envío no bloqueante: copia técnica al cliente + notificación a empresa (correo + WSP)
+      // Envío no bloqueante: copia técnica al cliente + notificación a empresa (correo + WSP) + evento en vivo al CRM
       void Promise.allSettled([
         sendClientQuoteCopyEmail(normalizedQuote, {
           showPricesToClient: config.switches.showPricesToClient,
@@ -205,6 +206,11 @@ export async function POST(request: Request) {
         sendAdminQuoteNotifications(normalizedQuote, {
           notifyByEmail,
           notifyByWhatsapp,
+        }),
+        broadcastCrmEvent({
+          type: "quote_created",
+          resourceId: normalizedQuote.id,
+          at: normalizedQuote.createdAt || now.toISOString(),
         }),
       ]);
     }

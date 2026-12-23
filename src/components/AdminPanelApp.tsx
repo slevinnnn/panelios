@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  Bell,
   Download,
   FileText,
   LogOut,
@@ -64,6 +65,11 @@ import type {
   MaintenanceRecord,
   MaintenanceStatus,
 } from "@/lib/postventa-logic";
+import { subscribeToCrmRealtime } from "@/lib/supabase-browser";
+import type {
+  CrmRealtimeConnectionState,
+  CrmRealtimeEvent,
+} from "@/lib/supabase-realtime-contract";
 import "./admin-panel.css";
 
 export type AdminViewId =
@@ -135,6 +141,14 @@ interface FeedbackBanner {
   tone: "info" | "error";
   message: string;
 }
+
+interface LiveNoticeBanner {
+  kind: "quote" | "maintenance";
+  message: string;
+  targetView: AdminViewId;
+}
+
+const FALLBACK_POLL_INTERVAL_MS = 30_000;
 
 function buildExportUrl(
   activeView: AdminViewId,
@@ -225,6 +239,33 @@ export function AdminPanelApp({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackBanner | null>(null);
+  const [realtimeState, setRealtimeState] =
+    useState<CrmRealtimeConnectionState>("fallback");
+  const [liveNotice, setLiveNotice] = useState<LiveNoticeBanner | null>(null);
+  const [unreadQuotesCount, setUnreadQuotesCount] = useState(0);
+  const [unreadMaintenancesCount, setUnreadMaintenancesCount] = useState(0);
+
+  const activeViewRef = useRef<AdminViewId>(activeView);
+  const knownQuoteIdsRef = useRef<Set<string>>(
+    new Set(initialQuotes.map((item) => item.id)),
+  );
+  const knownMaintenanceIdsRef = useRef<Set<string>>(
+    new Set(initialMaintenances.map((item) => item.id)),
+  );
+
+  useEffect(() => {
+    activeViewRef.current = activeView;
+  }, [activeView]);
+
+  useEffect(() => {
+    knownQuoteIdsRef.current = new Set(quotes.map((item) => item.id));
+  }, [quotes]);
+
+  useEffect(() => {
+    knownMaintenanceIdsRef.current = new Set(
+      maintenances.map((item) => item.id),
+    );
+  }, [maintenances]);
 
   const availableYears = useMemo(() => getAvailableYears(quotes), [quotes]);
   const closedQuotes = useMemo(
@@ -432,6 +473,143 @@ export function AdminPanelApp({
     }
   }
 
+  const refreshQuotesFromServer = useCallback(
+    async (options?: { announceNew?: boolean }) => {
+      try {
+        const response = await fetch("/api/cotizaciones", {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (!response) return;
+        if (response.status === 401) {
+          router.push("/ingresar");
+          router.refresh();
+          return;
+        }
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          quotes?: NormalizedQuote[];
+        };
+        if (!Array.isArray(payload?.quotes)) return;
+
+        const nextQuotes = payload.quotes;
+        const newItems = nextQuotes.filter(
+          (item) => !knownQuoteIdsRef.current.has(item.id),
+        );
+        knownQuoteIdsRef.current = new Set(nextQuotes.map((item) => item.id));
+        setQuotes(nextQuotes);
+
+        if (options?.announceNew && newItems.length > 0) {
+          const latest = newItems[0];
+          setLiveNotice({
+            kind: "quote",
+            targetView: "leads",
+            message:
+              newItems.length === 1
+                ? `Nueva cotización recibida (${latest.id}) — ${
+                    latest.nombre || "Cliente Panelios"
+                  }`
+                : `${newItems.length} nuevas cotizaciones recibidas`,
+          });
+          if (activeViewRef.current !== "leads") {
+            setUnreadQuotesCount((prev) => prev + newItems.length);
+          }
+        }
+      } catch {
+        // Silencioso para no interrumpir el trabajo del operador ante microcortes de red
+      }
+    },
+    [router],
+  );
+
+  const refreshMaintenancesFromServer = useCallback(
+    async (options?: { announceNew?: boolean }) => {
+      try {
+        const response = await fetch("/api/admin/mantenciones", {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (!response) return;
+        if (response.status === 401) {
+          router.push("/ingresar");
+          router.refresh();
+          return;
+        }
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          maintenances?: MaintenanceRecord[];
+        };
+        if (!Array.isArray(payload?.maintenances)) return;
+
+        const nextMaintenances = payload.maintenances;
+        const newItems = nextMaintenances.filter(
+          (item) => !knownMaintenanceIdsRef.current.has(item.id),
+        );
+        knownMaintenanceIdsRef.current = new Set(
+          nextMaintenances.map((item) => item.id),
+        );
+        setMaintenances(nextMaintenances);
+
+        if (options?.announceNew && newItems.length > 0) {
+          const latest = newItems[0];
+          setLiveNotice({
+            kind: "maintenance",
+            targetView: "maintenances",
+            message:
+              newItems.length === 1
+                ? `Nueva solicitud de ${latest.type.toLowerCase()} (${latest.saleId}) — ${
+                    latest.clientName
+                  }`
+                : `${newItems.length} nuevas solicitudes de postventa recibidas`,
+          });
+          if (activeViewRef.current !== "maintenances") {
+            setUnreadMaintenancesCount((prev) => prev + newItems.length);
+          }
+        }
+      } catch {
+        // Silencioso ante microcortes de red
+      }
+    },
+    [router],
+  );
+
+  // Suscripción en vivo vía WebSockets (Supabase Realtime Broadcast sin PII)
+  useEffect(() => {
+    const unsubscribe = subscribeToCrmRealtime({
+      onStateChange: setRealtimeState,
+      onEvent: (event: CrmRealtimeEvent) => {
+        if (event.type === "quote_created") {
+          void refreshQuotesFromServer({ announceNew: true });
+        } else if (event.type === "quote_updated") {
+          void refreshQuotesFromServer({ announceNew: false });
+        } else if (event.type === "maintenance_created") {
+          void refreshMaintenancesFromServer({ announceNew: true });
+        } else if (event.type === "maintenance_updated") {
+          void refreshMaintenancesFromServer({ announceNew: false });
+        }
+      },
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [refreshQuotesFromServer, refreshMaintenancesFromServer]);
+
+  // Respaldo automático cada 30 s solo cuando el canal WebSocket no está disponible
+  useEffect(() => {
+    if (realtimeState !== "fallback") return;
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void refreshQuotesFromServer({ announceNew: true });
+      void refreshMaintenancesFromServer({ announceNew: true });
+    }, FALLBACK_POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [realtimeState, refreshQuotesFromServer, refreshMaintenancesFromServer]);
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
     function handleKeyDown(event: KeyboardEvent) {
@@ -455,6 +633,12 @@ export function AdminPanelApp({
     setActiveView(view);
     setMobileMenuOpen(false);
     setFeedback(null);
+    if (view === "leads") {
+      setUnreadQuotesCount(0);
+    }
+    if (view === "maintenances") {
+      setUnreadMaintenancesCount(0);
+    }
   }
 
   async function handleLogout() {
@@ -1336,8 +1520,19 @@ export function AdminPanelApp({
                     Base de cotizaciones
                   </span>
                 </span>
-                <span className="pnl-admin-nav-count tabular-num">
-                  {periodQuotes.length}
+                <span
+                  className={`pnl-admin-nav-count tabular-num${
+                    unreadQuotesCount > 0 ? " is-unread" : ""
+                  }`}
+                  title={
+                    unreadQuotesCount > 0
+                      ? `${unreadQuotesCount} nuevas cotizaciones sin revisar`
+                      : undefined
+                  }
+                >
+                  {unreadQuotesCount > 0
+                    ? `+${unreadQuotesCount}`
+                    : periodQuotes.length}
                 </span>
               </button>
 
@@ -1354,16 +1549,22 @@ export function AdminPanelApp({
                   <span className="pnl-admin-nav-btn-label">Mantenciones</span>
                 </span>
                 <span
-                  className="pnl-admin-nav-count tabular-num"
+                  className={`pnl-admin-nav-count tabular-num${
+                    unreadMaintenancesCount > 0 ? " is-unread" : ""
+                  }`}
                   title={
-                    pendingMaintenancesCount > 0
-                      ? `${pendingMaintenancesCount} solicitudes pendientes`
-                      : `${maintenances.length} mantenciones registradas`
+                    unreadMaintenancesCount > 0
+                      ? `${unreadMaintenancesCount} nuevas solicitudes sin revisar`
+                      : pendingMaintenancesCount > 0
+                        ? `${pendingMaintenancesCount} solicitudes pendientes`
+                        : `${maintenances.length} mantenciones registradas`
                   }
                 >
-                  {pendingMaintenancesCount > 0
-                    ? pendingMaintenancesCount
-                    : maintenances.length}
+                  {unreadMaintenancesCount > 0
+                    ? `+${unreadMaintenancesCount}`
+                    : pendingMaintenancesCount > 0
+                      ? pendingMaintenancesCount
+                      : maintenances.length}
                 </span>
               </button>
             </div>
@@ -1469,6 +1670,33 @@ export function AdminPanelApp({
 
           <div className="pnl-admin-header-actions">
             <span
+              className={`pnl-admin-live-badge ${
+                realtimeState === "connected"
+                  ? "is-connected"
+                  : realtimeState === "connecting"
+                    ? "is-connecting"
+                    : "is-fallback"
+              }`}
+              data-realtime-state={realtimeState}
+              title={
+                realtimeState === "connected"
+                  ? "Conectado en vivo por WebSocket: las nuevas cotizaciones y mantenciones aparecen automáticamente"
+                  : realtimeState === "connecting"
+                    ? "Estableciendo conexión en tiempo real"
+                    : "Sincronización automática activa cada 30 segundos"
+              }
+            >
+              <span className="pnl-admin-live-dot" aria-hidden="true" />
+              <span>
+                {realtimeState === "connected"
+                  ? "En vivo"
+                  : realtimeState === "connecting"
+                    ? "Conectando..."
+                    : "Sincronizado"}
+              </span>
+            </span>
+
+            <span
               className={`pnl-admin-header-role-badge ${
                 isSuperAdmin ? "is-super" : "is-admin"
               }`}
@@ -1492,6 +1720,39 @@ export function AdminPanelApp({
         </header>
 
         <main className="pnl-admin-content">
+          {liveNotice && (
+            <div
+              className="pnl-admin-live-notice"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="pnl-admin-live-notice-main">
+                <Bell size={16} aria-hidden="true" />
+                <span>{liveNotice.message}</span>
+              </div>
+              <div className="pnl-admin-live-notice-actions">
+                <button
+                  type="button"
+                  className="pnl-admin-live-notice-cta"
+                  onClick={() => {
+                    handleSelectView(liveNotice.targetView);
+                    setLiveNotice(null);
+                  }}
+                >
+                  Ver ahora
+                </button>
+                <button
+                  type="button"
+                  className="pnl-admin-feedback-close"
+                  aria-label="Cerrar notificación en vivo"
+                  onClick={() => setLiveNotice(null)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {feedback && (
             <div
               className={`pnl-admin-feedback ${
