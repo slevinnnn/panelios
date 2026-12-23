@@ -1,9 +1,11 @@
 import { normalizeStr, type SystemType } from "@/lib/cotizador-logic";
 import {
+  INSTALLATION_STAGES,
   OFFICIAL_ROOF_LABELS,
   OFFICIAL_SYSTEM_TYPES,
   OFFICIAL_UTILITIES,
   OTHER_ROOF_LABEL,
+  PAYMENT_METHOD_OPTIONS,
   QUOTE_ACTIVITY_TYPES,
   UNSPECIFIED_UTILITY_LABEL,
   type AdminRole,
@@ -11,11 +13,14 @@ import {
   type CategoryCountItem,
   type ComunaCountItem,
   type DashboardStats,
+  type FinalProposalSpec,
+  type InstallationStage,
   type LeadStatus,
   type MonthOption,
   type NormalizedQuote,
   type NormalizedRoofLabel,
   type NormalizedUtilityLabel,
+  type PaymentMethodOption,
   type PeriodFilter,
   type QuoteActivityEntry,
   type QuoteActivityType,
@@ -447,6 +452,64 @@ export function buildUnifiedQuoteTimeline(
   });
 }
 
+const VALID_INSTALLATION_STAGES: ReadonlySet<string> = new Set<InstallationStage>(
+  INSTALLATION_STAGES
+);
+
+const VALID_PAYMENT_METHODS: ReadonlySet<string> = new Set<PaymentMethodOption>(
+  PAYMENT_METHOD_OPTIONS
+);
+
+export function normalizeInstallationStage(raw: unknown): InstallationStage {
+  const cleaned = toTrimmedString(raw);
+  if (VALID_INSTALLATION_STAGES.has(cleaned)) {
+    return cleaned as InstallationStage;
+  }
+  return "Propuesta final";
+}
+
+export function normalizePaymentMethod(raw: unknown): PaymentMethodOption {
+  const cleaned = toTrimmedString(raw);
+  if (VALID_PAYMENT_METHODS.has(cleaned)) {
+    return cleaned as PaymentMethodOption;
+  }
+  return "Por definir";
+}
+
+export function normalizeFinalProposal(
+  raw: unknown,
+  fallbackCreatedAt: string
+): FinalProposalSpec | null {
+  if (!isRecord(raw)) return null;
+  const stage = normalizeInstallationStage(raw.stage);
+  const finalCostClp = toPositiveNumberOrNull(raw.finalCostClp);
+  const paymentMethod = normalizePaymentMethod(raw.paymentMethod);
+  const rawValidity =
+    typeof raw.validityDays === "number" &&
+    Number.isFinite(raw.validityDays) &&
+    raw.validityDays >= 1
+      ? Math.min(90, Math.round(raw.validityDays))
+      : 15;
+  const scopeNotes = typeof raw.scopeNotes === "string" ? raw.scopeNotes.trim() : "";
+  const origin: "cotizador" | "manual" =
+    raw.origin === "manual" ? "manual" : "cotizador";
+  const createdAt = toTrimmedString(raw.createdAt) || fallbackCreatedAt;
+  const updatedAt = toTrimmedString(raw.updatedAt) || createdAt;
+  const updatedByName = toTrimmedString(raw.updatedByName) || "Equipo Panelios";
+
+  return {
+    stage,
+    finalCostClp,
+    paymentMethod,
+    validityDays: rawValidity,
+    scopeNotes,
+    origin,
+    createdAt,
+    updatedAt,
+    updatedByName,
+  };
+}
+
 export function normalizeTimelineSeenBy(raw: unknown): Record<string, string> {
   if (!isRecord(raw)) return {};
   const result: Record<string, string> = {};
@@ -605,6 +668,9 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     : notes;
 
   const timelineSeenBy = normalizeTimelineSeenBy(rec.timelineSeenBy);
+  const finalProposal = normalizeFinalProposal(rec.finalProposal, createdAt);
+  const effectiveTotalCostClp =
+    finalProposal?.finalCostClp ?? totalCostClp;
 
   return {
     id,
@@ -615,6 +681,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     noteEntries,
     activityLog,
     timelineSeenBy,
+    finalProposal,
     source,
     nombre,
     telefono,
@@ -638,7 +705,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     inverterLabel,
     batteryCount,
     batteryKwh,
-    totalCostClp,
+    totalCostClp: effectiveTotalCostClp,
     monthlyBenefitClp,
     annualSavingsClp,
     surplusClpMonth,

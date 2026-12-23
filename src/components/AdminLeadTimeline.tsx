@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import {
   ArrowRightLeft,
   CalendarCheck,
+  FileCheck2,
+  FilePenLine,
   FilePlus2,
   MessageCircle,
   Save,
@@ -41,6 +43,7 @@ export interface AdminLeadTimelineModalProps {
     quoteId: string,
     noteId: string,
   ) => Promise<TimelineActionResult>;
+  onEditFinalProposal?: (quote: NormalizedQuote) => void;
 }
 
 interface ModalFeedback {
@@ -62,6 +65,8 @@ function renderActivityIcon(type: QuoteActivityType) {
       return <StickyNote size={14} aria-hidden="true" />;
     case "note_deleted":
       return <Trash2 size={14} aria-hidden="true" />;
+    case "final_proposal_updated":
+      return <FileCheck2 size={14} aria-hidden="true" />;
     case "created":
     default:
       return <FilePlus2 size={14} aria-hidden="true" />;
@@ -77,6 +82,7 @@ export function AdminLeadTimelineModal({
   onClose,
   onAddNote,
   onDeleteNote,
+  onEditFinalProposal,
 }: AdminLeadTimelineModalProps) {
   const [draftNote, setDraftNote] = useState("");
   const [filter, setFilter] = useState<QuoteTimelineFilter>("all");
@@ -301,6 +307,17 @@ export function AdminLeadTimelineModal({
               placeholder="Anota llamadas realizadas, observaciones del techo o próximos pasos comerciales..."
             />
             <div className="pnl-drawer-notes-actions">
+              {onEditFinalProposal && (
+                <button
+                  type="button"
+                  className="pnl-admin-secondary-btn"
+                  onClick={() => onEditFinalProposal(quote)}
+                >
+                  <FilePenLine size={16} aria-hidden="true" />
+                  <span>Editar cotización final</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 className="pnl-admin-primary-btn"

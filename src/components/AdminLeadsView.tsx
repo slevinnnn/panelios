@@ -54,6 +54,7 @@ export interface AdminLeadsViewProps {
   ) => Promise<QuoteActionResult>;
   onLogWhatsappContact?: (quoteId: string) => Promise<QuoteActionResult>;
   onMarkTimelineSeen?: (quoteId: string) => Promise<void>;
+  onEditFinalProposal?: (quote: NormalizedQuote) => void;
   onSaveInstalledAt?: (
     quoteId: string,
     installedAt: string | null,
@@ -125,6 +126,7 @@ export function AdminLeadsView({
   onDeleteNote,
   onLogWhatsappContact,
   onMarkTimelineSeen,
+  onEditFinalProposal,
   onSaveInstalledAt,
   onRegisterMaintenance,
   pendingStatusIds,
@@ -577,6 +579,7 @@ export function AdminLeadsView({
         onClose={handleCloseTimeline}
         onAddNote={handleAddNoteDelegated}
         onDeleteNote={onDeleteNote}
+        onEditFinalProposal={onEditFinalProposal}
       />
     </div>
   );

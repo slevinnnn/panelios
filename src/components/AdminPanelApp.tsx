@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  ClipboardCheck,
   Download,
   FileText,
   LogOut,
@@ -21,7 +22,17 @@ import {
   type CreateAdminAccountInput,
 } from "@/components/AdminAccountsView";
 import { AdminDashboardView } from "@/components/AdminDashboardView";
-import type { QuoteActionResult } from "@/components/AdminLeadDrawer";
+import {
+  AdminFinalProposalModal,
+  type FinalProposalFormPayload,
+  type FinalProposalSaveResult,
+} from "@/components/AdminFinalProposalModal";
+import { AdminInstallationsView } from "@/components/AdminInstallationsView";
+import {
+  formatDateTimeLocal,
+  type QuoteActionResult,
+} from "@/components/AdminLeadDrawer";
+import { AdminLeadTimelineModal } from "@/components/AdminLeadTimeline";
 import { AdminLeadsView } from "@/components/AdminLeadsView";
 import {
   AdminMaintenancesView,
@@ -52,6 +63,7 @@ import type {
   AdminAccountStatus,
   AuditEntry,
   EditableUtilityTariffs,
+  InstallationStage,
   LeadStatus,
   NormalizedQuote,
   PeriodFilter,
@@ -75,6 +87,7 @@ import "./admin-panel.css";
 export type AdminViewId =
   | "dashboard"
   | "leads"
+  | "installations"
   | "maintenances"
   | "admins"
   | "pricing"
@@ -104,6 +117,11 @@ const VIEW_META: Readonly<Record<AdminViewId, ViewMeta>> = {
     title: "Base de cotizaciones",
     subtitle:
       "Seguimiento comercial, filtros en vivo, detalle técnico y notas internas.",
+  },
+  installations: {
+    title: "Instalaciones",
+    subtitle:
+      "Cotizaciones finales aprobadas, proyectos manuales boca a boca y exportación a PDF oficial con sello de agua.",
   },
   maintenances: {
     title: "Mantenciones y postventa",
@@ -220,6 +238,21 @@ export function AdminPanelApp({
   const [pendingStatusIds, setPendingStatusIds] = useState<Set<string>>(
     () => new Set(),
   );
+  const [pendingStageIds, setPendingStageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [exportingPdfId, setExportingPdfId] = useState<string | null>(null);
+  const [proposalModalMode, setProposalModalMode] = useState<
+    "edit" | "create" | null
+  >(null);
+  const [proposalTargetQuoteId, setProposalTargetQuoteId] = useState<
+    string | null
+  >(null);
+  const [installTimelineQuoteId, setInstallTimelineQuoteId] = useState<
+    string | null
+  >(null);
+  const [installTimelineSeenAtOnOpen, setInstallTimelineSeenAtOnOpen] =
+    useState<string | null>(null);
   const [config, setConfig] = useState<PlatformConfig>(initialConfig);
   const [accounts, setAccounts] = useState<PublicAdminAccount[]>(
     isSuperAdmin ? initialAccounts : [],
@@ -283,6 +316,29 @@ export function AdminPanelApp({
   const newQuotesCount = useMemo(
     () => periodQuotes.filter((item) => item.status === "Nuevo").length,
     [periodQuotes],
+  );
+  const activeInstallationsCount = useMemo(
+    () =>
+      quotes.filter(
+        (item) =>
+          Boolean(item.finalProposal) &&
+          item.finalProposal?.stage !== "Instalada",
+      ).length,
+    [quotes],
+  );
+  const proposalTargetQuote = useMemo(
+    () =>
+      proposalTargetQuoteId
+        ? (quotes.find((item) => item.id === proposalTargetQuoteId) ?? null)
+        : null,
+    [quotes, proposalTargetQuoteId],
+  );
+  const installTimelineQuote = useMemo(
+    () =>
+      installTimelineQuoteId
+        ? (quotes.find((item) => item.id === installTimelineQuoteId) ?? null)
+        : null,
+    [quotes, installTimelineQuoteId],
   );
   const isPeriodActive = isPeriodFilterActive(periodFilter);
   const periodLabel = isPeriodActive ? formatPeriodLabel(periodFilter) : null;
@@ -1127,6 +1183,292 @@ export function AdminPanelApp({
     }
   }
 
+  function handleOpenEditProposalModal(quote: NormalizedQuote) {
+    setProposalTargetQuoteId(quote.id);
+    setProposalModalMode("edit");
+  }
+
+  function handleOpenCreateManualModal() {
+    setProposalTargetQuoteId(null);
+    setProposalModalMode("create");
+  }
+
+  function handleCloseProposalModal() {
+    setProposalModalMode(null);
+    setProposalTargetQuoteId(null);
+  }
+
+  async function handleSaveFinalProposal(
+    quoteId: string,
+    payload: FinalProposalFormPayload,
+  ): Promise<FinalProposalSaveResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/instalaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.ok || !body.quote) {
+        return {
+          ok: false,
+          error:
+            body?.error ??
+            "No fue posible guardar la cotización final. Inténtalo nuevamente.",
+        };
+      }
+
+      const saved = body.quote;
+      setQuotes((prev) => prev.map((q) => (q.id === quoteId ? saved : q)));
+      setFeedback({
+        tone: "info",
+        message: `Cotización final ${saved.id} guardada y disponible en Instalaciones.`,
+      });
+      void refreshAudit();
+      return { ok: true, quote: saved };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al guardar la cotización final.",
+      };
+    }
+  }
+
+  async function handleCreateManualInstallation(
+    payload: FinalProposalFormPayload,
+  ): Promise<FinalProposalSaveResult> {
+    try {
+      const response = await fetch("/api/admin/instalaciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.ok || !body.quote) {
+        return {
+          ok: false,
+          error:
+            body?.error ??
+            "No fue posible crear el documento de instalación.",
+        };
+      }
+
+      const created = body.quote;
+      knownQuoteIdsRef.current.add(created.id);
+      setQuotes((prev) => [created, ...prev]);
+      setFeedback({
+        tone: "info",
+        message: `Documento creado con N° de venta ${created.id}. Ya puedes exportar su PDF con sello de agua.`,
+      });
+      void refreshAudit();
+      return { ok: true, quote: created };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al crear el documento de instalación.",
+      };
+    }
+  }
+
+  async function handleUpdateInstallationStage(
+    quoteId: string,
+    nextStage: InstallationStage,
+  ): Promise<void> {
+    const existing = quotes.find((q) => q.id === quoteId);
+    if (!existing?.finalProposal || existing.finalProposal.stage === nextStage) {
+      return;
+    }
+
+    const previousStage = existing.finalProposal.stage;
+    setQuotes((prev) =>
+      prev.map((q) =>
+        q.id === quoteId && q.finalProposal
+          ? {
+              ...q,
+              status: nextStage === "Instalada" ? "Cerrado" : q.status,
+              finalProposal: { ...q.finalProposal, stage: nextStage },
+            }
+          : q,
+      ),
+    );
+    setPendingStageIds((prev) => new Set(prev).add(quoteId));
+
+    try {
+      const response = await fetch(
+        `/api/admin/instalaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ stage: nextStage }),
+        },
+      );
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return;
+      }
+      const body = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+      if (!response.ok || !body?.ok || !body.quote) {
+        setQuotes((prev) =>
+          prev.map((q) =>
+            q.id === quoteId && q.finalProposal
+              ? {
+                  ...q,
+                  status: existing.status,
+                  finalProposal: { ...q.finalProposal, stage: previousStage },
+                }
+              : q,
+          ),
+        );
+        setFeedback({
+          tone: "error",
+          message:
+            body?.error ?? "No se pudo actualizar la etapa de instalación.",
+        });
+        return;
+      }
+
+      const confirmed = body.quote;
+      setQuotes((prev) => prev.map((q) => (q.id === quoteId ? confirmed : q)));
+      setFeedback({
+        tone: "info",
+        message:
+          nextStage === "Instalada"
+            ? `Proyecto ${quoteId} marcado como Instalada (venta cerrada y habilitada en /postventa).`
+            : `Etapa de ${quoteId} actualizada a "${nextStage}".`,
+      });
+      void refreshAudit();
+    } catch {
+      setQuotes((prev) =>
+        prev.map((q) =>
+          q.id === quoteId && q.finalProposal
+            ? {
+                ...q,
+                status: existing.status,
+                finalProposal: { ...q.finalProposal, stage: previousStage },
+              }
+            : q,
+        ),
+      );
+      setFeedback({
+        tone: "error",
+        message: "Error de conexión al actualizar la etapa de instalación.",
+      });
+    } finally {
+      setPendingStageIds((prev) => {
+        const next = new Set(prev);
+        next.delete(quoteId);
+        return next;
+      });
+    }
+  }
+
+  async function handleExportInstallationPdf(quoteId: string): Promise<void> {
+    if (exportingPdfId) return;
+    setExportingPdfId(quoteId);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(
+        `/api/admin/instalaciones/${encodeURIComponent(quoteId)}/pdf`,
+        { method: "GET" },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return;
+      }
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedback({
+          tone: "error",
+          message:
+            body?.error ??
+            "No fue posible generar el PDF de propuesta final.",
+        });
+        return;
+      }
+
+      const blob = await response.blob();
+      const filename = extractDownloadFilename(
+        response.headers.get("Content-Disposition"),
+        `Panelios-Propuesta-Final-${quoteId}.pdf`,
+      );
+
+      if (
+        typeof window !== "undefined" &&
+        typeof window.URL?.createObjectURL === "function"
+      ) {
+        const objectUrl = window.URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.URL.revokeObjectURL(objectUrl);
+      }
+
+      setFeedback({
+        tone: "info",
+        message: `PDF oficial ${filename} descargado con sello de agua Panelios.`,
+      });
+      void refreshAudit();
+    } catch {
+      setFeedback({
+        tone: "error",
+        message: "Error de conexión al exportar el PDF.",
+      });
+    } finally {
+      setExportingPdfId(null);
+    }
+  }
+
+  function handleOpenInstallTimeline(quoteId: string) {
+    const target = quotes.find((q) => q.id === quoteId) ?? null;
+    const prevSeenAt = target?.timelineSeenBy?.[user.id] ?? null;
+    setInstallTimelineSeenAtOnOpen(prevSeenAt);
+    setInstallTimelineQuoteId(quoteId);
+    if (target) {
+      void handleMarkTimelineSeen(quoteId);
+    }
+  }
+
   async function handleCreateAccount(
     input: CreateAdminAccountInput,
   ): Promise<AccountActionResult> {
@@ -1742,6 +2084,34 @@ export function AdminPanelApp({
               <button
                 type="button"
                 className={`pnl-admin-nav-btn${
+                  activeView === "installations" ? " is-active" : ""
+                }`}
+                aria-current={
+                  activeView === "installations" ? "page" : undefined
+                }
+                onClick={() => handleSelectView("installations")}
+              >
+                <span className="pnl-admin-nav-btn-main">
+                  <ClipboardCheck size={18} aria-hidden="true" />
+                  <span className="pnl-admin-nav-btn-label">Instalaciones</span>
+                </span>
+                {activeInstallationsCount > 0 && (
+                  <span
+                    className="pnl-admin-nav-count tabular-num"
+                    title={`${activeInstallationsCount} ${
+                      activeInstallationsCount === 1
+                        ? "instalación en curso"
+                        : "instalaciones en curso"
+                    }`}
+                  >
+                    {activeInstallationsCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className={`pnl-admin-nav-btn${
                   activeView === "maintenances" ? " is-active" : ""
                 }`}
                 aria-current={activeView === "maintenances" ? "page" : undefined}
@@ -2012,6 +2382,7 @@ export function AdminPanelApp({
               onDeleteNote={handleDeleteQuoteNote}
               onLogWhatsappContact={handleLogWhatsappContact}
               onMarkTimelineSeen={handleMarkTimelineSeen}
+              onEditFinalProposal={handleOpenEditProposalModal}
               onSaveInstalledAt={handleSaveInstalledAt}
               onRegisterMaintenance={handleCreateMaintenance}
               pendingStatusIds={pendingStatusIds}
@@ -2019,6 +2390,20 @@ export function AdminPanelApp({
               periodLabel={periodLabel}
               isPeriodActive={isPeriodActive}
               onResetAllFilters={handleResetAllFilters}
+            />
+          )}
+
+          {activeView === "installations" && (
+            <AdminInstallationsView
+              quotes={quotes}
+              currentUserId={user.id}
+              pendingStageIds={pendingStageIds}
+              exportingPdfId={exportingPdfId}
+              onOpenCreateManual={handleOpenCreateManualModal}
+              onOpenEditProposal={handleOpenEditProposalModal}
+              onUpdateStage={handleUpdateInstallationStage}
+              onExportPdf={handleExportInstallationPdf}
+              onOpenTimeline={handleOpenInstallTimeline}
             />
           )}
 
@@ -2063,6 +2448,34 @@ export function AdminPanelApp({
           )}
         </main>
       </div>
+
+      <AdminFinalProposalModal
+        mode={proposalModalMode}
+        quote={proposalTargetQuote}
+        isExportingPdf={
+          Boolean(proposalTargetQuote) &&
+          exportingPdfId === proposalTargetQuote?.id
+        }
+        onClose={handleCloseProposalModal}
+        onSaveEdit={handleSaveFinalProposal}
+        onCreateManual={handleCreateManualInstallation}
+        onExportPdf={handleExportInstallationPdf}
+      />
+
+      <AdminLeadTimelineModal
+        quote={installTimelineQuote}
+        currentUserId={user.id}
+        currentUserRole={user.role}
+        seenAtSnapshot={installTimelineSeenAtOnOpen}
+        formatDateTime={formatDateTimeLocal}
+        onClose={() => {
+          setInstallTimelineQuoteId(null);
+          setInstallTimelineSeenAtOnOpen(null);
+        }}
+        onAddNote={handleAddQuoteNote}
+        onDeleteNote={handleDeleteQuoteNote}
+        onEditFinalProposal={handleOpenEditProposalModal}
+      />
     </div>
   );
 }

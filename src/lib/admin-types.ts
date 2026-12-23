@@ -78,8 +78,37 @@ export const QUOTE_ACTIVITY_TYPES = [
   "note_deleted",
   "whatsapp_contact",
   "maintenance_logged",
+  "final_proposal_updated",
 ] as const;
 export type QuoteActivityType = (typeof QUOTE_ACTIVITY_TYPES)[number];
+
+export const INSTALLATION_STAGES = [
+  "Propuesta final",
+  "Aprobada / Por instalar",
+  "En instalación",
+  "Instalada",
+] as const;
+export type InstallationStage = (typeof INSTALLATION_STAGES)[number];
+
+export const PAYMENT_METHOD_OPTIONS = [
+  "Por definir",
+  "Transferencia bancaria (10 % dcto · 75 % / 25 %)",
+  "Tarjeta de crédito Itaú / Santander (hasta 48 cuotas sin interés)",
+  "Tarjeta de crédito otros bancos (hasta 24 cuotas)",
+] as const;
+export type PaymentMethodOption = (typeof PAYMENT_METHOD_OPTIONS)[number];
+
+export interface FinalProposalSpec {
+  stage: InstallationStage;
+  finalCostClp: number | null;
+  paymentMethod: PaymentMethodOption;
+  validityDays: number;
+  scopeNotes: string;
+  origin: "cotizador" | "manual";
+  createdAt: string;
+  updatedAt: string;
+  updatedByName: string;
+}
 
 export interface QuoteActivityEntry {
   id: string;
@@ -102,6 +131,7 @@ export interface NormalizedQuote {
   noteEntries?: QuoteNoteEntry[];
   activityLog?: QuoteActivityEntry[];
   timelineSeenBy?: Record<string, string>;
+  finalProposal?: FinalProposalSpec | null;
   source: string | null;
   nombre: string;
   telefono: string;
