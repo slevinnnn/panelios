@@ -270,9 +270,10 @@ describe("AdminPanelApp — Shell y Vista 1 Resumen y estadísticas (Spec 009 T7
     expect(
       within(nav).getByRole("button", { name: /Resumen y estad[ií]sticas/i }),
     ).toHaveAttribute("aria-current", "page");
+    const expectedNewCount = quotes.filter((q) => q.status === "Nuevo").length;
     expect(
       within(nav).getByRole("button", { name: /Base de cotizaciones/i }),
-    ).toHaveTextContent(String(quotes.length));
+    ).toHaveTextContent(String(expectedNewCount));
     expect(
       within(nav).getByRole("button", { name: /Mantenciones/i }),
     ).toBeInTheDocument();
@@ -781,9 +782,10 @@ describe("AdminPanelApp — Filtro de Mes y Año sincronizado (Spec 014 T4)", ()
     const nav = screen.getByRole("navigation", {
       name: /Navegaci[oó]n del panel/i,
     });
+    const expectedNewCount = quotes.filter((q) => q.status === "Nuevo").length;
     expect(
       within(nav).getByRole("button", { name: /Base de cotizaciones/i }),
-    ).toHaveTextContent(String(quotes.length));
+    ).toHaveTextContent(String(expectedNewCount));
   });
 
   it("sincroniza el período seleccionado entre Resumen y estadísticas, Base de cotizaciones y el contador lateral (RF-6)", async () => {
@@ -806,13 +808,13 @@ describe("AdminPanelApp — Filtro de Mes y Año sincronizado (Spec 014 T4)", ()
 
     expect(within(periodRegion).getByText("Diciembre 2026")).toBeInTheDocument();
 
-    // Contador lateral actualizado a 4 (solo las de Diciembre 2026)
+    // Contador lateral actualizado a 1 (solo las cotizaciones en estado Nuevo de Diciembre 2026)
     const nav = screen.getByRole("navigation", {
       name: /Navegaci[oó]n del panel/i,
     });
     expect(
       within(nav).getByRole("button", { name: /Base de cotizaciones/i }),
-    ).toHaveTextContent("4");
+    ).toHaveTextContent("1");
 
     // KPIs de Resumen y estadísticas recalculados sobre las 4 de Diciembre 2026
     const kpiCards = container.querySelectorAll(".pnl-kpi-card");
@@ -850,9 +852,17 @@ describe("AdminPanelApp — Filtro de Mes y Año sincronizado (Spec 014 T4)", ()
     );
 
     expect(within(leadsPeriodRegion).getByText("Año 2025")).toBeInTheDocument();
-    expect(
-      within(nav).getByRole("button", { name: /Base de cotizaciones/i }),
-    ).toHaveTextContent("1");
+    const expected2025New = quotes.filter(
+      (q) => q.createdAt.startsWith("2025") && q.status === "Nuevo",
+    ).length;
+    const leadsNavBtn2025 = within(nav).getByRole("button", {
+      name: /Base de cotizaciones/i,
+    });
+    if (expected2025New > 0) {
+      expect(leadsNavBtn2025).toHaveTextContent(String(expected2025New));
+    } else {
+      expect(leadsNavBtn2025.querySelector(".pnl-admin-nav-count")).toBeNull();
+    }
     expect(
       screen.getByText(/Mostrando 1 de 1 cotizaci[oó]n en A[ñn]o 2025/i),
     ).toBeInTheDocument();

@@ -6,6 +6,7 @@ import {
   normalizeQuoteNoteEntries,
   normalizeQuoteRecord,
   normalizeSystemType,
+  normalizeTimelineSeenBy,
 } from "@/lib/admin-quotes-logic";
 import {
   LEAD_STATUSES,
@@ -95,6 +96,7 @@ export async function PATCH(
   const hasAddNote = body.addNote !== undefined;
   const hasDeleteNoteId = body.deleteNoteId !== undefined;
   const hasLogWhatsapp = body.logWhatsappContact === true;
+  const hasMarkTimelineSeen = body.markTimelineSeen === true;
 
   if (
     !hasStatus &&
@@ -102,7 +104,8 @@ export async function PATCH(
     !hasInstalledAt &&
     !hasAddNote &&
     !hasDeleteNoteId &&
-    !hasLogWhatsapp
+    !hasLogWhatsapp &&
+    !hasMarkTimelineSeen
   ) {
     return NextResponse.json(
       {
@@ -394,12 +397,18 @@ export async function PATCH(
       }
     }
 
+    const existingSeenBy = normalizeTimelineSeenBy(existing.timelineSeenBy);
+    const nextSeenBy: Record<string, string> = hasMarkTimelineSeen
+      ? { ...existingSeenBy, [actor.id]: nowIso }
+      : existingSeenBy;
+
     const next: Record<string, unknown> = {
       ...existing,
       ...(hasStatus ? { status: body.status } : {}),
       notes: nextPlainNotes,
       noteEntries,
       activityLog,
+      timelineSeenBy: nextSeenBy,
       installedAt: finalInstalledAt,
     };
 
@@ -462,11 +471,22 @@ export async function PATCH(
     );
   }
 
-  void broadcastCrmEvent({
-    type: "quote_updated",
-    resourceId: normalized.id,
-    at: nowIso,
-  });
+  const isReadReceiptOnly =
+    hasMarkTimelineSeen &&
+    !hasStatus &&
+    !hasNotes &&
+    !hasInstalledAt &&
+    !hasAddNote &&
+    !hasDeleteNoteId &&
+    !hasLogWhatsapp;
+
+  if (!isReadReceiptOnly) {
+    void broadcastCrmEvent({
+      type: "quote_updated",
+      resourceId: normalized.id,
+      at: nowIso,
+    });
+  }
 
   return NextResponse.json(
     { ok: true, quote: normalized },

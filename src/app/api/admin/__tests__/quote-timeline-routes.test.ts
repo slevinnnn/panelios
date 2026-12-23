@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildLeadWhatsappUrl,
   buildUnifiedQuoteTimeline,
+  countUnreadTimelineItemsForUser,
   normalizeQuoteRecord,
 } from "@/lib/admin-quotes-logic";
 import type { NormalizedQuote } from "@/lib/admin-types";
@@ -217,5 +218,74 @@ describe("Bitácora cronológica, log de cambios y WhatsApp rápido en cotizacio
     expect(onlyChanges.length).toBeGreaterThanOrEqual(4);
     expect(allTimeline.some((i) => i.kind === "note")).toBe(true);
     expect(allTimeline.some((i) => i.kind === "activity")).toBe(true);
+  });
+
+  it("rastrea lectura por usuario (timelineSeenBy): propios cambios no marcan sin leer y abrir apaga el badge solo para ese usuario", async () => {
+    const adminLogin = await authenticateWithCredentials({
+      email: DEFAULT_DEV_ADMIN_EMAIL,
+      password: DEFAULT_DEV_ADMIN_PASSWORD,
+    });
+    const superLogin = await authenticateWithCredentials({
+      email: DEFAULT_DEV_SUPERADMIN_EMAIL,
+      password: DEFAULT_DEV_SUPERADMIN_PASSWORD,
+    });
+    if (!adminLogin.ok || !superLogin.ok) {
+      throw new Error("No se pudieron iniciar cuentas de prueba");
+    }
+
+    // 1. Admin agrega una nota -> para Super Admin cuenta como sin leer; para Admin su propia nota NO cuenta
+    cookieJar.set(ADMIN_SESSION_COOKIE_NAME, adminLogin.token);
+    const addRes = await patchQuote(
+      jsonRequest("http://localhost/api/admin/cotizaciones/PNL-2026-8801", {
+        addNote: "Nota escrita por Admin comercial",
+      }),
+      { params: Promise.resolve({ id: "PNL-2026-8801" }) },
+    );
+    const afterAdd = (await addRes.json()) as { quote: NormalizedQuote };
+    // Nota heredada (Sistema) sí cuenta para ambos antes de leer; la nota del propio Admin NO se suma a Admin
+    expect(
+      countUnreadTimelineItemsForUser(afterAdd.quote, adminLogin.user.id),
+    ).toBe(1);
+    expect(
+      countUnreadTimelineItemsForUser(afterAdd.quote, superLogin.user.id),
+    ).toBe(2);
+
+    // 2. Super Admin abre la bitácora -> marca como vista solo para Super Admin sin ensuciar activityLog
+    const activityLenBeforeSeen = afterAdd.quote.activityLog?.length ?? 0;
+    cookieJar.set(ADMIN_SESSION_COOKIE_NAME, superLogin.token);
+    const seenRes = await patchQuote(
+      jsonRequest("http://localhost/api/admin/cotizaciones/PNL-2026-8801", {
+        markTimelineSeen: true,
+      }),
+      { params: Promise.resolve({ id: "PNL-2026-8801" }) },
+    );
+    expect(seenRes.status).toBe(200);
+    const afterSeen = (await seenRes.json()) as { quote: NormalizedQuote };
+    expect(afterSeen.quote.activityLog?.length).toBe(activityLenBeforeSeen);
+    expect(
+      countUnreadTimelineItemsForUser(afterSeen.quote, superLogin.user.id),
+    ).toBe(0);
+    // Admin sigue teniendo su 1 pendiente (la nota heredada) porque él aún no marcó visto
+    expect(
+      countUnreadTimelineItemsForUser(afterSeen.quote, adminLogin.user.id),
+    ).toBe(1);
+
+    // 3. Admin hace un cambio posterior -> a Super Admin le vuelve a aparecer exactamente 1 cambio sin leer
+    await new Promise((r) => setTimeout(r, 15));
+    cookieJar.set(ADMIN_SESSION_COOKIE_NAME, adminLogin.token);
+    const statusRes = await patchQuote(
+      jsonRequest("http://localhost/api/admin/cotizaciones/PNL-2026-8801", {
+        status: "Contactado",
+      }),
+      { params: Promise.resolve({ id: "PNL-2026-8801" }) },
+    );
+    const afterStatus = (await statusRes.json()) as { quote: NormalizedQuote };
+    expect(
+      countUnreadTimelineItemsForUser(afterStatus.quote, superLogin.user.id),
+    ).toBe(1);
+    // Para Admin su propio cambio de estado tampoco le suma sin leer
+    expect(
+      countUnreadTimelineItemsForUser(afterStatus.quote, adminLogin.user.id),
+    ).toBe(1);
   });
 });

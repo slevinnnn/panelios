@@ -447,6 +447,79 @@ export function buildUnifiedQuoteTimeline(
   });
 }
 
+export function normalizeTimelineSeenBy(raw: unknown): Record<string, string> {
+  if (!isRecord(raw)) return {};
+  const result: Record<string, string> = {};
+  for (const [accountId, ts] of Object.entries(raw)) {
+    const cleanId = accountId.trim();
+    const cleanTs = typeof ts === "string" ? ts.trim() : "";
+    if (cleanId && cleanTs && Number.isFinite(Date.parse(cleanTs))) {
+      result[cleanId] = cleanTs;
+    }
+  }
+  return result;
+}
+
+export function isTimelineItemUnreadForUser(
+  item: UnifiedQuoteTimelineItem,
+  viewerAccountId?: string | null,
+  lastSeenAtIso?: string | null
+): boolean {
+  // La llegada inicial del lead ya se contabiliza en el badge "Nuevo" del menú lateral
+  if (item.kind === "activity" && item.entry.type === "created") {
+    return false;
+  }
+
+  const cleanViewerId = (viewerAccountId || "").trim();
+  const itemActorId =
+    item.kind === "note" ? item.entry.authorId : item.entry.actorId;
+  // Los propios cambios del trabajador nunca le generan "sin leer" a sí mismo
+  if (cleanViewerId && itemActorId && itemActorId === cleanViewerId) {
+    return false;
+  }
+
+  const itemTs = Date.parse(item.entry.createdAt);
+  if (!Number.isFinite(itemTs)) {
+    return !lastSeenAtIso;
+  }
+
+  if (!lastSeenAtIso) {
+    return true;
+  }
+
+  const seenTs = Date.parse(lastSeenAtIso);
+  if (!Number.isFinite(seenTs)) {
+    return true;
+  }
+
+  return itemTs > seenTs;
+}
+
+export function countUnreadTimelineItemsForUser(
+  quote: NormalizedQuote,
+  viewerAccountId?: string | null
+): number {
+  const cleanViewerId = (viewerAccountId || "").trim();
+  const lastSeenAt = cleanViewerId
+    ? (quote.timelineSeenBy?.[cleanViewerId] ?? null)
+    : null;
+  const items = buildUnifiedQuoteTimeline(quote, "all");
+  return items.filter((item) =>
+    isTimelineItemUnreadForUser(item, cleanViewerId || null, lastSeenAt)
+  ).length;
+}
+
+/**
+ * Cuenta todas las gestiones del equipo en una cotización (notas + cambios de estado,
+ * fecha, WhatsApp y mantenciones), excluyendo la llegada inicial automática del lead.
+ */
+export function countQuoteTeamActivities(quote: NormalizedQuote): number {
+  const items = buildUnifiedQuoteTimeline(quote, "all");
+  return items.filter(
+    (item) => !(item.kind === "activity" && item.entry.type === "created")
+  ).length;
+}
+
 export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   const rec = isRecord(raw) ? raw : {};
   const ubicacion = isRecord(rec.ubicacion) ? rec.ubicacion : {};
@@ -531,6 +604,8 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     ? (noteEntries[0]?.text ?? "")
     : notes;
 
+  const timelineSeenBy = normalizeTimelineSeenBy(rec.timelineSeenBy);
+
   return {
     id,
     createdAt,
@@ -539,6 +614,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     notes: effectiveNotes,
     noteEntries,
     activityLog,
+    timelineSeenBy,
     source,
     nombre,
     telefono,

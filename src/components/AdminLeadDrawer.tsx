@@ -13,6 +13,7 @@ import {
 import {
   buildGoogleMapsSatelliteUrl,
   buildLeadWhatsappUrl,
+  countUnreadTimelineItemsForUser,
 } from "@/lib/admin-quotes-logic";
 import {
   LEAD_STATUSES,
@@ -37,6 +38,7 @@ export interface QuoteActionResult {
 
 export interface AdminLeadDrawerProps {
   quote: NormalizedQuote | null;
+  currentUserId?: string;
   currentUserName?: string;
   isUpdatingStatus: boolean;
   maintenances?: readonly MaintenanceRecord[];
@@ -151,6 +153,7 @@ interface DrawerFeedback {
 
 export function AdminLeadDrawer({
   quote,
+  currentUserId,
   currentUserName,
   isUpdatingStatus,
   maintenances = [],
@@ -253,7 +256,10 @@ export function AdminLeadDrawer({
     void onLogWhatsappContact(currentQuoteId);
   }
 
-  const notesCount = quote.noteEntries?.length ?? 0;
+  const unreadTimelineCount = countUnreadTimelineItemsForUser(
+    quote,
+    currentUserId,
+  );
 
   return (
     <div className="pnl-drawer-root">
@@ -354,9 +360,10 @@ export function AdminLeadDrawer({
               >
                 <ScrollText size={16} aria-hidden="true" />
                 <span>Abrir bitácora y cambios</span>
-                {notesCount > 0 && (
+                {unreadTimelineCount > 0 && (
                   <span className="pnl-drawer-open-timeline-count tabular-num">
-                    {notesCount} {notesCount === 1 ? "nota" : "notas"}
+                    {unreadTimelineCount}{" "}
+                    {unreadTimelineCount === 1 ? "nuevo" : "nuevos"}
                   </span>
                 )}
               </button>

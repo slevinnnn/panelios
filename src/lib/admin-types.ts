@@ -101,6 +101,7 @@ export interface NormalizedQuote {
   notes: string;
   noteEntries?: QuoteNoteEntry[];
   activityLog?: QuoteActivityEntry[];
+  timelineSeenBy?: Record<string, string>;
   source: string | null;
   nombre: string;
   telefono: string;

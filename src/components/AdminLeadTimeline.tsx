@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   buildUnifiedQuoteTimeline,
+  isTimelineItemUnreadForUser,
   type QuoteTimelineFilter,
 } from "@/lib/admin-quotes-logic";
 import type {
@@ -30,7 +31,9 @@ export interface TimelineActionResult {
 
 export interface AdminLeadTimelineModalProps {
   quote: NormalizedQuote | null;
+  currentUserId?: string;
   currentUserRole?: AdminRole;
+  seenAtSnapshot?: string | null;
   formatDateTime: (iso: string) => string;
   onClose: () => void;
   onAddNote: (quoteId: string, noteText: string) => Promise<TimelineActionResult>;
@@ -67,7 +70,9 @@ function renderActivityIcon(type: QuoteActivityType) {
 
 export function AdminLeadTimelineModal({
   quote,
+  currentUserId,
   currentUserRole = "Admin",
+  seenAtSnapshot = null,
   formatDateTime,
   onClose,
   onAddNote,
@@ -349,6 +354,12 @@ export function AdminLeadTimelineModal({
               aria-label="Historial cronológico de notas y cambios"
             >
               {visibleItems.map((item) => {
+                const isUnreadInVisit = isTimelineItemUnreadForUser(
+                  item,
+                  currentUserId,
+                  seenAtSnapshot,
+                );
+
                 if (item.kind === "note") {
                   const { entry } = item;
                   const isConfirming = confirmDeleteId === entry.id;
@@ -357,8 +368,11 @@ export function AdminLeadTimelineModal({
                   return (
                     <li
                       key={`note-${entry.id}`}
-                      className="pnl-timeline-item is-note"
+                      className={`pnl-timeline-item is-note${
+                        isUnreadInVisit ? " is-unread" : ""
+                      }`}
                       data-timeline-kind="note"
+                      data-timeline-unread={isUnreadInVisit ? "true" : "false"}
                     >
                       <div className="pnl-timeline-item-head">
                         <div className="pnl-timeline-author">
@@ -379,6 +393,11 @@ export function AdminLeadTimelineModal({
                           >
                             {entry.authorRole}
                           </span>
+                          {isUnreadInVisit && (
+                            <span className="pnl-timeline-unread-pill">
+                              Nuevo
+                            </span>
+                          )}
                         </div>
 
                         <div className="pnl-timeline-meta-right">
@@ -438,9 +457,12 @@ export function AdminLeadTimelineModal({
                 return (
                   <li
                     key={`act-${entry.id}`}
-                    className={`pnl-timeline-item is-activity is-${entry.type}`}
+                    className={`pnl-timeline-item is-activity is-${entry.type}${
+                      isUnreadInVisit ? " is-unread" : ""
+                    }`}
                     data-timeline-kind="activity"
                     data-activity-type={entry.type}
+                    data-timeline-unread={isUnreadInVisit ? "true" : "false"}
                   >
                     <div className="pnl-timeline-item-head">
                       <div className="pnl-timeline-author">
@@ -461,6 +483,11 @@ export function AdminLeadTimelineModal({
                         >
                           {entry.actorRole}
                         </span>
+                        {isUnreadInVisit && (
+                          <span className="pnl-timeline-unread-pill">
+                            Nuevo
+                          </span>
+                        )}
                       </div>
                       <time className="pnl-timeline-time tabular-num">
                         {formatDateTime(entry.createdAt)}

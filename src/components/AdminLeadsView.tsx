@@ -14,6 +14,7 @@ import {
 } from "@/components/AdminLeadDrawer";
 import { AdminLeadTimelineModal } from "@/components/AdminLeadTimeline";
 import {
+  countUnreadTimelineItemsForUser,
   filterQuotes,
   hasActiveQuoteFilters,
   sortQuotesNewestFirst,
@@ -34,6 +35,7 @@ import type { MaintenanceRecord, MaintenanceType } from "@/lib/postventa-logic";
 
 export interface AdminLeadsViewProps {
   quotes: readonly NormalizedQuote[];
+  currentUserId?: string;
   currentUserRole?: AdminRole;
   currentUserName?: string;
   maintenances?: readonly MaintenanceRecord[];
@@ -51,6 +53,7 @@ export interface AdminLeadsViewProps {
     noteId: string,
   ) => Promise<QuoteActionResult>;
   onLogWhatsappContact?: (quoteId: string) => Promise<QuoteActionResult>;
+  onMarkTimelineSeen?: (quoteId: string) => Promise<void>;
   onSaveInstalledAt?: (
     quoteId: string,
     installedAt: string | null,
@@ -94,7 +97,7 @@ function renderInstallationCell(quote: NormalizedQuote) {
   }
 
   return (
-    <div className="pnl-cell-stack tabular-num">
+    <div className="pnl-cell-stack pnl-cell-install tabular-num">
       {mainParts.length > 0 && (
         <span className="pnl-cell-primary">{mainParts.join(" · ")}</span>
       )}
@@ -110,6 +113,7 @@ function renderInstallationCell(quote: NormalizedQuote) {
 
 export function AdminLeadsView({
   quotes,
+  currentUserId,
   currentUserRole = "Admin",
   currentUserName,
   maintenances = [],
@@ -120,6 +124,7 @@ export function AdminLeadsView({
   onAddNote,
   onDeleteNote,
   onLogWhatsappContact,
+  onMarkTimelineSeen,
   onSaveInstalledAt,
   onRegisterMaintenance,
   pendingStatusIds,
@@ -130,6 +135,9 @@ export function AdminLeadsView({
 }: AdminLeadsViewProps) {
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [timelineQuoteId, setTimelineQuoteId] = useState<string | null>(null);
+  const [timelineSeenAtOnOpen, setTimelineSeenAtOnOpen] = useState<
+    string | null
+  >(null);
 
   const orderedQuotes = useMemo(
     () => sortQuotesNewestFirst(quotes),
@@ -163,6 +171,27 @@ export function AdminLeadsView({
         : null,
     [orderedQuotes, timelineQuoteId],
   );
+
+  function handleOpenTimeline(quoteId: string) {
+    const target = orderedQuotes.find((q) => q.id === quoteId) ?? null;
+    const prevSeenAt =
+      target && currentUserId
+        ? (target.timelineSeenBy?.[currentUserId] ?? null)
+        : null;
+    setTimelineSeenAtOnOpen(prevSeenAt);
+    setTimelineQuoteId(quoteId);
+    if (onMarkTimelineSeen && target) {
+      const unreadNow = countUnreadTimelineItemsForUser(target, currentUserId);
+      if (unreadNow > 0 || !prevSeenAt) {
+        void onMarkTimelineSeen(quoteId);
+      }
+    }
+  }
+
+  function handleCloseTimeline() {
+    setTimelineQuoteId(null);
+    setTimelineSeenAtOnOpen(null);
+  }
 
   async function handleAddNoteDelegated(
     quoteId: string,
@@ -471,31 +500,46 @@ export function AdminLeadsView({
                         </select>
                       </td>
 
-                      <td>
-                        <div className="pnl-table-actions">
-                          <button
-                            type="button"
-                            className="pnl-table-detail-btn"
-                            onClick={() => setSelectedQuoteId(quote.id)}
-                          >
-                            <Eye size={15} aria-hidden="true" />
-                            <span>Ficha</span>
-                          </button>
+                      <td className="pnl-table-actions-cell">
+                        {(() => {
+                          const unreadActivityCount =
+                            countUnreadTimelineItemsForUser(
+                              quote,
+                              currentUserId,
+                            );
+                          return (
+                            <div className="pnl-table-actions">
+                              <button
+                                type="button"
+                                className="pnl-table-detail-btn pnl-table-icon-btn"
+                                aria-label="Ficha"
+                                data-tooltip="Ficha"
+                                onClick={() => setSelectedQuoteId(quote.id)}
+                              >
+                                <Eye size={17} aria-hidden="true" />
+                              </button>
 
-                          <button
-                            type="button"
-                            className="pnl-table-timeline-btn"
-                            onClick={() => setTimelineQuoteId(quote.id)}
-                          >
-                            <ScrollText size={15} aria-hidden="true" />
-                            <span>Bitácora</span>
-                            {(quote.noteEntries?.length ?? 0) > 0 && (
-                              <span className="pnl-table-note-badge tabular-num">
-                                {quote.noteEntries!.length}
-                              </span>
-                            )}
-                          </button>
-                        </div>
+                              <button
+                                type="button"
+                                className="pnl-table-timeline-btn pnl-table-icon-btn"
+                                aria-label={
+                                  unreadActivityCount > 0
+                                    ? `Bitácora (${unreadActivityCount} sin leer)`
+                                    : "Bitácora"
+                                }
+                                data-tooltip="Bitácora"
+                                onClick={() => handleOpenTimeline(quote.id)}
+                              >
+                                <ScrollText size={17} aria-hidden="true" />
+                                {unreadActivityCount > 0 && (
+                                  <span className="pnl-table-note-badge tabular-num">
+                                    {unreadActivityCount}
+                                  </span>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -508,6 +552,7 @@ export function AdminLeadsView({
 
       <AdminLeadDrawer
         quote={selectedQuote}
+        currentUserId={currentUserId}
         currentUserName={currentUserName}
         maintenances={maintenances}
         isUpdatingStatus={
@@ -517,7 +562,7 @@ export function AdminLeadsView({
         }
         onClose={() => setSelectedQuoteId(null)}
         onUpdateStatus={onUpdateStatus}
-        onOpenTimeline={(quoteId) => setTimelineQuoteId(quoteId)}
+        onOpenTimeline={handleOpenTimeline}
         onLogWhatsappContact={onLogWhatsappContact}
         onSaveInstalledAt={onSaveInstalledAt}
         onRegisterMaintenance={onRegisterMaintenance}
@@ -525,9 +570,11 @@ export function AdminLeadsView({
 
       <AdminLeadTimelineModal
         quote={timelineQuote}
+        currentUserId={currentUserId}
         currentUserRole={currentUserRole}
+        seenAtSnapshot={timelineSeenAtOnOpen}
         formatDateTime={formatDateTimeLocal}
-        onClose={() => setTimelineQuoteId(null)}
+        onClose={handleCloseTimeline}
         onAddNote={handleAddNoteDelegated}
         onDeleteNote={onDeleteNote}
       />

@@ -280,6 +280,10 @@ export function AdminPanelApp({
     () => filterQuotesByPeriod(quotes, periodFilter),
     [quotes, periodFilter],
   );
+  const newQuotesCount = useMemo(
+    () => periodQuotes.filter((item) => item.status === "Nuevo").length,
+    [periodQuotes],
+  );
   const isPeriodActive = isPeriodFilterActive(periodFilter);
   const periodLabel = isPeriodActive ? formatPeriodLabel(periodFilter) : null;
 
@@ -1075,6 +1079,54 @@ export function AdminPanelApp({
     }
   }
 
+  async function handleMarkTimelineSeen(quoteId: string): Promise<void> {
+    const nowIso = new Date().toISOString();
+    // Actualización optimista inmediata para apagar el badge del usuario actual
+    setQuotes((prev) =>
+      prev.map((q) =>
+        q.id === quoteId
+          ? {
+              ...q,
+              timelineSeenBy: {
+                ...(q.timelineSeenBy ?? {}),
+                [user.id]: nowIso,
+              },
+            }
+          : q,
+      ),
+    );
+
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ markTimelineSeen: true }),
+        },
+      );
+      if (!response) return;
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return;
+      }
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+      } | null;
+      if (payload?.ok && payload.quote) {
+        const confirmed = payload.quote;
+        setQuotes((prev) =>
+          prev.map((q) => (q.id === quoteId ? confirmed : q)),
+        );
+      }
+    } catch {
+      // Silencioso: no interrumpir la lectura de la bitácora ante un microcorte
+    }
+  }
+
   async function handleCreateAccount(
     input: CreateAdminAccountInput,
   ): Promise<AccountActionResult> {
@@ -1665,20 +1717,26 @@ export function AdminPanelApp({
                     Base de cotizaciones
                   </span>
                 </span>
-                <span
-                  className={`pnl-admin-nav-count tabular-num${
-                    unreadQuotesCount > 0 ? " is-unread" : ""
-                  }`}
-                  title={
-                    unreadQuotesCount > 0
-                      ? `${unreadQuotesCount} nuevas cotizaciones sin revisar`
-                      : undefined
-                  }
-                >
-                  {unreadQuotesCount > 0
-                    ? `+${unreadQuotesCount}`
-                    : periodQuotes.length}
-                </span>
+                {(unreadQuotesCount > 0 || newQuotesCount > 0) && (
+                  <span
+                    className={`pnl-admin-nav-count tabular-num${
+                      unreadQuotesCount > 0 ? " is-unread" : ""
+                    }`}
+                    title={
+                      unreadQuotesCount > 0
+                        ? `${unreadQuotesCount} nuevas cotizaciones sin revisar`
+                        : `${newQuotesCount} ${
+                            newQuotesCount === 1
+                              ? "cotización nueva pendiente"
+                              : "cotizaciones nuevas pendientes"
+                          }`
+                    }
+                  >
+                    {unreadQuotesCount > 0
+                      ? `+${unreadQuotesCount}`
+                      : newQuotesCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -1693,24 +1751,27 @@ export function AdminPanelApp({
                   <Wrench size={18} aria-hidden="true" />
                   <span className="pnl-admin-nav-btn-label">Mantenciones</span>
                 </span>
-                <span
-                  className={`pnl-admin-nav-count tabular-num${
-                    unreadMaintenancesCount > 0 ? " is-unread" : ""
-                  }`}
-                  title={
-                    unreadMaintenancesCount > 0
-                      ? `${unreadMaintenancesCount} nuevas solicitudes sin revisar`
-                      : pendingMaintenancesCount > 0
-                        ? `${pendingMaintenancesCount} solicitudes pendientes`
-                        : `${maintenances.length} mantenciones registradas`
-                  }
-                >
-                  {unreadMaintenancesCount > 0
-                    ? `+${unreadMaintenancesCount}`
-                    : pendingMaintenancesCount > 0
-                      ? pendingMaintenancesCount
-                      : maintenances.length}
-                </span>
+                {(unreadMaintenancesCount > 0 ||
+                  pendingMaintenancesCount > 0) && (
+                  <span
+                    className={`pnl-admin-nav-count tabular-num${
+                      unreadMaintenancesCount > 0 ? " is-unread" : ""
+                    }`}
+                    title={
+                      unreadMaintenancesCount > 0
+                        ? `${unreadMaintenancesCount} nuevas solicitudes sin revisar`
+                        : `${pendingMaintenancesCount} ${
+                            pendingMaintenancesCount === 1
+                              ? "solicitud nueva pendiente"
+                              : "solicitudes nuevas pendientes"
+                          }`
+                    }
+                  >
+                    {unreadMaintenancesCount > 0
+                      ? `+${unreadMaintenancesCount}`
+                      : pendingMaintenancesCount}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -1939,6 +2000,7 @@ export function AdminPanelApp({
           {activeView === "leads" && (
             <AdminLeadsView
               quotes={periodQuotes}
+              currentUserId={user.id}
               currentUserRole={user.role}
               currentUserName={user.name}
               maintenances={maintenances}
@@ -1949,6 +2011,7 @@ export function AdminPanelApp({
               onAddNote={handleAddQuoteNote}
               onDeleteNote={handleDeleteQuoteNote}
               onLogWhatsappContact={handleLogWhatsappContact}
+              onMarkTimelineSeen={handleMarkTimelineSeen}
               onSaveInstalledAt={handleSaveInstalledAt}
               onRegisterMaintenance={handleCreateMaintenance}
               pendingStatusIds={pendingStatusIds}
