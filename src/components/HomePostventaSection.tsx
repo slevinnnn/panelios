@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { RevealText } from "@/components/RevealText";
@@ -229,111 +230,125 @@ export function HomePostventaSection() {
             })}
           </div>
 
-          <div
-            className="home-postventa-list"
-            role="tablist"
-            aria-label="Pilares del servicio de postventa de Panelios"
-          >
-            {pillars.map((pillar, index) => {
-              const isSelected = index === activeIndex;
-              const buttonId = `${baseId}-pillar-${pillar.id}`;
-              const panelId = `${baseId}-panel-${pillar.id}`;
+          <div className="home-postventa-right-col">
+            <div
+              className="home-postventa-list"
+              role="tablist"
+              aria-label="Pilares del servicio de postventa de Panelios"
+            >
+              {pillars.map((pillar, index) => {
+                const isSelected = index === activeIndex;
+                const buttonId = `${baseId}-pillar-${pillar.id}`;
+                const panelId = `${baseId}-panel-${pillar.id}`;
 
-              return (
-                <div
-                  key={pillar.id}
-                  className={`home-postventa-row${isSelected ? " is-active" : ""}`}
-                  data-pillar-id={pillar.id}
-                >
-                  <h3 className="home-postventa-row-heading">
-                    <button
-                      id={buttonId}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      aria-expanded={isSelected}
-                      aria-controls={panelId}
-                      tabIndex={isSelected ? 0 : -1}
-                      className="home-postventa-trigger"
-                      onClick={() => handleSelectPillar(index)}
-                      onKeyDown={(event) => handleKeyDown(event, index)}
-                    >
-                      <span className="home-postventa-title">
-                        {pillar.title}
-                      </span>
-                      <span className="home-postventa-plus" aria-hidden="true">
-                        <Plus size={18} strokeWidth={2} />
-                      </span>
-                    </button>
-                  </h3>
-
+                return (
                   <div
-                    id={panelId}
-                    role="tabpanel"
-                    aria-labelledby={buttonId}
-                    aria-hidden={!isSelected}
-                    className="home-postventa-panel-shell"
+                    key={pillar.id}
+                    className={`home-postventa-row${isSelected ? " is-active" : ""}`}
+                    data-pillar-id={pillar.id}
                   >
-                    <AnimatePresence initial={false}>
-                      {isSelected ? (
-                        <motion.div
-                          key={`postventa-body-${pillar.id}`}
-                          className="home-postventa-panel-motion"
-                          initial={
-                            prefersReducedMotion
-                              ? { opacity: 1, height: "auto" }
-                              : { opacity: 0, height: 0 }
-                          }
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={
-                            prefersReducedMotion
-                              ? { duration: 0 }
-                              : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
-                          }
-                        >
-                          <motion.p
-                            className="home-postventa-description"
+                    <h3 className="home-postventa-row-heading">
+                      <button
+                        id={buttonId}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        aria-expanded={isSelected}
+                        aria-controls={panelId}
+                        tabIndex={isSelected ? 0 : -1}
+                        className="home-postventa-trigger"
+                        onClick={() => handleSelectPillar(index)}
+                        onKeyDown={(event) => handleKeyDown(event, index)}
+                      >
+                        <span className="home-postventa-title">
+                          {pillar.title}
+                        </span>
+                        <span className="home-postventa-plus" aria-hidden="true">
+                          <Plus size={18} strokeWidth={2} />
+                        </span>
+                      </button>
+                    </h3>
+
+                    <div
+                      id={panelId}
+                      role="tabpanel"
+                      aria-labelledby={buttonId}
+                      aria-hidden={!isSelected}
+                      className="home-postventa-panel-shell"
+                    >
+                      <AnimatePresence initial={false}>
+                        {isSelected ? (
+                          <motion.div
+                            key={`postventa-body-${pillar.id}`}
+                            className="home-postventa-panel-motion"
                             initial={
                               prefersReducedMotion
-                                ? { opacity: 1, y: 0 }
-                                : { opacity: 0, y: 14 }
+                                ? { opacity: 1, height: "auto" }
+                                : { opacity: 0, height: 0 }
                             }
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={
-                              prefersReducedMotion
-                                ? { opacity: 0, y: 0 }
-                                : { opacity: 0, y: 8 }
-                            }
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
                                 : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
                             }
                           >
-                            {pillar.description}
-                          </motion.p>
-                        </motion.div>
-                      ) : null}
-                    </AnimatePresence>
-                  </div>
-
-                  {isSelected ? (
-                    <div
-                      className="home-postventa-progress-track"
-                      aria-hidden="true"
-                    >
-                      <span
-                        key={`${pillar.id}-${autoAdvanceActive ? "play" : "paused"}`}
-                        className={`home-postventa-progress-fill${
-                          autoAdvanceActive ? "" : " is-paused"
-                        }`}
-                      />
+                            <motion.p
+                              className="home-postventa-description"
+                              initial={
+                                prefersReducedMotion
+                                  ? { opacity: 1, y: 0 }
+                                  : { opacity: 0, y: 14 }
+                              }
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={
+                                prefersReducedMotion
+                                  ? { opacity: 0, y: 0 }
+                                  : { opacity: 0, y: 8 }
+                              }
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
+                              }
+                            >
+                              {pillar.description}
+                            </motion.p>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
                     </div>
-                  ) : null}
-                </div>
-              );
-            })}
+
+                    {isSelected ? (
+                      <div
+                        className="home-postventa-progress-track"
+                        aria-hidden="true"
+                      >
+                        <span
+                          key={`${pillar.id}-${autoAdvanceActive ? "play" : "paused"}`}
+                          className={`home-postventa-progress-fill${
+                            autoAdvanceActive ? "" : " is-paused"
+                          }`}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="home-postventa-cta-wrap">
+              <Link
+                href={HOME_POSTVENTA.cta.href}
+                className="home-postventa-cta"
+              >
+                <span>{HOME_POSTVENTA.cta.label}</span>
+                <span className="home-postventa-cta-arrow" aria-hidden="true">
+                  ↗
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
         </ScrollReveal>

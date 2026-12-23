@@ -842,7 +842,10 @@ describe("HomePage (Inicio)", () => {
         }),
       ).toBeInTheDocument();
       expect(postventa!.querySelector("p.home-postventa-intro")).toBeNull();
-      expect(within(postventa!).queryAllByRole("link")).toHaveLength(0);
+      const postventaLinks = within(postventa!).getAllByRole("link");
+      expect(postventaLinks).toHaveLength(1);
+      expect(postventaLinks[0]).toHaveAttribute("href", "/postventa");
+      expect(postventaLinks[0]).toHaveTextContent(/Conocer nuestra postventa/i);
 
       const expectedPillars = [
         {
@@ -1227,8 +1230,8 @@ describe("HomePage (Inicio)", () => {
       expect(container.querySelector("#cierre")).toBeNull();
 
       const mainInteractiveLinks = within(main!).getAllByRole("link");
-      // Hero CTA Cotizar (1) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) = 6 enlaces enfocables en main
-      expect(mainInteractiveLinks).toHaveLength(6);
+      // Hero CTA Cotizar (1) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) + Postventa (1) = 7 enlaces enfocables en main
+      expect(mainInteractiveLinks).toHaveLength(7);
       expect(
         mainInteractiveLinks.map((link) => link.getAttribute("href")),
       ).toEqual([
@@ -1238,6 +1241,7 @@ describe("HomePage (Inicio)", () => {
         "/soluciones/off-grid",
         "/soluciones/hibrido",
         "/cotizador",
+        "/postventa",
       ]);
       expect(
         mainInteractiveLinks.some(

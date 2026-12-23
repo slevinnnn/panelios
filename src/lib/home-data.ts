@@ -135,6 +135,10 @@ export interface HomePostventaPillar {
 export interface HomePostventaContent {
   readonly heading: string;
   readonly intro: string;
+  readonly cta: {
+    readonly label: string;
+    readonly href: string;
+  };
   readonly items: readonly [
     HomePostventaPillar,
     HomePostventaPillar,
@@ -328,6 +332,10 @@ export const HOME_BENEFITS: HomeBenefitsContent = {
 export const HOME_POSTVENTA: HomePostventaContent = {
   heading: "Tu inversión solar respaldada por nuestra postventa",
   intro: "",
+  cta: {
+    label: "Conocer nuestra postventa",
+    href: "/postventa",
+  },
   items: [
     {
       id: "soporte-dudas",
@@ -405,6 +413,7 @@ export function collectHomeCopyStrings(): string[] {
     ]),
     HOME_POSTVENTA.heading,
     HOME_POSTVENTA.intro,
+    HOME_POSTVENTA.cta.label,
     ...HOME_POSTVENTA.items.flatMap((item) => [
       item.title,
       item.description,

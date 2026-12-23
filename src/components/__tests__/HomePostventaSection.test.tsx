@@ -161,8 +161,11 @@ describe("HomePostventaSection (#postventa — Spec 010: RF-20, RF-21, RNF-1..RN
 
     expect(section!.querySelector("p.home-postventa-intro")).toBeNull();
 
-    // Sin CTA adicional ni enlaces antes del pie de página panorámico
-    expect(within(section!).queryAllByRole("link")).toHaveLength(0);
+    // Botón principal invitando a conocer la sección /postventa debajo de las 3 tarjetas
+    const postventaLinks = within(section!).getAllByRole("link");
+    expect(postventaLinks).toHaveLength(1);
+    expect(postventaLinks[0]).toHaveAttribute("href", "/postventa");
+    expect(postventaLinks[0]).toHaveTextContent(/Conocer nuestra postventa/i);
 
     // Sin kickers/eyebrows ni insignias sobre la fotografía
     expect(

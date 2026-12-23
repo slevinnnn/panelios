@@ -68,12 +68,88 @@
   );
 }
 
+.home-postventa-right-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+}
+
 .home-postventa-list {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 12px;
   min-width: 0;
+}
+
+.home-postventa-cta-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+
+.home-postventa-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 7px 8px 7px 24px;
+  border-radius: 999px;
+  background-color: var(--bg-carbon, #0c1317);
+  color: var(--bg-canvas, #ffffff);
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  border: 1px solid transparent;
+  box-shadow: 0 12px 26px rgba(12, 19, 23, 0.18);
+  transition:
+    background-color 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    transform 220ms cubic-bezier(0.44, 0, 0.56, 1),
+    box-shadow 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.home-postventa-cta:hover {
+  background-color: #1e293b;
+  color: var(--bg-canvas, #ffffff);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(12, 19, 23, 0.24);
+}
+
+.home-postventa-cta:active {
+  background-color: var(--bg-carbon, #0c1317);
+  color: var(--bg-canvas, #ffffff);
+  transform: translateY(0);
+}
+
+.home-postventa-cta:focus-visible {
+  outline: 2px solid var(--bg-carbon, #0c1317);
+  outline-offset: 3px;
+}
+
+.home-postventa-cta-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: var(--bg-canvas, #ffffff);
+  color: var(--bg-carbon, #0c1317);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.home-postventa-cta:hover .home-postventa-cta-arrow {
+  transform: translate(2px, -2px);
 }
 
 .home-postventa-row {
@@ -235,6 +311,11 @@
   .home-postventa-trigger {
     font-size: 1rem;
   }
+
+  .home-postventa-cta {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 /* Movimiento reducido acotado exclusivamente a #postventa (RNF-4) */
@@ -244,8 +325,15 @@
   }
 
   .home-postventa-row,
-  .home-postventa-plus {
+  .home-postventa-plus,
+  .home-postventa-cta,
+  .home-postventa-cta-arrow {
     transition: none;
+  }
+
+  .home-postventa-cta:hover,
+  .home-postventa-cta:hover .home-postventa-cta-arrow {
+    transform: none;
   }
 
   .home-postventa-row.is-active .home-postventa-plus {
