@@ -1109,6 +1109,13 @@
   color: #475569;
 }
 
+.sw-tech-overload-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .sw-tech-overload-btn,
 .sw-tech-overload-link {
   appearance: none;
@@ -1133,6 +1140,38 @@
 .sw-tech-overload-link:hover {
   background: #1e293b;
   color: #ffffff;
+}
+
+.sw-tech-overload-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 1px solid #0b1526;
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sw-tech-overload-secondary-link:hover {
+  background: #edf1f4;
+  border-color: #0b1526;
+  color: #0b1526;
+}
+
+.sw-tech-overload-secondary-link:focus-visible {
+  outline: 2px solid #0b1526;
+  outline-offset: 2px;
 }
 
 /* Grilla de 8 electrodomésticos */
@@ -2485,6 +2524,15 @@
   color: #0b1526;
 }
 
+.sw-meter-box--normal .sw-meter-pct-badge {
+  color: #15803d;
+}
+
+.sw-meter-box--warn .sw-meter-pct-badge {
+  color: #a16207;
+}
+
+.sw-meter-box--high .sw-meter-pct-badge,
 .sw-meter-box--overloaded .sw-meter-pct-badge {
   color: #dc2626;
 }
@@ -2500,8 +2548,11 @@
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 3px;
-  transition: background-color 180ms ease;
+  border-radius: 4px;
+  transition:
+    background-color 180ms ease,
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 
 .sw-meter-seg--empty {
@@ -2509,16 +2560,24 @@
   border: 1px solid #b6c2cc;
 }
 
-.sw-meter-seg--ok {
-  background: #0b1526;
+.sw-meter-seg--filled {
+  background-image: linear-gradient(
+    90deg,
+    #16a34a 0%,
+    #4ade80 22%,
+    #a3e635 40%,
+    #facc15 58%,
+    #f59e0b 76%,
+    #ef4444 90%,
+    #dc2626 100%
+  );
+  background-size: 2000% 100%;
+  background-repeat: no-repeat;
+  border: 1px solid rgba(11, 21, 38, 0.08);
 }
 
-.sw-meter-seg--warn {
-  background: #475569;
-}
-
-.sw-meter-seg--danger {
-  background: #dc2626;
+.sw-meter-seg--filled.is-overloaded {
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.18);
 }
 
 .sw-meter-scale {

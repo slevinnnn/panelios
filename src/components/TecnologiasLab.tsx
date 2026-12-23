@@ -13,7 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { CloudRain, Minus, Plus, Sun } from "lucide-react";
+import { ArrowRight, CloudRain, Minus, Plus, Sun } from "lucide-react";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TecnologiasCanvas25D } from "@/components/TecnologiasCanvas25D";
@@ -891,9 +891,9 @@ export function TecnologiasLab() {
             variant="text"
             delayMs={SECTION_CASCADE_DELAYS_MS.body}
           >
-            Explora los cuatro componentes clave de una instalación Panelios,
-            ajusta sus parámetros en tiempo real y revisa sus fichas técnicas
-            completas.
+            Prueba con los artefactos y hábitos reales de tu hogar para
+            descubrir cuántos paneles, qué capacidad de respaldo y qué nivel de
+            protección necesitas de cada parte del ecosistema solar.
           </ScrollReveal>
         </div>
 
@@ -1190,16 +1190,16 @@ export function TecnologiasLab() {
                   </div>
                 </div>
 
-                {/* Presupuesto instantáneo + sobrecarga + 8 electrodomésticos */}
+                {/* Consumo del hogar vs. energía solar + sobrecarga + electrodomésticos */}
                 <div className="sw-tech-budget-card">
                   <div className="sw-tech-budget-header">
                     <div>
                       <h3 className="sw-tech-subcard-title">
-                        Presupuesto instantáneo vs. electrodomésticos
+                        Artefactos de tu hogar vs. energía solar
                       </h3>
                       <p className="sw-tech-subcard-note">
-                        Activa o desactiva consumos cotidianos para evaluar tu
-                        capacidad disponible en{" "}
+                        Enciende los artefactos que usas a la vez y comprueba si
+                        tus paneles alcanzan a cubrirlos en{" "}
                         {panelsSeason === "verano" ? "Verano" : "Invierno"}.
                       </p>
                     </div>
@@ -1253,26 +1253,46 @@ export function TecnologiasLab() {
                         )}
                       </div>
 
-                      {!panelsSim.exceedsMaxCapacity &&
-                      panelsSim.recommendedAddCount > 0 ? (
-                        <button
-                          type="button"
-                          className="sw-tech-overload-btn"
-                          onClick={() => setPanelsCount(panelsSim.targetPanels)}
-                        >
-                          + Agregar {panelsSim.recommendedAddCount}{" "}
-                          {panelsSim.recommendedAddCount === 1
-                            ? "panel recomendado"
-                            : "paneles recomendados"}
-                        </button>
-                      ) : (
-                        <Link
-                          href="/cotizador"
-                          className="sw-tech-overload-link"
-                        >
-                          Cotizar proyecto a medida
-                        </Link>
-                      )}
+                      <div className="sw-tech-overload-actions">
+                        {!panelsSim.exceedsMaxCapacity &&
+                        panelsSim.recommendedAddCount > 0 ? (
+                          <button
+                            type="button"
+                            className="sw-tech-overload-btn"
+                            onClick={() =>
+                              setPanelsCount(panelsSim.targetPanels)
+                            }
+                          >
+                            + Agregar {panelsSim.recommendedAddCount}{" "}
+                            {panelsSim.recommendedAddCount === 1
+                              ? "panel recomendado"
+                              : "paneles recomendados"}
+                          </button>
+                        ) : (
+                          <Link
+                            href="/cotizador"
+                            className="sw-tech-overload-link"
+                          >
+                            Cotizar proyecto a medida
+                          </Link>
+                        )}
+
+                        {panelsSeason === "invierno" ? (
+                          <Link
+                            href="/soluciones/on-grid"
+                            className="sw-tech-overload-secondary-link"
+                          >
+                            <span>
+                              Averigua cómo abastecer tu hogar en invierno
+                            </span>
+                            <ArrowRight
+                              size={15}
+                              strokeWidth={2.2}
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        ) : null}
+                      </div>
                     </div>
                   ) : (
                     <p className="sw-tech-budget-status tabular-num">

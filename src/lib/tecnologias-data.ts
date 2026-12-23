@@ -120,7 +120,7 @@ export const TECNOLOGIAS_METADATA = {
 } as const;
 
 export const TECNOLOGIAS_HERO = {
-  headline: "Tecnología solar de ingeniería probada para tu hogar.",
+  headline: "Potencia, respaldo y seguridad en un solo ecosistema.",
   subtitle:
     "Conoce en detalle cómo trabajan en conjunto nuestros paneles solares, el inversor híbrido, la batería modular y nuestro anclaje antisísmico grado 9.0+.",
   cta: {

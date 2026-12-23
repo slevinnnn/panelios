@@ -125,7 +125,7 @@ const CAPACITY_SEGMENTS = 20;
 
 /**
  * Medidor de solo lectura estilo telemetría LED (20 bloques rectangulares)
- * para "Presupuesto instantáneo", diseñado para diferenciarse visualmente de un slider.
+ * con degradado difuminado verde → amarillo → rojo según el porcentaje de uso.
  */
 export function CapacitySegmentMeter({
   usagePct,
@@ -142,14 +142,19 @@ export function CapacitySegmentMeter({
 
   const statusTone = isOverloaded
     ? "overloaded"
-    : safePct >= 80
-      ? "high"
-      : "normal";
+    : activeLoadWatts <= 0
+      ? "idle"
+      : safePct >= 85
+        ? "high"
+        : safePct >= 55
+          ? "warn"
+          : "normal";
 
   return (
     <div
       className={`sw-meter-box sw-meter-box--${statusTone}`}
       data-testid="capacity-segment-meter"
+      data-meter-tone={statusTone}
     >
       <div className="sw-meter-meta-row">
         <span className="sw-meter-live-tag">
@@ -171,14 +176,26 @@ export function CapacitySegmentMeter({
       >
         {Array.from({ length: CAPACITY_SEGMENTS }, (_, idx) => {
           const isFilled = idx < filledCount;
-          let segTone = "empty";
-          if (isFilled) {
-            segTone = isOverloaded ? "danger" : "ok";
-          }
+          const gradPosPct = (idx / (CAPACITY_SEGMENTS - 1)) * 100;
+          const zone =
+            idx < Math.floor(CAPACITY_SEGMENTS * 0.45)
+              ? "green"
+              : idx < Math.floor(CAPACITY_SEGMENTS * 0.78)
+                ? "yellow"
+                : "red";
+
           return (
             <span
               key={idx}
-              className={`sw-meter-seg sw-meter-seg--${segTone}`}
+              className={`sw-meter-seg ${
+                isFilled ? "sw-meter-seg--filled" : "sw-meter-seg--empty"
+              }${isFilled && isOverloaded ? " is-overloaded" : ""}`}
+              data-seg-zone={isFilled ? zone : "empty"}
+              style={
+                isFilled
+                  ? { backgroundPosition: `${gradPosPct}% 50%` }
+                  : undefined
+              }
               aria-hidden="true"
             />
           );
