@@ -56,7 +56,9 @@ import {
   filterQuotesByPeriod,
   formatPeriodLabel,
   getAvailableYears,
+  isFinalInstallationRecord,
   isPeriodFilterActive,
+  isQuoteEligibleForPostventa,
   resolvePeriodSelection,
 } from "@/lib/admin-quotes-logic";
 import type {
@@ -302,7 +304,7 @@ export function AdminPanelApp({
 
   const availableYears = useMemo(() => getAvailableYears(quotes), [quotes]);
   const closedQuotes = useMemo(
-    () => quotes.filter((item) => item.status === "Cerrado"),
+    () => quotes.filter(isQuoteEligibleForPostventa),
     [quotes],
   );
   const pendingMaintenancesCount = useMemo(
@@ -321,7 +323,7 @@ export function AdminPanelApp({
     () =>
       quotes.filter(
         (item) =>
-          Boolean(item.finalProposal) &&
+          isFinalInstallationRecord(item) &&
           item.finalProposal?.stage !== "Instalada",
       ).length,
     [quotes],
@@ -1198,9 +1200,10 @@ export function AdminPanelApp({
     setProposalTargetQuoteId(null);
   }
 
-  async function handleSaveFinalProposal(
+  async function submitFinalProposalAction(
     quoteId: string,
     payload: FinalProposalFormPayload,
+    action: "draft" | "generate",
   ): Promise<FinalProposalSaveResult> {
     try {
       const response = await fetch(
@@ -1208,7 +1211,7 @@ export function AdminPanelApp({
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...payload, action }),
         },
       );
 
@@ -1229,7 +1232,9 @@ export function AdminPanelApp({
           ok: false,
           error:
             body?.error ??
-            "No fue posible guardar la cotización final. Inténtalo nuevamente.",
+            (action === "draft"
+              ? "No fue posible guardar el avance. Inténtalo nuevamente."
+              : "No fue posible generar la cotización final. Inténtalo nuevamente."),
         };
       }
 
@@ -1237,16 +1242,38 @@ export function AdminPanelApp({
       setQuotes((prev) => prev.map((q) => (q.id === quoteId ? saved : q)));
       setFeedback({
         tone: "info",
-        message: `Cotización final ${saved.id} guardada y disponible en Instalaciones.`,
+        message:
+          action === "generate"
+            ? `Cotización final ${saved.id} generada, marcada como Cerrado y disponible en Instalaciones.`
+            : saved.finalProposal?.status === "final"
+              ? `Cambios guardados en la cotización final ${saved.id}.`
+              : `Borrador de cotización final guardado para ${saved.id}.`,
       });
       void refreshAudit();
       return { ok: true, quote: saved };
     } catch {
       return {
         ok: false,
-        error: "Error de conexión al guardar la cotización final.",
+        error:
+          action === "draft"
+            ? "Error de conexión al guardar el avance."
+            : "Error de conexión al generar la cotización final.",
       };
     }
+  }
+
+  async function handleSaveProposalDraft(
+    quoteId: string,
+    payload: FinalProposalFormPayload,
+  ): Promise<FinalProposalSaveResult> {
+    return submitFinalProposalAction(quoteId, payload, "draft");
+  }
+
+  async function handleGenerateFinalProposal(
+    quoteId: string,
+    payload: FinalProposalFormPayload,
+  ): Promise<FinalProposalSaveResult> {
+    return submitFinalProposalAction(quoteId, payload, "generate");
   }
 
   async function handleCreateManualInstallation(
@@ -2452,14 +2479,10 @@ export function AdminPanelApp({
       <AdminFinalProposalModal
         mode={proposalModalMode}
         quote={proposalTargetQuote}
-        isExportingPdf={
-          Boolean(proposalTargetQuote) &&
-          exportingPdfId === proposalTargetQuote?.id
-        }
         onClose={handleCloseProposalModal}
-        onSaveEdit={handleSaveFinalProposal}
+        onSaveDraft={handleSaveProposalDraft}
+        onGenerateFinal={handleGenerateFinalProposal}
         onCreateManual={handleCreateManualInstallation}
-        onExportPdf={handleExportInstallationPdf}
       />
 
       <AdminLeadTimelineModal

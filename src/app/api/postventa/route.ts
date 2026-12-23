@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import {
+  isQuoteEligibleForPostventa,
+  normalizeQuotesList,
+} from "@/lib/admin-quotes-logic";
 import {
   buildPublicPostventaPortalRecord,
   normalizeMaintenancesList,
@@ -35,7 +38,7 @@ export async function GET() {
     (quote) => normalizeSaleId(quote.id) === sessionSaleId,
   );
 
-  if (!matchedQuote || matchedQuote.status !== "Cerrado") {
+  if (!matchedQuote || !isQuoteEligibleForPostventa(matchedQuote)) {
     return NextResponse.json(
       { ok: false, error: "Instalación no disponible en Postventa." },
       { status: 403, headers: NO_STORE_HEADERS },

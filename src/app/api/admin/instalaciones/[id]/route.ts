@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
+  captureInitialSnapshotFromQuote,
+  getMissingFinalProposalFields,
   normalizeFinalProposal,
+  normalizeInitialSnapshot,
   normalizeInstallationStage,
   normalizeLegacyStatus,
   normalizePaymentMethod,
@@ -12,7 +15,11 @@ import {
   normalizeTimelineSeenBy,
   normalizeUtilityLabel,
 } from "@/lib/admin-quotes-logic";
-import type { FinalProposalSpec, LeadStatus } from "@/lib/admin-types";
+import type {
+  FinalProposalSpec,
+  FinalProposalStatus,
+  LeadStatus,
+} from "@/lib/admin-types";
 import { formatPostventaClp } from "@/lib/postventa-logic";
 import { requireAdminSession } from "@/lib/server/admin-auth";
 import { appendAuditEntry, updateRawQuotes } from "@/lib/server/admin-storage";
@@ -34,6 +41,28 @@ function toPositiveNumber(value: unknown): number | null {
   if (typeof value === "string" && value.trim()) {
     const cleaned = Number(value.replace(/\./g, "").replace(",", "."));
     if (Number.isFinite(cleaned) && cleaned > 0) return cleaned;
+  }
+  return null;
+}
+
+function toPositiveDecimal(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const cleaned = Number(value.trim().replace(",", "."));
+    if (Number.isFinite(cleaned) && cleaned > 0) return cleaned;
+  }
+  return null;
+}
+
+function toNonNegativeDecimal(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const cleaned = Number(value.trim().replace(",", "."));
+    if (Number.isFinite(cleaned) && cleaned >= 0) return cleaned;
   }
   return null;
 }
@@ -99,9 +128,19 @@ export async function PUT(
     );
   }
 
+  const rawAction =
+    body.action === "draft" || body.action === "generate"
+      ? body.action
+      : null;
+
   const isStageOnlyUpdate =
+    rawAction === null &&
     body.stage !== undefined &&
     Object.keys(body).every((k) => k === "stage" || k === "installedAt");
+
+  const effectiveAction: "stage" | "draft" | "generate" = isStageOnlyUpdate
+    ? "stage"
+    : (rawAction ?? "generate");
 
   let parsedInstalledAt: string | null | "invalid" = null;
   const hasInstalledAt = body.installedAt !== undefined;
@@ -118,6 +157,7 @@ export async function PUT(
   const nowIso = new Date().toISOString();
   let updatedRecord: Record<string, unknown> | null = null;
   let validationError: string | null = null;
+  let missingFieldsOut: string[] = [];
 
   await updateRawQuotes((current) => {
     const index = current.findIndex(
@@ -132,20 +172,22 @@ export async function PUT(
       existingNormalized.createdAt,
     );
 
+    // Congela la foto original de la cotización web la PRIMERA vez que se edita/genera
+    const preservedInitialSnapshot =
+      normalizeInitialSnapshot(existing.initialSnapshot) ??
+      (prevProposal?.origin === "manual"
+        ? null
+        : captureInitialSnapshotFromQuote(existingNormalized));
+
     const nextStage =
       body.stage !== undefined
         ? normalizeInstallationStage(body.stage)
-        : (prevProposal?.stage ?? "Propuesta final");
+        : (prevProposal?.stage ?? "Por instalar");
 
     const nextFinalCostClp =
       body.finalCostClp !== undefined
         ? toPositiveNumber(body.finalCostClp)
         : (prevProposal?.finalCostClp ?? existingNormalized.totalCostClp);
-
-    if (!isStageOnlyUpdate && !nextFinalCostClp) {
-      validationError = "Debes ingresar un Valor final válido mayor a $0.";
-      return current;
-    }
 
     const nextPaymentMethod =
       body.paymentMethod !== undefined
@@ -169,7 +211,7 @@ export async function PUT(
     const existingCalculo = isRecord(existing.calculo) ? existing.calculo : {};
 
     const nextNombre =
-      typeof body.nombre === "string" && body.nombre.trim()
+      typeof body.nombre === "string"
         ? body.nombre.trim()
         : existingNormalized.nombre;
     const nextTelefono =
@@ -207,17 +249,17 @@ export async function PUT(
         : existingNormalized.panels;
     const nextPanelWatts =
       body.panelWatts !== undefined
-        ? (toPositiveNumber(body.panelWatts) ?? 585)
+        ? toPositiveNumber(body.panelWatts)
         : (existingNormalized.panelWatts ?? 585);
     const nextPanelType =
-      typeof body.panelType === "string" && body.panelType.trim()
+      typeof body.panelType === "string"
         ? body.panelType.trim()
         : (existingNormalized.panelType ?? "Monocristalino");
     const nextKwp =
       body.kwp !== undefined
-        ? toPositiveNumber(body.kwp)
+        ? toPositiveDecimal(body.kwp)
         : (existingNormalized.kwp ??
-          (nextPanels
+          (nextPanels && nextPanelWatts
             ? Math.round(((nextPanels * nextPanelWatts) / 1000) * 100) / 100
             : null));
     const nextEstKwhMonth =
@@ -225,16 +267,16 @@ export async function PUT(
         ? toPositiveNumber(body.estKwhMonth)
         : existingNormalized.estKwhMonth;
     const nextInverterLabel =
-      typeof body.inverterLabel === "string" && body.inverterLabel.trim()
+      typeof body.inverterLabel === "string"
         ? body.inverterLabel.trim()
-        : existingNormalized.inverterLabel;
+        : (existingNormalized.inverterLabel ?? "");
     const nextBatteryCount =
       body.batteryCount !== undefined
         ? (toNonNegativeNumber(body.batteryCount) ?? 0)
         : existingNormalized.batteryCount;
     const nextBatteryKwh =
       body.batteryKwh !== undefined
-        ? (toNonNegativeNumber(body.batteryKwh) ?? 0)
+        ? (toNonNegativeDecimal(body.batteryKwh) ?? 0)
         : existingNormalized.batteryKwh;
     const nextMonthlyBenefitClp =
       body.monthlyBenefitClp !== undefined
@@ -246,9 +288,52 @@ export async function PUT(
         : (existingNormalized.annualSavingsClp ??
           (nextMonthlyBenefitClp ? nextMonthlyBenefitClp * 12 : null));
 
+    if (effectiveAction === "generate") {
+      const missing = getMissingFinalProposalFields({
+        nombre: nextNombre,
+        telefono: nextTelefono,
+        email: nextEmail,
+        comuna: nextComuna,
+        direccion: nextDireccion,
+        utility: nextUtility,
+        techo: nextTecho,
+        sistema: nextSistema,
+        panels: nextPanels,
+        panelWatts: nextPanelWatts,
+        panelType: nextPanelType,
+        kwp: nextKwp,
+        estKwhMonth: nextEstKwhMonth,
+        inverterLabel: nextInverterLabel,
+        batteryCount: nextBatteryCount,
+        batteryKwh: nextBatteryKwh,
+        finalCostClp: nextFinalCostClp,
+        monthlyBenefitClp: nextMonthlyBenefitClp,
+        annualSavingsClp: nextAnnualSavingsClp,
+        validityDays: nextValidityDays,
+        paymentMethod: nextPaymentMethod,
+      });
+
+      if (missing.length > 0) {
+        missingFieldsOut = missing;
+        validationError = `Faltan campos obligatorios para generar la cotización final: ${missing.join(", ")}.`;
+        return current;
+      }
+    }
+
+    const nextProposalStatus: FinalProposalStatus =
+      effectiveAction === "generate" ||
+      effectiveAction === "stage" ||
+      prevProposal?.status === "final"
+        ? "final"
+        : "draft";
+
     const prevStatus = normalizeLegacyStatus(existing.status);
+    // Al generar la cotización final (o marcar Instalada), pasa automáticamente a Cerrado
     const nextStatus: LeadStatus =
-      nextStage === "Instalada" ? "Cerrado" : prevStatus;
+      effectiveAction === "generate" || nextStage === "Instalada"
+        ? "Cerrado"
+        : prevStatus;
+
     const nextInstalledAt = hasInstalledAt
       ? (parsedInstalledAt as string | null)
       : nextStage === "Instalada" && !existingNormalized.installedAt
@@ -256,6 +341,7 @@ export async function PUT(
         : existingNormalized.installedAt ?? null;
 
     const finalProposal: FinalProposalSpec = {
+      status: nextProposalStatus,
       stage: nextStage,
       finalCostClp: nextFinalCostClp ? Math.round(nextFinalCostClp) : null,
       paymentMethod: nextPaymentMethod,
@@ -274,12 +360,23 @@ export async function PUT(
       comuna: nextComuna,
     });
 
-    const summaryText = prevProposal
-      ? isStageOnlyUpdate
+    const summaryText =
+      effectiveAction === "stage"
         ? `Actualizó etapa de instalación a "${nextStage}"`
-        : "Actualizó cotización final del proyecto"
-      : "Creó cotización final del proyecto";
-    const detailParts: string[] = [nextStage];
+        : effectiveAction === "draft"
+          ? prevProposal?.status === "final"
+            ? "Actualizó datos de la cotización final"
+            : "Guardó borrador de cotización final"
+          : prevProposal?.status === "final"
+            ? "Actualizó cotización final del proyecto"
+            : "Generó cotización final (venta cerrada)";
+
+    const detailParts: string[] = [];
+    if (nextProposalStatus === "final") {
+      detailParts.push(nextStage);
+    } else {
+      detailParts.push("Borrador");
+    }
     if (finalProposal.finalCostClp) {
       detailParts.push(
         `Valor final ${formatPostventaClp(finalProposal.finalCostClp)} CLP`,
@@ -326,14 +423,18 @@ export async function PUT(
         panelType: nextPanelType,
         kwp: nextKwp,
         estKwhMonth: nextEstKwhMonth,
-        inverterLabel: nextInverterLabel,
+        inverterLabel: nextInverterLabel || null,
         batteryCount: nextBatteryCount,
         batteryKwh: nextBatteryKwh,
-        totalCostClp: finalProposal.finalCostClp ?? existingNormalized.totalCostClp,
+        totalCostClp:
+          finalProposal.finalCostClp ?? existingNormalized.totalCostClp,
         monthlyBenefitClp: nextMonthlyBenefitClp,
         annualSavingsClp: nextAnnualSavingsClp,
       },
       finalProposal,
+      ...(preservedInitialSnapshot
+        ? { initialSnapshot: preservedInitialSnapshot }
+        : {}),
       activityLog: nextActivityLog,
       timelineSeenBy: normalizeTimelineSeenBy(existing.timelineSeenBy),
     };
@@ -346,7 +447,7 @@ export async function PUT(
 
   if (validationError) {
     return NextResponse.json(
-      { ok: false, error: validationError },
+      { ok: false, error: validationError, missingFields: missingFieldsOut },
       { status: 400, headers: NO_STORE_HEADERS },
     );
   }
@@ -362,7 +463,11 @@ export async function PUT(
 
   await appendAuditEntry(
     { id: auth.user.id, name: auth.user.name, role: auth.user.role },
-    `Guardó cotización final de ${normalized.id} (${normalized.finalProposal?.stage ?? "Propuesta final"})`,
+    effectiveAction === "generate"
+      ? `Generó cotización final de ${normalized.id} (estado Cerrado · ${normalized.finalProposal?.stage ?? "Por instalar"})`
+      : effectiveAction === "stage"
+        ? `Cambió etapa de instalación de ${normalized.id} a "${normalized.finalProposal?.stage}"`
+        : `Guardó avances en cotización final de ${normalized.id}`,
   );
 
   void broadcastCrmEvent({

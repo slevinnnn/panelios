@@ -1,15 +1,22 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   CheckCircle2,
+  ClipboardCheck,
   FileSpreadsheet,
   TrendingUp,
   Zap,
 } from "lucide-react";
-import { computeDashboardStats } from "@/lib/admin-quotes-logic";
+import {
+  computeDashboardStats,
+  isFinalInstallationRecord,
+  projectInitialQuoteForStats,
+} from "@/lib/admin-quotes-logic";
 import type { NormalizedQuote } from "@/lib/admin-types";
 import type { SystemType } from "@/lib/cotizador-logic";
+
+export type DashboardDatasetMode = "quotes" | "installations";
 
 export interface AdminDashboardViewProps {
   quotes: readonly NormalizedQuote[];
@@ -54,7 +61,50 @@ export function AdminDashboardView({
   quotes,
   periodLabel = null,
 }: AdminDashboardViewProps) {
-  const stats = useMemo(() => computeDashboardStats(quotes), [quotes]);
+  const [datasetMode, setDatasetMode] = useState<DashboardDatasetMode>("quotes");
+
+  const initialQuotesDataset = useMemo(
+    () =>
+      quotes
+        .filter((item) => item.finalProposal?.origin !== "manual")
+        .map(projectInitialQuoteForStats),
+    [quotes],
+  );
+
+  const installationsDataset = useMemo(
+    () => quotes.filter(isFinalInstallationRecord),
+    [quotes],
+  );
+
+  const activeDataset =
+    datasetMode === "quotes" ? initialQuotesDataset : installationsDataset;
+
+  const stats = useMemo(
+    () => computeDashboardStats(activeDataset),
+    [activeDataset],
+  );
+
+  const installationBreakdown = useMemo(() => {
+    let porInstalar = 0;
+    let enInstalacion = 0;
+    let instaladas = 0;
+    for (const item of installationsDataset) {
+      const stage = item.finalProposal?.stage ?? "Por instalar";
+      if (stage === "Instalada") {
+        instaladas += 1;
+      } else if (stage === "En instalación") {
+        enInstalacion += 1;
+      } else {
+        porInstalar += 1;
+      }
+    }
+    const total = installationsDataset.length;
+    const instaladasPct = total > 0 ? (instaladas / total) * 100 : 0;
+    return { porInstalar, enInstalacion, instaladas, instaladasPct };
+  }, [installationsDataset]);
+
+  const isInstallationsMode = datasetMode === "installations";
+  const nounPlural = isInstallationsMode ? "instalaciones" : "cotizaciones";
   const isEmptyPeriod = stats.totalQuotes === 0 && Boolean(periodLabel);
 
   const donutSegments = useMemo(() => {
@@ -85,7 +135,68 @@ export function AdminDashboardView({
   );
 
   return (
-    <div className="pnl-dashboard-stack" data-admin-view="dashboard">
+    <div
+      className="pnl-dashboard-stack"
+      data-admin-view="dashboard"
+      data-dashboard-mode={datasetMode}
+    >
+      {/* Selector Cotizaciones vs Instalaciones */}
+      <section
+        className="pnl-dashboard-mode-bar"
+        aria-label="Seleccionar base de estadísticas"
+      >
+        <div className="pnl-dashboard-mode-copy">
+          <span className="pnl-dashboard-mode-title">
+            {isInstallationsMode
+              ? "Estadísticas de instalaciones aprobadas"
+              : "Estadísticas de cotizaciones iniciales"}
+          </span>
+          <span className="pnl-dashboard-mode-sub">
+            {isInstallationsMode
+              ? "Basado en propuestas finales aprobadas y proyectos manuales en etapa de obra."
+              : "Basado en solicitudes originales recibidas desde el cotizador web."}
+          </span>
+        </div>
+
+        <div
+          className="pnl-dashboard-mode-switch"
+          role="tablist"
+          aria-label="Cambiar vista entre cotizaciones e instalaciones"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isInstallationsMode}
+            className={`pnl-dashboard-mode-btn${
+              !isInstallationsMode ? " is-active" : ""
+            }`}
+            onClick={() => setDatasetMode("quotes")}
+          >
+            <FileSpreadsheet size={15} aria-hidden="true" />
+            <span>Cotizaciones</span>
+            <span className="pnl-dashboard-mode-count tabular-num">
+              {initialQuotesDataset.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isInstallationsMode}
+            className={`pnl-dashboard-mode-btn${
+              isInstallationsMode ? " is-active" : ""
+            }`}
+            onClick={() => setDatasetMode("installations")}
+          >
+            <ClipboardCheck size={15} aria-hidden="true" />
+            <span>Instalaciones</span>
+            <span className="pnl-dashboard-mode-count tabular-num">
+              {installationsDataset.length}
+            </span>
+          </button>
+        </div>
+      </section>
+
       {/* 4 KPIs con alineación tabular (RF-15) */}
       <section
         className="pnl-kpi-grid"
@@ -93,20 +204,32 @@ export function AdminDashboardView({
       >
         <article className="pnl-kpi-card">
           <div className="pnl-kpi-top">
-            <h2 className="pnl-kpi-label">Cotizaciones totales</h2>
+            <h2 className="pnl-kpi-label">
+              {isInstallationsMode
+                ? "Instalaciones totales"
+                : "Cotizaciones totales"}
+            </h2>
             <span className="pnl-kpi-icon" aria-hidden="true">
-              <FileSpreadsheet size={18} />
+              {isInstallationsMode ? (
+                <ClipboardCheck size={18} />
+              ) : (
+                <FileSpreadsheet size={18} />
+              )}
             </span>
           </div>
           <p className="pnl-kpi-value tabular-num">{stats.totalQuotes}</p>
           <p className="pnl-kpi-sub tabular-num">
-            {stats.newCount} en estado Nuevo
+            {isInstallationsMode
+              ? `${installationBreakdown.porInstalar} por instalar · ${installationBreakdown.enInstalacion} en instalación`
+              : `${stats.newCount} en estado Nuevo`}
           </p>
         </article>
 
         <article className="pnl-kpi-card">
           <div className="pnl-kpi-top">
-            <h2 className="pnl-kpi-label">Pipeline estimado</h2>
+            <h2 className="pnl-kpi-label">
+              {isInstallationsMode ? "Facturación final" : "Pipeline estimado"}
+            </h2>
             <span className="pnl-kpi-icon" aria-hidden="true">
               <TrendingUp size={18} />
             </span>
@@ -134,16 +257,22 @@ export function AdminDashboardView({
 
         <article className="pnl-kpi-card">
           <div className="pnl-kpi-top">
-            <h2 className="pnl-kpi-label">Visitas / Cerrados</h2>
+            <h2 className="pnl-kpi-label">
+              {isInstallationsMode ? "Obras instaladas" : "Visitas / Cerrados"}
+            </h2>
             <span className="pnl-kpi-icon" aria-hidden="true">
               <CheckCircle2 size={18} />
             </span>
           </div>
           <p className="pnl-kpi-value tabular-num">
-            {formatPct(stats.visitsOrClosedPct)}
+            {isInstallationsMode
+              ? formatPct(installationBreakdown.instaladasPct)
+              : formatPct(stats.visitsOrClosedPct)}
           </p>
           <p className="pnl-kpi-sub tabular-num">
-            {stats.visitsOrClosedCount} de {stats.totalQuotes} cotizaciones
+            {isInstallationsMode
+              ? `${installationBreakdown.instaladas} de ${stats.totalQuotes} instalaciones`
+              : `${stats.visitsOrClosedCount} de ${stats.totalQuotes} cotizaciones`}
           </p>
         </article>
       </section>
@@ -151,23 +280,24 @@ export function AdminDashboardView({
       {/* 4 bloques analíticos en paleta Platino & Aqua Volt (RF-16) */}
       <section
         className="pnl-charts-grid"
-        aria-label="Gráficos y distribución de cotizaciones"
+        aria-label={`Gráficos y distribución de ${nounPlural}`}
       >
         {/* Bloque 1: Dona SVG Distribución por solución */}
         <article className="pnl-chart-card">
           <div className="pnl-chart-head">
             <h2 className="pnl-chart-title">Distribución por solución</h2>
             <p className="pnl-chart-desc">
-              Reparto de solicitudes reales entre sistemas On-Grid, Híbrido y
-              Off-Grid.
+              {isInstallationsMode
+                ? "Reparto de instalaciones aprobadas entre sistemas On-Grid, Híbrido y Off-Grid."
+                : "Reparto de solicitudes reales entre sistemas On-Grid, Híbrido y Off-Grid."}
             </p>
           </div>
 
           {stats.totalQuotes === 0 ? (
             <div className="pnl-chart-empty">
               {isEmptyPeriod
-                ? `Sin cotizaciones registradas en ${periodLabel}.`
-                : "Aún no hay cotizaciones registradas para mostrar la distribución por solución."}
+                ? `Sin ${nounPlural} registradas en ${periodLabel}.`
+                : `Aún no hay ${nounPlural} registradas para mostrar la distribución por solución.`}
             </div>
           ) : (
             <div className="pnl-donut-layout">
@@ -176,7 +306,7 @@ export function AdminDashboardView({
                   className="pnl-donut-svg"
                   viewBox="0 0 180 180"
                   role="img"
-                  aria-label={`Distribución por solución sobre ${stats.totalQuotes} cotizaciones`}
+                  aria-label={`Distribución por solución sobre ${stats.totalQuotes} ${nounPlural}`}
                   data-chart="solution-donut"
                 >
                   <circle
@@ -245,8 +375,8 @@ export function AdminDashboardView({
           {stats.totalQuotes === 0 ? (
             <div className="pnl-chart-empty">
               {isEmptyPeriod
-                ? `Sin cotizaciones registradas en ${periodLabel}.`
-                : "Sin cotizaciones registradas para calcular el reparto por tipo de techo."}
+                ? `Sin ${nounPlural} registradas en ${periodLabel}.`
+                : `Sin ${nounPlural} registradas para calcular el reparto por tipo de techo.`}
             </div>
           ) : (
             <div className="pnl-bars-list">
@@ -277,7 +407,7 @@ export function AdminDashboardView({
           <div className="pnl-chart-head">
             <h2 className="pnl-chart-title">Top comunas con mayor demanda</h2>
             <p className="pnl-chart-desc">
-              Hasta las 6 comunas con más cotizaciones reales ordenadas por
+              Hasta las 6 comunas con más {nounPlural} reales ordenadas por
               volumen.
             </p>
           </div>
@@ -285,8 +415,8 @@ export function AdminDashboardView({
           {stats.topComunas.length === 0 ? (
             <div className="pnl-chart-empty">
               {isEmptyPeriod
-                ? `Sin cotizaciones registradas en ${periodLabel}.`
-                : "Aún no hay comunas con cotizaciones registradas."}
+                ? `Sin ${nounPlural} registradas en ${periodLabel}.`
+                : `Aún no hay comunas con ${nounPlural} registradas.`}
             </div>
           ) : (
             <div className="pnl-bars-list">
@@ -336,7 +466,7 @@ export function AdminDashboardView({
             {stats.aestheticsBreakdown.classifiedTotal === 0 ? (
               <div className="pnl-chart-empty">
                 {isEmptyPeriod
-                  ? `Sin cotizaciones registradas en ${periodLabel}.`
+                  ? `Sin ${nounPlural} registradas en ${periodLabel}.`
                   : "Sin registros clasificados por tipo de panel o prioridad estética."}
               </div>
             ) : (
@@ -401,7 +531,7 @@ export function AdminDashboardView({
             {stats.totalQuotes === 0 ? (
               <div className="pnl-chart-empty">
                 {isEmptyPeriod
-                  ? `Sin cotizaciones registradas en ${periodLabel}.`
+                  ? `Sin ${nounPlural} registradas en ${periodLabel}.`
                   : "Sin distribuidoras eléctricas registradas todavía."}
               </div>
             ) : (

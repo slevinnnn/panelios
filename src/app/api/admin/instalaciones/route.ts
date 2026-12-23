@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
+  getMissingFinalProposalFields,
   normalizeInstallationStage,
   normalizePaymentMethod,
   normalizeQuoteRecord,
@@ -30,6 +31,28 @@ function toPositiveNumber(value: unknown): number | null {
   if (typeof value === "string" && value.trim()) {
     const cleaned = Number(value.replace(/\./g, "").replace(",", "."));
     if (Number.isFinite(cleaned) && cleaned > 0) return cleaned;
+  }
+  return null;
+}
+
+function toPositiveDecimal(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const cleaned = Number(value.trim().replace(",", "."));
+    if (Number.isFinite(cleaned) && cleaned > 0) return cleaned;
+  }
+  return null;
+}
+
+function toNonNegativeDecimal(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const cleaned = Number(value.trim().replace(",", "."));
+    if (Number.isFinite(cleaned) && cleaned >= 0) return cleaned;
   }
   return null;
 }
@@ -83,22 +106,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const nombre = typeof body.nombre === "string" ? body.nombre.trim() : "";
-  if (!nombre) {
-    return NextResponse.json(
-      { ok: false, error: "Debes ingresar el nombre del cliente." },
-      { status: 400, headers: NO_STORE_HEADERS },
-    );
-  }
-
-  const finalCostClp = toPositiveNumber(body.finalCostClp);
-  if (!finalCostClp) {
-    return NextResponse.json(
-      { ok: false, error: "Debes ingresar un Valor final válido mayor a $0." },
-      { status: 400, headers: NO_STORE_HEADERS },
-    );
-  }
-
   const parsedInstalledAt = parseOptionalDateIso(body.installedAt);
   if (parsedInstalledAt === "invalid") {
     return NextResponse.json(
@@ -107,54 +114,89 @@ export async function POST(request: Request) {
     );
   }
 
+  const panels = toPositiveNumber(body.panels);
+  const panelWatts = toPositiveNumber(body.panelWatts);
+  const kwp =
+    toPositiveDecimal(body.kwp) ??
+    (panels && panelWatts
+      ? Math.round(((panels * panelWatts) / 1000) * 100) / 100
+      : null);
+  const monthlyBenefitClp = toPositiveNumber(body.monthlyBenefitClp);
+  const annualSavingsClp =
+    toPositiveNumber(body.annualSavingsClp) ??
+    (monthlyBenefitClp ? monthlyBenefitClp * 12 : null);
+
+  const missingFields = getMissingFinalProposalFields({
+    nombre: body.nombre,
+    telefono: body.telefono,
+    email: body.email,
+    comuna: body.comuna,
+    direccion: body.direccion,
+    utility: body.utility,
+    techo: body.techo,
+    sistema: body.sistema,
+    panels,
+    panelWatts,
+    panelType: body.panelType,
+    kwp,
+    estKwhMonth: body.estKwhMonth,
+    inverterLabel: body.inverterLabel,
+    batteryCount: body.batteryCount,
+    batteryKwh: body.batteryKwh,
+    finalCostClp: body.finalCostClp,
+    monthlyBenefitClp,
+    annualSavingsClp,
+    validityDays: body.validityDays,
+    paymentMethod: body.paymentMethod,
+  });
+
+  if (missingFields.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        missingFields,
+        error: `Faltan campos obligatorios para generar la cotización final: ${missingFields.join(", ")}.`,
+      },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const nombre = String(body.nombre).trim();
+  const finalCostClp = toPositiveNumber(body.finalCostClp)!;
   const nowIso = new Date().toISOString();
   const stage = normalizeInstallationStage(body.stage);
   const paymentMethod = normalizePaymentMethod(body.paymentMethod);
   const rawValidity = toPositiveNumber(body.validityDays);
   const validityDays = rawValidity ? Math.min(90, Math.round(rawValidity)) : 15;
   const scopeNotes =
-    typeof body.scopeNotes === "string" ? body.scopeNotes.trim().slice(0, 2000) : "";
+    typeof body.scopeNotes === "string"
+      ? body.scopeNotes.trim().slice(0, 2000)
+      : "";
 
-  const telefono = typeof body.telefono === "string" ? body.telefono.trim() : "";
-  const email = typeof body.email === "string" ? body.email.trim() : "";
+  const telefono = String(body.telefono ?? "").trim();
+  const email = String(body.email ?? "").trim();
   const ownerRelation =
     typeof body.ownerRelation === "string" && body.ownerRelation.trim()
       ? body.ownerRelation.trim()
       : "Propietario";
-  const comuna = typeof body.comuna === "string" ? body.comuna.trim() : "";
-  const direccion =
-    typeof body.direccion === "string" ? body.direccion.trim() : "";
+  const comuna = String(body.comuna ?? "").trim();
+  const direccion = String(body.direccion ?? "").trim();
   const utility = normalizeUtilityLabel(body.utility);
   const sistema = normalizeSystemType(body.sistema);
   const techo = normalizeRoofLabel(body.techo);
-
-  const panels = toPositiveNumber(body.panels);
-  const panelWatts = toPositiveNumber(body.panelWatts) ?? 585;
-  const panelType =
-    typeof body.panelType === "string" && body.panelType.trim()
-      ? body.panelType.trim()
-      : "Monocristalino";
-  const kwp =
-    toPositiveNumber(body.kwp) ??
-    (panels ? Math.round(((panels * panelWatts) / 1000) * 100) / 100 : null);
+  const panelType = String(body.panelType ?? "Monocristalino").trim();
   const estKwhMonth = toPositiveNumber(body.estKwhMonth);
-  const inverterLabel =
-    typeof body.inverterLabel === "string" && body.inverterLabel.trim()
-      ? body.inverterLabel.trim()
-      : `Inversor ${sistema}`;
+  const inverterLabel = String(body.inverterLabel ?? `Inversor ${sistema}`).trim();
   const batteryCount = toNonNegativeNumber(body.batteryCount) ?? 0;
-  const batteryKwh = toNonNegativeNumber(body.batteryKwh) ?? 0;
-  const monthlyBenefitClp = toPositiveNumber(body.monthlyBenefitClp);
-  const annualSavingsClp =
-    toPositiveNumber(body.annualSavingsClp) ??
-    (monthlyBenefitClp ? monthlyBenefitClp * 12 : null);
+  const batteryKwh = toNonNegativeDecimal(body.batteryKwh) ?? 0;
 
-  const leadStatus: LeadStatus =
-    stage === "Instalada" ? "Cerrado" : "Visita técnica";
+  // Al generar un documento final manual ya existe acuerdo comercial cerrado -> Cerrado
+  const leadStatus: LeadStatus = "Cerrado";
   const effectiveInstalledAt =
     parsedInstalledAt ?? (stage === "Instalada" ? nowIso : null);
 
   const finalProposal: FinalProposalSpec = {
+    status: "final",
     stage,
     finalCostClp: Math.round(finalCostClp),
     paymentMethod,
@@ -213,7 +255,7 @@ export async function POST(request: Request) {
         {
           id: `act-${crypto.randomUUID().slice(0, 8)}`,
           type: "final_proposal_updated",
-          summary: "Creó documento de cotización final manualmente",
+          summary: "Generó cotización final manualmente",
           detail: `${stage} · Valor final ${formatPostventaClp(finalCostClp)} CLP`,
           noteId: null,
           createdAt: nowIso,
@@ -232,7 +274,7 @@ export async function POST(request: Request) {
 
   await appendAuditEntry(
     { id: auth.user.id, name: auth.user.name, role: auth.user.role },
-    `Creó documento manual de instalación ${normalized.id} para ${normalized.nombre} (Valor final ${formatPostventaClp(finalCostClp)})`,
+    `Generó documento manual de instalación ${normalized.id} para ${normalized.nombre} (Valor final ${formatPostventaClp(finalCostClp)})`,
   );
 
   void broadcastCrmEvent({

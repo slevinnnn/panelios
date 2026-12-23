@@ -14,6 +14,7 @@ import {
   type ComunaCountItem,
   type DashboardStats,
   type FinalProposalSpec,
+  type FinalProposalStatus,
   type InstallationStage,
   type LeadStatus,
   type MonthOption,
@@ -24,8 +25,10 @@ import {
   type PeriodFilter,
   type QuoteActivityEntry,
   type QuoteActivityType,
+  type QuoteComparisonRow,
   type QuoteCoordinates,
   type QuoteFilters,
+  type QuoteInitialSnapshot,
   type QuoteNoteEntry,
 } from "@/lib/admin-types";
 
@@ -465,7 +468,11 @@ export function normalizeInstallationStage(raw: unknown): InstallationStage {
   if (VALID_INSTALLATION_STAGES.has(cleaned)) {
     return cleaned as InstallationStage;
   }
-  return "Propuesta final";
+  // Migración limpia de etiquetas previas ("Propuesta final", "Aprobada / Por instalar")
+  if (cleaned === "Propuesta final" || cleaned === "Aprobada / Por instalar") {
+    return "Por instalar";
+  }
+  return "Por instalar";
 }
 
 export function normalizePaymentMethod(raw: unknown): PaymentMethodOption {
@@ -481,6 +488,8 @@ export function normalizeFinalProposal(
   fallbackCreatedAt: string
 ): FinalProposalSpec | null {
   if (!isRecord(raw)) return null;
+  const status: FinalProposalStatus =
+    raw.status === "draft" ? "draft" : "final";
   const stage = normalizeInstallationStage(raw.stage);
   const finalCostClp = toPositiveNumberOrNull(raw.finalCostClp);
   const paymentMethod = normalizePaymentMethod(raw.paymentMethod);
@@ -498,6 +507,7 @@ export function normalizeFinalProposal(
   const updatedByName = toTrimmedString(raw.updatedByName) || "Equipo Panelios";
 
   return {
+    status,
     stage,
     finalCostClp,
     paymentMethod,
@@ -508,6 +518,339 @@ export function normalizeFinalProposal(
     updatedAt,
     updatedByName,
   };
+}
+
+export function normalizeInitialSnapshot(raw: unknown): QuoteInitialSnapshot | null {
+  if (!isRecord(raw)) return null;
+  return {
+    nombre: toTrimmedString(raw.nombre),
+    telefono: toTrimmedString(raw.telefono),
+    email: toTrimmedString(raw.email),
+    comuna: toTrimmedString(raw.comuna),
+    direccion: toTrimmedString(raw.direccion),
+    utility: normalizeUtilityLabel(raw.utility),
+    techo: normalizeRoofLabel(raw.techo),
+    sistema: normalizeSystemType(raw.sistema),
+    panels: toPositiveNumberOrNull(raw.panels),
+    panelWatts: toPositiveNumberOrNull(raw.panelWatts),
+    panelType: toTrimmedStringOrNull(raw.panelType),
+    kwp: toPositiveNumberOrNull(raw.kwp),
+    estKwhMonth: toPositiveNumberOrNull(raw.estKwhMonth),
+    inverterLabel: toTrimmedStringOrNull(raw.inverterLabel),
+    batteryCount: toNonNegativeNumberOrNull(raw.batteryCount),
+    batteryKwh: toNonNegativeNumberOrNull(raw.batteryKwh),
+    totalCostClp: toPositiveNumberOrNull(raw.totalCostClp),
+    monthlyBenefitClp: toPositiveNumberOrNull(raw.monthlyBenefitClp),
+    annualSavingsClp: toPositiveNumberOrNull(raw.annualSavingsClp),
+  };
+}
+
+export function captureInitialSnapshotFromQuote(
+  quote: NormalizedQuote
+): QuoteInitialSnapshot {
+  return {
+    nombre: quote.nombre,
+    telefono: quote.telefono,
+    email: quote.email,
+    comuna: quote.comuna,
+    direccion: quote.direccion,
+    utility: quote.utility,
+    techo: quote.techo,
+    sistema: quote.sistema,
+    panels: quote.panels,
+    panelWatts: quote.panelWatts,
+    panelType: quote.panelType,
+    kwp: quote.kwp,
+    estKwhMonth: quote.estKwhMonth,
+    inverterLabel: quote.inverterLabel,
+    batteryCount: quote.batteryCount,
+    batteryKwh: quote.batteryKwh,
+    totalCostClp: quote.totalCostClp,
+    monthlyBenefitClp: quote.monthlyBenefitClp,
+    annualSavingsClp: quote.annualSavingsClp,
+  };
+}
+
+function formatComparisonClp(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  const rounded = Math.round(value);
+  return `$${Math.abs(rounded)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
+
+function formatComparisonKwp(value: number | null): string {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "—";
+  return `${value.toFixed(2).replace(".", ",")} kWp`;
+}
+
+function formatComparisonBatteries(
+  count: number | null,
+  kwh: number | null
+): string {
+  if (count === null && kwh === null) return "—";
+  const safeCount = count ?? 0;
+  if (safeCount <= 0) return "Sin baterías";
+  const label = safeCount === 1 ? "batería" : "baterías";
+  if (kwh && kwh > 0) {
+    return `${safeCount} ${label} (${kwh} kWh)`;
+  }
+  return `${safeCount} ${label}`;
+}
+
+/**
+ * Compara la cotización inicial congelada (initialSnapshot) contra la propuesta final
+ * vigente, devolviendo ÚNICAMENTE los campos que sufrieron modificaciones.
+ */
+export function computeQuoteComparisonDiff(
+  quote: NormalizedQuote
+): QuoteComparisonRow[] {
+  if (!quote.finalProposal || quote.finalProposal.origin === "manual") {
+    return [];
+  }
+  const snap = quote.initialSnapshot;
+  if (!snap) return [];
+
+  const rows: QuoteComparisonRow[] = [];
+  const pushIfChanged = (
+    id: string,
+    label: string,
+    initialVal: string,
+    finalVal: string
+  ) => {
+    if (initialVal.trim() !== finalVal.trim()) {
+      rows.push({
+        id,
+        label,
+        initialValue: initialVal.trim() || "—",
+        finalValue: finalVal.trim() || "—",
+      });
+    }
+  };
+
+  pushIfChanged("sistema", "Tipo de solución", snap.sistema, quote.sistema);
+  pushIfChanged(
+    "panels",
+    "Cantidad de paneles",
+    snap.panels ? `${snap.panels} paneles` : "—",
+    quote.panels ? `${quote.panels} paneles` : "—"
+  );
+  pushIfChanged(
+    "panelWatts",
+    "Potencia por panel",
+    snap.panelWatts ? `${snap.panelWatts}W+` : "—",
+    quote.panelWatts ? `${quote.panelWatts}W+` : "—"
+  );
+  pushIfChanged(
+    "panelType",
+    "Modelo / tipo de panel",
+    snap.panelType ?? "—",
+    quote.panelType ?? "—"
+  );
+  pushIfChanged(
+    "kwp",
+    "Potencia instalada",
+    formatComparisonKwp(snap.kwp),
+    formatComparisonKwp(quote.kwp)
+  );
+  pushIfChanged(
+    "estKwhMonth",
+    "Generación mensual est.",
+    snap.estKwhMonth ? `${snap.estKwhMonth} kWh/mes` : "—",
+    quote.estKwhMonth ? `${quote.estKwhMonth} kWh/mes` : "—"
+  );
+  pushIfChanged(
+    "inverterLabel",
+    "Inversor",
+    snap.inverterLabel ?? "—",
+    quote.inverterLabel ?? "—"
+  );
+  pushIfChanged(
+    "batteries",
+    "Banco de baterías",
+    formatComparisonBatteries(snap.batteryCount, snap.batteryKwh),
+    formatComparisonBatteries(quote.batteryCount, quote.batteryKwh)
+  );
+  pushIfChanged(
+    "totalCostClp",
+    "Presupuesto / Valor final",
+    formatComparisonClp(snap.totalCostClp),
+    formatComparisonClp(quote.finalProposal.finalCostClp ?? quote.totalCostClp)
+  );
+  pushIfChanged(
+    "monthlyBenefitClp",
+    "Ahorro mensual estimado",
+    formatComparisonClp(snap.monthlyBenefitClp),
+    formatComparisonClp(quote.monthlyBenefitClp)
+  );
+  pushIfChanged(
+    "annualSavingsClp",
+    "Ahorro anual estimado",
+    formatComparisonClp(snap.annualSavingsClp),
+    formatComparisonClp(quote.annualSavingsClp)
+  );
+  pushIfChanged("techo", "Tipo de techo", snap.techo, quote.techo);
+  pushIfChanged("utility", "Distribuidora eléctrica", snap.utility, quote.utility);
+  pushIfChanged("comuna", "Comuna", snap.comuna || "—", quote.comuna || "—");
+  pushIfChanged(
+    "direccion",
+    "Dirección",
+    snap.direccion || "—",
+    quote.direccion || "—"
+  );
+  pushIfChanged("nombre", "Nombre cliente", snap.nombre || "—", quote.nombre || "—");
+  pushIfChanged("telefono", "Teléfono", snap.telefono || "—", quote.telefono || "—");
+  pushIfChanged("email", "Correo electrónico", snap.email || "—", quote.email || "—");
+
+  return rows;
+}
+
+/**
+ * Proyecta una cotización a sus valores iniciales originales (usando initialSnapshot si
+ * existe) para que las estadísticas de "Cotizaciones" reflejen fielmente lo cotizado en web.
+ */
+export function projectInitialQuoteForStats(
+  quote: NormalizedQuote
+): NormalizedQuote {
+  const snap = quote.initialSnapshot;
+  if (!snap) return quote;
+  return {
+    ...quote,
+    nombre: snap.nombre,
+    telefono: snap.telefono,
+    email: snap.email,
+    comuna: snap.comuna,
+    direccion: snap.direccion,
+    utility: snap.utility,
+    techo: snap.techo,
+    sistema: snap.sistema,
+    panels: snap.panels,
+    panelWatts: snap.panelWatts,
+    panelType: snap.panelType,
+    kwp: snap.kwp,
+    estKwhMonth: snap.estKwhMonth,
+    inverterLabel: snap.inverterLabel,
+    batteryCount: snap.batteryCount,
+    batteryKwh: snap.batteryKwh,
+    totalCostClp: snap.totalCostClp,
+    monthlyBenefitClp: snap.monthlyBenefitClp,
+    annualSavingsClp: snap.annualSavingsClp,
+  };
+}
+
+export function isFinalInstallationRecord(quote: NormalizedQuote): boolean {
+  return quote.finalProposal?.status === "final";
+}
+
+/**
+ * Habilita el portal /postventa cuando la instalación ya fue marcada como "Instalada"
+ * (o mantiene compatibilidad con ventas antiguas cerradas antes de existir finalProposal).
+ */
+export function isQuoteEligibleForPostventa(quote: NormalizedQuote): boolean {
+  if (quote.finalProposal && quote.finalProposal.status === "final") {
+    return quote.finalProposal.stage === "Instalada";
+  }
+  return quote.status === "Cerrado";
+}
+
+export interface FinalProposalValidationInput {
+  readonly nombre?: unknown;
+  readonly telefono?: unknown;
+  readonly email?: unknown;
+  readonly comuna?: unknown;
+  readonly direccion?: unknown;
+  readonly utility?: unknown;
+  readonly techo?: unknown;
+  readonly sistema?: unknown;
+  readonly panels?: unknown;
+  readonly panelWatts?: unknown;
+  readonly panelType?: unknown;
+  readonly kwp?: unknown;
+  readonly estKwhMonth?: unknown;
+  readonly inverterLabel?: unknown;
+  readonly batteryCount?: unknown;
+  readonly batteryKwh?: unknown;
+  readonly finalCostClp?: unknown;
+  readonly monthlyBenefitClp?: unknown;
+  readonly annualSavingsClp?: unknown;
+  readonly validityDays?: unknown;
+  readonly paymentMethod?: unknown;
+}
+
+function isPositiveVal(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value) && value > 0;
+  if (typeof value === "string" && value.trim()) {
+    const num = Number(value.trim().replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(num) && num > 0;
+  }
+  return false;
+}
+
+/**
+ * Devuelve las etiquetas exactas de las casillas obligatorias faltantes para poder
+ * ejecutar "Generar cotización final". Deja opcionales Fecha de instalación y Observaciones.
+ */
+export function getMissingFinalProposalFields(
+  input: FinalProposalValidationInput
+): string[] {
+  const missing: string[] = [];
+  const hasText = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+
+  if (!hasText(input.nombre)) missing.push("Nombre completo");
+  if (!hasText(input.telefono)) missing.push("Teléfono / WhatsApp");
+  if (!hasText(input.email) || !String(input.email).includes("@")) {
+    missing.push("Correo electrónico");
+  }
+  if (!hasText(input.comuna)) missing.push("Comuna");
+  if (!hasText(input.direccion)) missing.push("Dirección de la vivienda");
+
+  const cleanUtility = typeof input.utility === "string" ? input.utility.trim() : "";
+  if (!cleanUtility || cleanUtility === UNSPECIFIED_UTILITY_LABEL) {
+    missing.push("Distribuidora eléctrica");
+  }
+
+  const cleanTecho = typeof input.techo === "string" ? input.techo.trim() : "";
+  if (!cleanTecho || cleanTecho === OTHER_ROOF_LABEL) {
+    missing.push("Tipo de techo");
+  }
+
+  const sistema = normalizeSystemType(input.sistema);
+  if (!hasText(input.sistema)) missing.push("Solución solar");
+  if (!isPositiveVal(input.panels)) missing.push("Cantidad de paneles");
+  if (!isPositiveVal(input.panelWatts)) missing.push("Potencia por panel (W)");
+  if (!hasText(input.panelType)) missing.push("Modelo / tipo de panel");
+  if (!isPositiveVal(input.kwp)) missing.push("Potencia total (kWp)");
+  if (!isPositiveVal(input.estKwhMonth)) {
+    missing.push("Generación estimada (kWh/mes)");
+  }
+  if (!hasText(input.inverterLabel)) missing.push("Inversor definitivo");
+
+  if (sistema === "Híbrido" || sistema === "Off-Grid") {
+    if (!isPositiveVal(input.batteryCount)) {
+      missing.push("Cantidad de baterías");
+    }
+    if (!isPositiveVal(input.batteryKwh)) {
+      missing.push("Capacidad total baterías (kWh)");
+    }
+  }
+
+  if (!isPositiveVal(input.finalCostClp)) missing.push("Valor final (CLP)");
+  if (!isPositiveVal(input.monthlyBenefitClp)) {
+    missing.push("Ahorro mensual estimado");
+  }
+  if (!isPositiveVal(input.annualSavingsClp)) {
+    missing.push("Ahorro anual estimado");
+  }
+  if (!isPositiveVal(input.validityDays)) {
+    missing.push("Vigencia del informe (días)");
+  }
+
+  const payment = normalizePaymentMethod(input.paymentMethod);
+  if (payment === "Por definir") {
+    missing.push("Forma de pago acordada");
+  }
+
+  return missing;
 }
 
 export function normalizeTimelineSeenBy(raw: unknown): Record<string, string> {
@@ -669,6 +1012,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
 
   const timelineSeenBy = normalizeTimelineSeenBy(rec.timelineSeenBy);
   const finalProposal = normalizeFinalProposal(rec.finalProposal, createdAt);
+  const initialSnapshot = normalizeInitialSnapshot(rec.initialSnapshot);
   const effectiveTotalCostClp =
     finalProposal?.finalCostClp ?? totalCostClp;
 
@@ -682,6 +1026,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     activityLog,
     timelineSeenBy,
     finalProposal,
+    initialSnapshot,
     source,
     nombre,
     telefono,

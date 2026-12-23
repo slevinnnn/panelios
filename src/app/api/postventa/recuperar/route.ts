@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import {
+  isQuoteEligibleForPostventa,
+  normalizeQuotesList,
+} from "@/lib/admin-quotes-logic";
 import { POSTVENTA_HERO } from "@/lib/postventa-data";
 import { readRawQuotes } from "@/lib/server/admin-storage";
 import { sendSaleIdRecoveryEmail } from "@/lib/server/notifications";
@@ -74,7 +77,7 @@ export async function POST(request: Request) {
   const quotes = normalizeQuotesList(rawQuotes);
   const matchingClosed = quotes.filter(
     (q) =>
-      q.status === "Cerrado" &&
+      isQuoteEligibleForPostventa(q) &&
       q.email.trim().toLowerCase() === email,
   );
 

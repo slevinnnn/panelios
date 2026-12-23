@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  isQuoteEligibleForPostventa,
   normalizeQuoteActivityLog,
   normalizeQuotesList,
   normalizeSystemType,
@@ -106,12 +107,12 @@ export async function POST(request: Request) {
     (quote) => normalizeSaleId(quote.id) === sessionSaleId,
   );
 
-  if (!matchedQuote || matchedQuote.status !== "Cerrado") {
+  if (!matchedQuote || !isQuoteEligibleForPostventa(matchedQuote)) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          "Solo los clientes con instalación en estado Cerrado pueden solicitar servicios.",
+          "Solo los clientes con instalación finalizada pueden solicitar servicios de postventa.",
       },
       { status: 403, headers: NO_STORE_HEADERS },
     );

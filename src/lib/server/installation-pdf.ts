@@ -231,7 +231,7 @@ export async function generateFinalProposalPdf(
     finalCostClp !== null ? Math.round(finalCostClp * 0.9) : null;
   const issuedDate = formatDateCL(proposal?.updatedAt ?? quote.createdAt);
   const validityDays = proposal?.validityDays ?? 15;
-  const stageLabel = proposal?.stage ?? "Propuesta final";
+  const stageLabel = proposal?.stage ?? "Por instalar";
 
   const pages: PDFPage[] = [];
 

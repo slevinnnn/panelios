@@ -2307,7 +2307,24 @@
 }
 
 .pnl-install-actions-cell {
-  width: 164px;
+  width: 152px;
+}
+
+.pnl-installations-table {
+  min-width: 820px;
+}
+
+.pnl-installations-table thead th,
+.pnl-installations-table tbody td {
+  padding: 12px 10px;
+}
+
+.pnl-installations-table .pnl-status-select {
+  min-width: 126px;
+}
+
+.pnl-installations-table .pnl-cell-install {
+  min-width: 140px;
 }
 
 .pnl-table-pdf-btn {
@@ -2484,6 +2501,218 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.pnl-proposal-missing-bar {
+  padding: 12px 24px;
+  border-top: 1px solid #b6c2cc;
+  background: #f8fafc;
+  color: #0f172a;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.pnl-proposal-missing-bar svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #dc2626;
+}
+
+.pnl-proposal-missing-text strong {
+  color: #0c1317;
+  font-weight: 600;
+}
+
+.pnl-proposal-missing-text span {
+  color: #475569;
+}
+
+/* --------------------------------------------------------------------------
+   Selector Cotizaciones vs Instalaciones en Resumen y estadísticas
+   -------------------------------------------------------------------------- */
+.pnl-dashboard-mode-bar {
+  background: #ffffff;
+  border: 1px solid #b6c2cc;
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pnl-dashboard-mode-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pnl-dashboard-mode-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #0c1317;
+}
+
+.pnl-dashboard-mode-sub {
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.pnl-dashboard-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #edf1f4;
+  border: 1px solid #b6c2cc;
+}
+
+.pnl-dashboard-mode-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.pnl-dashboard-mode-btn:hover {
+  color: #0c1317;
+}
+
+.pnl-dashboard-mode-btn.is-active {
+  background: #0c1317;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(12, 19, 23, 0.14);
+}
+
+.pnl-dashboard-mode-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.pnl-dashboard-mode-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.pnl-dashboard-mode-btn.is-active .pnl-dashboard-mode-count {
+  background: #85ced1;
+  color: #04262b;
+}
+
+/* --------------------------------------------------------------------------
+   Pestaña comparativa Coti. vs Prop. final en Bitácora
+   -------------------------------------------------------------------------- */
+.pnl-comparison-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pnl-comparison-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pnl-comparison-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #216468;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pnl-comparison-summary {
+  font-size: 0.8rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.pnl-comparison-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #b6c2cc;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.pnl-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.pnl-comparison-table thead th {
+  text-align: left;
+  padding: 11px 14px;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.8rem;
+  border-bottom: 1px solid #b6c2cc;
+}
+
+.pnl-comparison-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #edf1f4;
+  vertical-align: top;
+}
+
+.pnl-comparison-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pnl-comparison-field {
+  font-weight: 600;
+  color: #0c1317;
+  width: 32%;
+}
+
+.pnl-comparison-initial {
+  color: #64748b;
+  width: 34%;
+}
+
+.pnl-comparison-final {
+  color: #04262b;
+  font-weight: 600;
+  background: #eef8f9;
+  width: 34%;
 }
 
 @media (max-width: 780px) {

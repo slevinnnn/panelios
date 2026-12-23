@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileDown, Save, Sparkles, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Save, Sparkles, X } from "lucide-react";
+import { getMissingFinalProposalFields } from "@/lib/admin-quotes-logic";
 import {
   INSTALLATION_STAGES,
   OFFICIAL_ROOF_LABELS,
@@ -34,12 +35,12 @@ export interface FinalProposalFormPayload {
   inverterLabel: string;
   batteryCount: number;
   batteryKwh: number;
-  finalCostClp: number;
+  finalCostClp: number | null;
   monthlyBenefitClp: number | null;
   annualSavingsClp: number | null;
   stage: InstallationStage;
   paymentMethod: PaymentMethodOption;
-  validityDays: number;
+  validityDays: number | null;
   installedAt: string | null;
   scopeNotes: string;
 }
@@ -53,16 +54,18 @@ export interface FinalProposalSaveResult {
 export interface AdminFinalProposalModalProps {
   mode: "edit" | "create" | null;
   quote: NormalizedQuote | null;
-  isExportingPdf?: boolean;
   onClose: () => void;
-  onSaveEdit: (
+  onSaveDraft: (
+    quoteId: string,
+    payload: FinalProposalFormPayload,
+  ) => Promise<FinalProposalSaveResult>;
+  onGenerateFinal: (
     quoteId: string,
     payload: FinalProposalFormPayload,
   ) => Promise<FinalProposalSaveResult>;
   onCreateManual: (
     payload: FinalProposalFormPayload,
   ) => Promise<FinalProposalSaveResult>;
-  onExportPdf?: (quoteId: string) => Promise<void>;
 }
 
 interface FormState {
@@ -138,7 +141,7 @@ function buildInitialFormState(
       annualSavingsClp: quote.annualSavingsClp
         ? String(quote.annualSavingsClp)
         : "",
-      stage: proposal?.stage ?? "Propuesta final",
+      stage: proposal?.stage ?? "Por instalar",
       paymentMethod: proposal?.paymentMethod ?? "Por definir",
       validityDays: String(proposal?.validityDays ?? 15),
       installedAt: toDateInputValue(quote.installedAt),
@@ -167,7 +170,7 @@ function buildInitialFormState(
     finalCostClp: "",
     monthlyBenefitClp: "",
     annualSavingsClp: "",
-    stage: "Propuesta final",
+    stage: "Por instalar",
     paymentMethod: "Por definir",
     validityDays: "15",
     installedAt: "",
@@ -175,33 +178,74 @@ function buildInitialFormState(
   };
 }
 
-function parseNumOrNull(raw: string): number | null {
+function parseIntOrNull(raw: string): number | null {
   const cleaned = raw.trim().replace(/\./g, "").replace(",", ".");
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+}
+
+function parseDecimalOrNull(raw: string): number | null {
+  const cleaned = raw.trim().replace(",", ".");
   if (!cleaned) return null;
   const num = Number(cleaned);
   return Number.isFinite(num) && num > 0 ? num : null;
 }
 
-function parseNonNegNum(raw: string): number {
-  const cleaned = raw.trim().replace(/\./g, "").replace(",", ".");
+function parseNonNegDecimal(raw: string): number {
+  const cleaned = raw.trim().replace(",", ".");
   if (!cleaned) return 0;
   const num = Number(cleaned);
   return Number.isFinite(num) && num >= 0 ? num : 0;
 }
 
+function buildPayloadFromForm(form: FormState): FinalProposalFormPayload {
+  const parsedValidity = parseIntOrNull(form.validityDays);
+  return {
+    nombre: form.nombre.trim(),
+    telefono: form.telefono.trim(),
+    email: form.email.trim(),
+    ownerRelation: form.ownerRelation.trim() || "Propietario",
+    comuna: form.comuna.trim(),
+    direccion: form.direccion.trim(),
+    utility: form.utility,
+    techo: form.techo,
+    sistema: form.sistema,
+    panels: parseIntOrNull(form.panels),
+    panelWatts: parseIntOrNull(form.panelWatts),
+    panelType: form.panelType.trim(),
+    kwp: parseDecimalOrNull(form.kwp),
+    estKwhMonth: parseIntOrNull(form.estKwhMonth),
+    inverterLabel: form.inverterLabel.trim(),
+    batteryCount: Math.round(parseNonNegDecimal(form.batteryCount)),
+    batteryKwh: parseNonNegDecimal(form.batteryKwh),
+    finalCostClp: parseIntOrNull(form.finalCostClp),
+    monthlyBenefitClp: parseIntOrNull(form.monthlyBenefitClp),
+    annualSavingsClp: parseIntOrNull(form.annualSavingsClp),
+    stage: form.stage,
+    paymentMethod: form.paymentMethod,
+    validityDays: parsedValidity
+      ? Math.min(90, Math.max(1, parsedValidity))
+      : null,
+    installedAt: form.installedAt.trim() || null,
+    scopeNotes: form.scopeNotes.trim(),
+  };
+}
+
 export function AdminFinalProposalModal({
   mode,
   quote,
-  isExportingPdf = false,
   onClose,
-  onSaveEdit,
+  onSaveDraft,
+  onGenerateFinal,
   onCreateManual,
-  onExportPdf,
 }: AdminFinalProposalModalProps) {
   const [form, setForm] = useState<FormState>(() =>
     buildInitialFormState(mode ?? "create", quote),
   );
-  const [isSaving, setIsSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState<"draft" | "generate" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -212,7 +256,7 @@ export function AdminFinalProposalModal({
   useEffect(() => {
     if (!mode) return;
     setForm(buildInitialFormState(mode, quote));
-    setIsSaving(false);
+    setSavingAction(null);
     setError(null);
     // Sync when opening a new quote or switching mode
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,6 +280,14 @@ export function AdminFinalProposalModal({
     };
   }, [isOpen, onClose]);
 
+  const payload = useMemo(() => buildPayloadFromForm(form), [form]);
+  const missingFields = useMemo(
+    () => getMissingFinalProposalFields(payload),
+    [payload],
+  );
+  const canGenerateFinal = missingFields.length === 0;
+  const isBusy = savingAction !== null;
+
   if (!isOpen || typeof document === "undefined") {
     return null;
   }
@@ -244,14 +296,14 @@ export function AdminFinalProposalModal({
     setForm((prev) => {
       const next = { ...prev, [key]: value };
       if (key === "panels" || key === "panelWatts") {
-        const p = parseNumOrNull(next.panels);
-        const w = parseNumOrNull(next.panelWatts) ?? 585;
+        const p = parseIntOrNull(next.panels);
+        const w = parseIntOrNull(next.panelWatts) ?? 585;
         if (p) {
           next.kwp = String(Math.round(((p * w) / 1000) * 100) / 100);
         }
       }
       if (key === "monthlyBenefitClp") {
-        const m = parseNumOrNull(next.monthlyBenefitClp);
+        const m = parseIntOrNull(next.monthlyBenefitClp);
         if (m) {
           next.annualSavingsClp = String(Math.round(m * 12));
         }
@@ -261,71 +313,59 @@ export function AdminFinalProposalModal({
     if (error) setError(null);
   }
 
-  const parsedFinalCost = parseNumOrNull(form.finalCostClp);
+  const parsedFinalCost = payload.finalCostClp;
   const transferPreviewClp = parsedFinalCost
     ? Math.round(parsedFinalCost * 0.9)
     : null;
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isSaving) return;
+  async function handleSaveDraftClick() {
+    if (isBusy || mode !== "edit" || !quote) return;
 
     if (!form.nombre.trim()) {
-      setError("Ingresa el nombre completo del cliente.");
+      setError("Ingresa al menos el nombre del cliente para guardar el avance.");
       return;
     }
 
-    const finalCostClp = parseNumOrNull(form.finalCostClp);
-    if (!finalCostClp) {
-      setError("Ingresa un Valor final válido mayor a $0.");
-      return;
-    }
-
-    const payload: FinalProposalFormPayload = {
-      nombre: form.nombre.trim(),
-      telefono: form.telefono.trim(),
-      email: form.email.trim(),
-      ownerRelation: form.ownerRelation.trim() || "Propietario",
-      comuna: form.comuna.trim(),
-      direccion: form.direccion.trim(),
-      utility: form.utility,
-      techo: form.techo,
-      sistema: form.sistema,
-      panels: parseNumOrNull(form.panels),
-      panelWatts: parseNumOrNull(form.panelWatts) ?? 585,
-      panelType: form.panelType.trim() || "Monocristalino",
-      kwp: parseNumOrNull(form.kwp),
-      estKwhMonth: parseNumOrNull(form.estKwhMonth),
-      inverterLabel: form.inverterLabel.trim() || `Inversor ${form.sistema}`,
-      batteryCount: Math.round(parseNonNegNum(form.batteryCount)),
-      batteryKwh: parseNonNegNum(form.batteryKwh),
-      finalCostClp: Math.round(finalCostClp),
-      monthlyBenefitClp: parseNumOrNull(form.monthlyBenefitClp),
-      annualSavingsClp: parseNumOrNull(form.annualSavingsClp),
-      stage: form.stage,
-      paymentMethod: form.paymentMethod,
-      validityDays: Math.min(
-        90,
-        Math.max(1, Math.round(parseNumOrNull(form.validityDays) ?? 15)),
-      ),
-      installedAt: form.installedAt.trim() || null,
-      scopeNotes: form.scopeNotes.trim(),
-    };
-
-    setIsSaving(true);
+    setSavingAction("draft");
     setError(null);
 
-    const result =
-      mode === "edit" && quote
-        ? await onSaveEdit(quote.id, payload)
-        : await onCreateManual(payload);
-
-    setIsSaving(false);
+    const result = await onSaveDraft(quote.id, payload);
+    setSavingAction(null);
 
     if (result.ok) {
       onClose();
     } else {
-      setError(result.error ?? "No fue posible guardar la cotización final.");
+      setError(result.error ?? "No fue posible guardar el avance.");
+    }
+  }
+
+  async function handleSubmitGenerate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isBusy) return;
+
+    if (!canGenerateFinal) {
+      setError(
+        `Completa los campos obligatorios antes de generar la cotización final: ${missingFields.join(", ")}.`,
+      );
+      return;
+    }
+
+    setSavingAction("generate");
+    setError(null);
+
+    const result =
+      mode === "edit" && quote
+        ? await onGenerateFinal(quote.id, payload)
+        : await onCreateManual(payload);
+
+    setSavingAction(null);
+
+    if (result.ok) {
+      onClose();
+    } else {
+      setError(
+        result.error ?? "No fue posible generar la cotización final.",
+      );
     }
   }
 
@@ -363,8 +403,8 @@ export function AdminFinalProposalModal({
             </h2>
             <p className="pnl-timeline-modal-subtitle">
               {mode === "edit"
-                ? "Ajusta los valores definitivos tras la revisión técnica. Al guardar, el proyecto quedará disponible en Instalaciones para exportar a PDF."
-                : "Registra un proyecto de boca a boca con un nuevo N° de venta único y genera su informe PDF oficial."}
+                ? "Ajusta los valores definitivos tras la revisión técnica. Puedes guardar un avance o generar la cotización final (pasa a Cerrado e Instalaciones)."
+                : "Registra un proyecto de boca a boca con un nuevo N° de venta único y envíalo a Instalaciones."}
             </p>
           </div>
 
@@ -379,7 +419,11 @@ export function AdminFinalProposalModal({
           </button>
         </header>
 
-        <form className="pnl-proposal-form" onSubmit={handleSubmit} noValidate>
+        <form
+          className="pnl-proposal-form"
+          onSubmit={handleSubmitGenerate}
+          noValidate
+        >
           <div className="pnl-proposal-modal-body">
             {error && (
               <div
@@ -395,9 +439,11 @@ export function AdminFinalProposalModal({
               <div className="pnl-proposal-manual-banner">
                 <Sparkles size={16} aria-hidden="true" />
                 <span>
-                  Al presionar <strong>Crear documento</strong> se generará
-                  automáticamente un <strong>N° de venta único (PNL-...)</strong>{" "}
-                  compatible con el informe PDF y el portal <strong>/postventa</strong>.
+                  Al presionar <strong>Generar cotización final</strong> se
+                  creará automáticamente un{" "}
+                  <strong>N° de venta único (PNL-...)</strong> en{" "}
+                  <strong>Instalaciones</strong>, desde donde podrás exportar el
+                  informe PDF oficial.
                 </span>
               </div>
             )}
@@ -423,7 +469,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-telefono" className="pnl-filter-label">
-                    Teléfono / WhatsApp
+                    Teléfono / WhatsApp *
                   </label>
                   <input
                     id="pnl-fp-telefono"
@@ -437,7 +483,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-email" className="pnl-filter-label">
-                    Correo electrónico
+                    Correo electrónico *
                   </label>
                   <input
                     id="pnl-fp-email"
@@ -451,7 +497,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-comuna" className="pnl-filter-label">
-                    Comuna
+                    Comuna *
                   </label>
                   <input
                     id="pnl-fp-comuna"
@@ -464,8 +510,11 @@ export function AdminFinalProposalModal({
                 </div>
 
                 <div className="pnl-filter-field pnl-proposal-span-2">
-                  <label htmlFor="pnl-fp-direccion" className="pnl-filter-label">
-                    Dirección de la vivienda
+                  <label
+                    htmlFor="pnl-fp-direccion"
+                    className="pnl-filter-label"
+                  >
+                    Dirección de la vivienda *
                   </label>
                   <input
                     id="pnl-fp-direccion"
@@ -479,7 +528,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-utility" className="pnl-filter-label">
-                    Distribuidora eléctrica
+                    Distribuidora eléctrica *
                   </label>
                   <select
                     id="pnl-fp-utility"
@@ -498,7 +547,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-techo" className="pnl-filter-label">
-                    Tipo de techo
+                    Tipo de techo *
                   </label>
                   <select
                     id="pnl-fp-techo"
@@ -524,7 +573,7 @@ export function AdminFinalProposalModal({
               <div className="pnl-proposal-grid">
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-sistema" className="pnl-filter-label">
-                    Solución solar
+                    Solución solar *
                   </label>
                   <select
                     id="pnl-fp-sistema"
@@ -544,7 +593,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-panels" className="pnl-filter-label">
-                    Cantidad de paneles
+                    Cantidad de paneles *
                   </label>
                   <input
                     id="pnl-fp-panels"
@@ -559,7 +608,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-watts" className="pnl-filter-label">
-                    Potencia por panel (W)
+                    Potencia por panel (W) *
                   </label>
                   <input
                     id="pnl-fp-watts"
@@ -573,8 +622,11 @@ export function AdminFinalProposalModal({
                 </div>
 
                 <div className="pnl-filter-field">
-                  <label htmlFor="pnl-fp-panelType" className="pnl-filter-label">
-                    Modelo / tipo de panel
+                  <label
+                    htmlFor="pnl-fp-panelType"
+                    className="pnl-filter-label"
+                  >
+                    Modelo / tipo de panel *
                   </label>
                   <input
                     id="pnl-fp-panelType"
@@ -587,7 +639,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-kwp" className="pnl-filter-label">
-                    Potencia total (kWp)
+                    Potencia total (kWp) *
                   </label>
                   <input
                     id="pnl-fp-kwp"
@@ -601,7 +653,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-kwh" className="pnl-filter-label">
-                    Generación estimada (kWh/mes)
+                    Generación estimada (kWh/mes) *
                   </label>
                   <input
                     id="pnl-fp-kwh"
@@ -615,7 +667,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field pnl-proposal-span-2">
                   <label htmlFor="pnl-fp-inverter" className="pnl-filter-label">
-                    Inversor definitivo
+                    Inversor definitivo *
                   </label>
                   <input
                     id="pnl-fp-inverter"
@@ -630,8 +682,12 @@ export function AdminFinalProposalModal({
                 </div>
 
                 <div className="pnl-filter-field">
-                  <label htmlFor="pnl-fp-battCount" className="pnl-filter-label">
+                  <label
+                    htmlFor="pnl-fp-battCount"
+                    className="pnl-filter-label"
+                  >
                     Cantidad de baterías
+                    {form.sistema !== "On-Grid" ? " *" : ""}
                   </label>
                   <input
                     id="pnl-fp-battCount"
@@ -649,6 +705,7 @@ export function AdminFinalProposalModal({
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-battKwh" className="pnl-filter-label">
                     Capacidad total baterías (kWh)
+                    {form.sistema !== "On-Grid" ? " *" : ""}
                   </label>
                   <input
                     id="pnl-fp-battKwh"
@@ -665,12 +722,15 @@ export function AdminFinalProposalModal({
             {/* 3. Valor final y condiciones comerciales */}
             <fieldset className="pnl-proposal-fieldset is-highlight">
               <legend className="pnl-proposal-legend">
-                Valor final y estado de instalación
+                Valor final y etapa de obra
               </legend>
 
               <div className="pnl-proposal-grid">
                 <div className="pnl-filter-field pnl-proposal-span-2">
-                  <label htmlFor="pnl-fp-finalCost" className="pnl-filter-label">
+                  <label
+                    htmlFor="pnl-fp-finalCost"
+                    className="pnl-filter-label"
+                  >
                     Valor final (CLP) *
                   </label>
                   <input
@@ -687,16 +747,21 @@ export function AdminFinalProposalModal({
                   />
                   {parsedFinalCost && transferPreviewClp && (
                     <span className="pnl-proposal-cost-hint tabular-num">
-                      Valor final: <strong>{formatPostventaClp(parsedFinalCost)} CLP</strong>{" "}
+                      Valor final:{" "}
+                      <strong>
+                        {formatPostventaClp(parsedFinalCost)} CLP
+                      </strong>{" "}
                       · Con transferencia (10 % dcto.):{" "}
-                      <strong>{formatPostventaClp(transferPreviewClp)} CLP</strong>
+                      <strong>
+                        {formatPostventaClp(transferPreviewClp)} CLP
+                      </strong>
                     </span>
                   )}
                 </div>
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-monthly" className="pnl-filter-label">
-                    Ahorro mensual estimado (CLP)
+                    Ahorro mensual estimado (CLP) *
                   </label>
                   <input
                     id="pnl-fp-monthly"
@@ -712,7 +777,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-annual" className="pnl-filter-label">
-                    Ahorro anual estimado (CLP)
+                    Ahorro anual estimado (CLP) *
                   </label>
                   <input
                     id="pnl-fp-annual"
@@ -728,7 +793,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-stage" className="pnl-filter-label">
-                    Etapa del proyecto
+                    Etapa de obra *
                   </label>
                   <select
                     id="pnl-fp-stage"
@@ -747,7 +812,10 @@ export function AdminFinalProposalModal({
                 </div>
 
                 <div className="pnl-filter-field">
-                  <label htmlFor="pnl-fp-installedAt" className="pnl-filter-label">
+                  <label
+                    htmlFor="pnl-fp-installedAt"
+                    className="pnl-filter-label"
+                  >
                     Fecha de instalación (opcional)
                   </label>
                   <input
@@ -761,7 +829,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field pnl-proposal-span-2">
                   <label htmlFor="pnl-fp-payment" className="pnl-filter-label">
-                    Forma de pago acordada
+                    Forma de pago acordada *
                   </label>
                   <select
                     id="pnl-fp-payment"
@@ -784,7 +852,7 @@ export function AdminFinalProposalModal({
 
                 <div className="pnl-filter-field">
                   <label htmlFor="pnl-fp-validity" className="pnl-filter-label">
-                    Vigencia del informe (días)
+                    Vigencia del informe (días) *
                   </label>
                   <input
                     id="pnl-fp-validity"
@@ -802,6 +870,7 @@ export function AdminFinalProposalModal({
                 <div className="pnl-filter-field pnl-proposal-span-2">
                   <label htmlFor="pnl-fp-notes" className="pnl-filter-label">
                     Observaciones y alcance para el informe del cliente
+                    (opcional)
                   </label>
                   <textarea
                     id="pnl-fp-notes"
@@ -816,26 +885,45 @@ export function AdminFinalProposalModal({
             </fieldset>
           </div>
 
+          {missingFields.length > 0 && (
+            <div
+              className="pnl-proposal-missing-bar"
+              role="status"
+              aria-live="polite"
+              data-missing-fields-count={missingFields.length}
+            >
+              <AlertCircle size={16} aria-hidden="true" />
+              <div className="pnl-proposal-missing-text">
+                <strong>
+                  Para habilitar «Generar cotización final» falta completar:
+                </strong>{" "}
+                <span>{missingFields.join(" · ")}</span>
+              </div>
+            </div>
+          )}
+
           <footer className="pnl-proposal-modal-footer">
             <button
               type="button"
               className="pnl-admin-secondary-btn"
+              disabled={isBusy}
               onClick={onClose}
             >
               Cancelar
             </button>
 
             <div className="pnl-proposal-footer-right">
-              {mode === "edit" && quote?.finalProposal && onExportPdf && (
+              {mode === "edit" && quote && (
                 <button
                   type="button"
                   className="pnl-admin-secondary-btn"
-                  disabled={isExportingPdf}
-                  onClick={() => void onExportPdf(quote.id)}
+                  disabled={isBusy}
+                  aria-busy={savingAction === "draft"}
+                  onClick={() => void handleSaveDraftClick()}
                 >
-                  <FileDown size={16} aria-hidden="true" />
+                  <Save size={16} aria-hidden="true" />
                   <span>
-                    {isExportingPdf ? "Generando PDF..." : "Exportar PDF"}
+                    {savingAction === "draft" ? "Guardando..." : "Guardar"}
                   </span>
                 </button>
               )}
@@ -843,16 +931,19 @@ export function AdminFinalProposalModal({
               <button
                 type="submit"
                 className="pnl-admin-primary-btn"
-                disabled={isSaving}
-                aria-busy={isSaving}
+                disabled={!canGenerateFinal || isBusy}
+                aria-busy={savingAction === "generate"}
+                title={
+                  !canGenerateFinal
+                    ? `Completa: ${missingFields.join(", ")}`
+                    : "Aprobar propuesta final y pasar a Instalaciones"
+                }
               >
-                <Save size={16} aria-hidden="true" />
+                <CheckCircle2 size={16} aria-hidden="true" />
                 <span>
-                  {isSaving
-                    ? "Guardando..."
-                    : mode === "edit"
-                      ? "Guardar cotización final"
-                      : "Crear documento"}
+                  {savingAction === "generate"
+                    ? "Generando..."
+                    : "Generar cotización final"}
                 </span>
               </button>
             </div>

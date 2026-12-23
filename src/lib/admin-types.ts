@@ -83,8 +83,7 @@ export const QUOTE_ACTIVITY_TYPES = [
 export type QuoteActivityType = (typeof QUOTE_ACTIVITY_TYPES)[number];
 
 export const INSTALLATION_STAGES = [
-  "Propuesta final",
-  "Aprobada / Por instalar",
+  "Por instalar",
   "En instalación",
   "Instalada",
 ] as const;
@@ -98,7 +97,10 @@ export const PAYMENT_METHOD_OPTIONS = [
 ] as const;
 export type PaymentMethodOption = (typeof PAYMENT_METHOD_OPTIONS)[number];
 
+export type FinalProposalStatus = "draft" | "final";
+
 export interface FinalProposalSpec {
+  status: FinalProposalStatus;
   stage: InstallationStage;
   finalCostClp: number | null;
   paymentMethod: PaymentMethodOption;
@@ -108,6 +110,35 @@ export interface FinalProposalSpec {
   createdAt: string;
   updatedAt: string;
   updatedByName: string;
+}
+
+export interface QuoteInitialSnapshot {
+  nombre: string;
+  telefono: string;
+  email: string;
+  comuna: string;
+  direccion: string;
+  utility: NormalizedUtilityLabel;
+  techo: NormalizedRoofLabel;
+  sistema: SystemType;
+  panels: number | null;
+  panelWatts: number | null;
+  panelType: string | null;
+  kwp: number | null;
+  estKwhMonth: number | null;
+  inverterLabel: string | null;
+  batteryCount: number | null;
+  batteryKwh: number | null;
+  totalCostClp: number | null;
+  monthlyBenefitClp: number | null;
+  annualSavingsClp: number | null;
+}
+
+export interface QuoteComparisonRow {
+  readonly id: string;
+  readonly label: string;
+  readonly initialValue: string;
+  readonly finalValue: string;
 }
 
 export interface QuoteActivityEntry {
@@ -132,6 +163,7 @@ export interface NormalizedQuote {
   activityLog?: QuoteActivityEntry[];
   timelineSeenBy?: Record<string, string>;
   finalProposal?: FinalProposalSpec | null;
+  initialSnapshot?: QuoteInitialSnapshot | null;
   source: string | null;
   nombre: string;
   telefono: string;

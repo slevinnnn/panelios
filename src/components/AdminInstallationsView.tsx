@@ -16,6 +16,7 @@ import {
 } from "@/components/AdminLeadDrawer";
 import {
   countUnreadTimelineItemsForUser,
+  isFinalInstallationRecord,
   sortQuotesNewestFirst,
 } from "@/lib/admin-quotes-logic";
 import {
@@ -41,9 +42,7 @@ export interface AdminInstallationsViewProps {
 
 function getStageModifierClass(stage: InstallationStage): string {
   switch (stage) {
-    case "Propuesta final":
-      return "is-nuevo";
-    case "Aprobada / Por instalar":
+    case "Por instalar":
       return "is-visita";
     case "En instalación":
       return "is-contactado";
@@ -69,17 +68,14 @@ export function AdminInstallationsView({
   );
 
   const installationDocs = useMemo(
-    () =>
-      sortQuotesNewestFirst(
-        quotes.filter((item) => Boolean(item.finalProposal)),
-      ),
+    () => sortQuotesNewestFirst(quotes.filter(isFinalInstallationRecord)),
     [quotes],
   );
 
   const filteredDocs = useMemo(() => {
     const cleanQuery = query.trim().toLowerCase();
     return installationDocs.filter((item) => {
-      const stage = item.finalProposal?.stage ?? "Propuesta final";
+      const stage = item.finalProposal?.stage ?? "Por instalar";
       if (stageFilter !== "Todas" && stage !== stageFilter) return false;
       if (!cleanQuery) return true;
       const haystack = [
@@ -102,7 +98,7 @@ export function AdminInstallationsView({
     let installed = 0;
     let totalFinalValue = 0;
     for (const doc of installationDocs) {
-      const stage = doc.finalProposal?.stage ?? "Propuesta final";
+      const stage = doc.finalProposal?.stage ?? "Por instalar";
       if (stage === "Instalada") {
         installed += 1;
       } else {
@@ -133,7 +129,7 @@ export function AdminInstallationsView({
           <strong className="pnl-kpi-value tabular-num">
             {metrics.inProgress}
           </strong>
-          <span className="pnl-kpi-sub">Propuesta, aprobada o en obra</span>
+          <span className="pnl-kpi-sub">Por instalar o en instalación</span>
         </article>
 
         <article className="pnl-kpi-card">
@@ -261,7 +257,7 @@ export function AdminInstallationsView({
         ) : (
           <div className="pnl-table-scroll">
             <table
-              className="pnl-leads-table"
+              className="pnl-leads-table pnl-installations-table"
               aria-label="Tabla de instalaciones y cotizaciones finales"
             >
               <thead>
@@ -303,8 +299,8 @@ export function AdminInstallationsView({
                           </span>
                           <span className="pnl-cell-sub">
                             {proposal.origin === "manual"
-                              ? "Ingreso manual (boca a boca)"
-                              : "Desde cotizador web"}
+                              ? "Manual (boca a boca)"
+                              : "Cotizador web"}
                           </span>
                         </div>
                       </td>

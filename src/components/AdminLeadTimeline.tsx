@@ -17,9 +17,12 @@ import {
 } from "lucide-react";
 import {
   buildUnifiedQuoteTimeline,
+  computeQuoteComparisonDiff,
   isTimelineItemUnreadForUser,
   type QuoteTimelineFilter,
 } from "@/lib/admin-quotes-logic";
+
+type TimelineTabId = QuoteTimelineFilter | "comparison";
 import type {
   AdminRole,
   NormalizedQuote,
@@ -85,7 +88,7 @@ export function AdminLeadTimelineModal({
   onEditFinalProposal,
 }: AdminLeadTimelineModalProps) {
   const [draftNote, setDraftNote] = useState("");
-  const [filter, setFilter] = useState<QuoteTimelineFilter>("all");
+  const [filter, setFilter] = useState<TimelineTabId>("all");
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
@@ -145,6 +148,10 @@ export function AdminLeadTimelineModal({
   );
   const changesItems = useMemo(
     () => (quote ? buildUnifiedQuoteTimeline(quote, "changes") : []),
+    [quote],
+  );
+  const diffRows = useMemo(
+    () => (quote ? computeQuoteComparisonDiff(quote) : []),
     [quote],
   );
 
@@ -216,13 +223,18 @@ export function AdminLeadTimelineModal({
   }
 
   const filterOptions: Array<{
-    id: QuoteTimelineFilter;
+    id: TimelineTabId;
     label: string;
     count: number;
   }> = [
     { id: "all", label: "Todo", count: allItems.length },
     { id: "notes", label: "Solo notas", count: notesItems.length },
     { id: "changes", label: "Solo cambios", count: changesItems.length },
+    {
+      id: "comparison",
+      label: "Coti. vs Prop. final",
+      count: diffRows.length,
+    },
   ];
 
   return createPortal(
@@ -356,10 +368,84 @@ export function AdminLeadTimelineModal({
               ))}
             </div>
 
-            <span className="pnl-timeline-order-hint">Más reciente arriba</span>
+            <span className="pnl-timeline-order-hint">
+              {filter === "comparison"
+                ? "Solo campos modificados"
+                : "Más reciente arriba"}
+            </span>
           </div>
 
-          {visibleItems.length === 0 ? (
+          {filter === "comparison" ? (
+            <div
+              className="pnl-comparison-panel"
+              data-timeline-comparison="true"
+            >
+              {quote.finalProposal?.origin === "manual" ? (
+                <p className="pnl-timeline-empty">
+                  Este proyecto fue creado manualmente (boca a boca), por lo que
+                  no tiene una cotización inicial web para comparar.
+                </p>
+              ) : !quote.finalProposal ? (
+                <p className="pnl-timeline-empty">
+                  Aún no existe una propuesta final guardada para comparar con
+                  la cotización inicial. Usa{" "}
+                  <strong>Editar cotización final</strong> para registrar los
+                  ajustes definitivos.
+                </p>
+              ) : diffRows.length === 0 ? (
+                <p className="pnl-timeline-empty">
+                  La propuesta final mantiene exactamente los mismos valores que
+                  la cotización inicial.
+                </p>
+              ) : (
+                <>
+                  <div className="pnl-comparison-meta">
+                    <span className="pnl-comparison-status-pill">
+                      {quote.finalProposal.status === "final"
+                        ? "Propuesta final generada"
+                        : "Borrador guardado"}
+                    </span>
+                    <span className="pnl-comparison-summary tabular-num">
+                      {diffRows.length}{" "}
+                      {diffRows.length === 1
+                        ? "elemento modificado"
+                        : "elementos modificados"}
+                    </span>
+                  </div>
+
+                  <div className="pnl-comparison-table-wrap">
+                    <table
+                      className="pnl-comparison-table"
+                      aria-label="Comparativa entre cotización inicial y propuesta final"
+                    >
+                      <thead>
+                        <tr>
+                          <th scope="col">Elemento</th>
+                          <th scope="col">Cotización inicial</th>
+                          <th scope="col">Propuesta final</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {diffRows.map((row) => (
+                          <tr key={row.id} data-diff-field={row.id}>
+                            <td className="pnl-comparison-field">
+                              {row.label}
+                            </td>
+                            <td className="pnl-comparison-initial tabular-num">
+                              {row.initialValue}
+                            </td>
+                            <td className="pnl-comparison-final tabular-num">
+                              {row.finalValue}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : visibleItems.length === 0 ? (
             <p className="pnl-timeline-empty">
               {filter === "notes"
                 ? "Aún no hay notas internas en esta cotización."

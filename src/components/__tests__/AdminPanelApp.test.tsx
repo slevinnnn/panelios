@@ -1223,4 +1223,103 @@ describe("AdminPanelApp — Filtro de Mes y Año sincronizado (Spec 014 T4)", ()
     ).toBeInTheDocument();
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+
+  it("permite alternar Resumen y estadísticas entre Cotizaciones iniciales e Instalaciones aprobadas", async () => {
+    const user = userEvent.setup();
+    const mixedQuotes = normalizeQuotesList([
+      {
+        id: "PNL-2001",
+        createdAt: "2026-12-10T10:00:00.000Z",
+        status: "Cerrado",
+        sistema: "Híbrido",
+        techo: "teja-chilena",
+        ubicacion: { comuna: "Las Condes", utility: "Enel" },
+        calculo: {
+          panels: 10,
+          panelWatts: 585,
+          kwp: 5.85,
+          totalCostClp: 7800000,
+        },
+        contacto: { nombre: "Cliente Finalizado", email: "c1@example.com" },
+        initialSnapshot: {
+          nombre: "Cliente Finalizado",
+          telefono: "+56911112222",
+          email: "c1@example.com",
+          comuna: "Las Condes",
+          direccion: "Apoquindo 100",
+          utility: "Enel",
+          techo: "Teja chilena",
+          sistema: "On-Grid",
+          panels: 6,
+          panelWatts: 585,
+          panelType: "Monocristalino",
+          kwp: 3.51,
+          estKwhMonth: 450,
+          inverterLabel: "Inversor On-Grid 5 kW",
+          batteryCount: 0,
+          batteryKwh: 0,
+          totalCostClp: 4200000,
+          monthlyBenefitClp: 80000,
+          annualSavingsClp: 960000,
+        },
+        finalProposal: {
+          origin: "cotizador",
+          status: "final",
+          stage: "Instalada",
+          finalCostClp: 7800000,
+          paymentMethod: "Transferencia bancaria (10 % dcto · 75 % / 25 %)",
+          validityDays: 15,
+          scopeNotes: "",
+          createdAt: "2026-12-11T10:00:00.000Z",
+          updatedAt: "2026-12-11T10:00:00.000Z",
+          updatedByName: "Camila Rojas",
+        },
+      },
+      {
+        id: "PNL-2002",
+        createdAt: "2026-12-12T10:00:00.000Z",
+        status: "Nuevo",
+        sistema: "On-Grid",
+        techo: "zinc-metalico",
+        ubicacion: { comuna: "Ñuñoa", utility: "Enel" },
+        calculo: {
+          panels: 6,
+          panelWatts: 585,
+          kwp: 3.51,
+          totalCostClp: 3800000,
+        },
+        contacto: { nombre: "Lead Nuevo", email: "c2@example.com" },
+      },
+    ]);
+
+    render(
+      <AdminPanelApp
+        user={COMMERCIAL_ADMIN_USER}
+        initialQuotes={mixedQuotes}
+        initialConfig={createDefaultPlatformConfig()}
+      />,
+    );
+
+    const switcher = screen.getByRole("tablist", {
+      name: /Cambiar vista entre cotizaciones e instalaciones/i,
+    });
+    const quotesTab = within(switcher).getByRole("tab", {
+      name: /Cotizaciones/i,
+    });
+    const installsTab = within(switcher).getByRole("tab", {
+      name: /Instalaciones/i,
+    });
+
+    expect(quotesTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Cotizaciones totales")).toBeInTheDocument();
+    // En Cotizaciones usa el snapshot inicial (4.200.000 + 3.800.000 = 8.000.000)
+    expect(screen.getByText("$8.000.000")).toBeInTheDocument();
+
+    await user.click(installsTab);
+    expect(installsTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Instalaciones totales")).toBeInTheDocument();
+    expect(screen.getByText("Facturación final")).toBeInTheDocument();
+    expect(screen.getByText("Obras instaladas")).toBeInTheDocument();
+    expect(screen.getByText("$7.800.000")).toBeInTheDocument();
+  });
 });

@@ -3,6 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  computeQuoteComparisonDiff,
+  isQuoteEligibleForPostventa,
+} from "@/lib/admin-quotes-logic";
 import type { NormalizedQuote } from "@/lib/admin-types";
 import {
   ADMIN_SESSION_COOKIE_NAME,
@@ -33,7 +37,7 @@ import { POST as createManualInstallation } from "@/app/api/admin/instalaciones/
 import { PUT as updateFinalProposal } from "@/app/api/admin/instalaciones/[id]/route";
 import { GET as exportInstallationPdf } from "@/app/api/admin/instalaciones/[id]/pdf/route";
 
-describe("API Instalaciones, Cotización Final y Exportación PDF con sello de agua", () => {
+describe("API Instalaciones, Cotización Final, Comparativa Diff y Exportación PDF", () => {
   let tmpDir: string;
   const originalDataDir = process.env.PANELIOS_DATA_DIR;
 
@@ -66,6 +70,7 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
           batteryKwh: 5,
           totalCostClp: 6500000,
           monthlyBenefitClp: 110000,
+          annualSavingsClp: 1320000,
         },
         contacto: {
           nombre: "Carolina Vega",
@@ -112,8 +117,27 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
     expect(pdfRes.status).toBe(401);
   });
 
-  it("crea documento manual (boca a boca) con N° de venta único PNL-... y genera PDF válido con sello de agua", async () => {
+  it("crea documento manual completo (boca a boca) con N° PNL-..., etapa 'Por instalar', estado Cerrado y genera PDF válido", async () => {
     await loginAdmin();
+
+    // Rechaza si faltan campos obligatorios o forma de pago es "Por definir"
+    const invalidRes = await createManualInstallation(
+      new Request("http://localhost/api/admin/instalaciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: "Rodrigo Fuentes",
+          finalCostClp: 8900000,
+          paymentMethod: "Por definir",
+        }),
+      }),
+    );
+    expect(invalidRes.status).toBe(400);
+    const invalidBody = (await invalidRes.json()) as {
+      ok: boolean;
+      missingFields?: string[];
+    };
+    expect(invalidBody.missingFields).toContain("Forma de pago acordada");
 
     const createRes = await createManualInstallation(
       new Request("http://localhost/api/admin/instalaciones", {
@@ -131,12 +155,15 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
           panels: 10,
           panelWatts: 585,
           panelType: "Monocristalino",
+          kwp: 5.85,
+          estKwhMonth: 780,
           inverterLabel: "Inversor Off-Grid 6 kW",
           batteryCount: 2,
           batteryKwh: 10,
           finalCostClp: 8900000,
           monthlyBenefitClp: 145000,
-          stage: "Propuesta final",
+          annualSavingsClp: 1740000,
+          stage: "Por instalar",
           paymentMethod:
             "Transferencia bancaria (10 % dcto · 75 % / 25 %)",
           validityDays: 15,
@@ -153,9 +180,13 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
     expect(createdPayload.ok).toBe(true);
     expect(createdPayload.quote.id).toMatch(/^PNL-/);
     expect(createdPayload.quote.id).not.toBe("PNL-2026-7701");
+    expect(createdPayload.quote.status).toBe("Cerrado");
     expect(createdPayload.quote.finalProposal?.origin).toBe("manual");
+    expect(createdPayload.quote.finalProposal?.status).toBe("final");
+    expect(createdPayload.quote.finalProposal?.stage).toBe("Por instalar");
     expect(createdPayload.quote.finalProposal?.finalCostClp).toBe(8900000);
     expect(createdPayload.quote.totalCostClp).toBe(8900000);
+    expect(isQuoteEligibleForPostventa(createdPayload.quote)).toBe(false);
 
     // Exportar PDF binario válido
     const pdfRes = await exportInstallationPdf(
@@ -177,40 +208,105 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
     expect(loadedPdf.getTitle()).toContain(createdPayload.quote.id);
   });
 
-  it("edita cotización final existente y al pasar a 'Instalada' cierra venta y fija fecha para /postventa", async () => {
+  it("permite guardar borrador sin pasar a Cerrado, exige campos completos para generar cotización final, calcula diff y habilita /postventa solo al marcar Instalada", async () => {
     await loginAdmin();
 
-    const editRes = await updateFinalProposal(
+    // 1. Guardar borrador (action: "draft") — congela initialSnapshot pero NO pasa a Cerrado ni final
+    const draftRes = await updateFinalProposal(
       new Request("http://localhost/api/admin/instalaciones/PNL-2026-7701", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          action: "draft",
           panels: 10,
+          kwp: 5.85,
           finalCostClp: 7250000,
-          stage: "Aprobada / Por instalar",
+          paymentMethod: "Por definir",
+          scopeNotes: "Borrador preliminar tras primera visita.",
+        }),
+      }),
+      { params: Promise.resolve({ id: "PNL-2026-7701" }) },
+    );
+
+    expect(draftRes.status).toBe(200);
+    const afterDraft = (await draftRes.json()) as {
+      ok: boolean;
+      quote: NormalizedQuote;
+    };
+    expect(afterDraft.quote.finalProposal?.status).toBe("draft");
+    expect(afterDraft.quote.status).toBe("Visita técnica");
+    expect(afterDraft.quote.initialSnapshot?.panels).toBe(8);
+    expect(afterDraft.quote.initialSnapshot?.totalCostClp).toBe(6500000);
+
+    // 2. Intentar "generate" con Forma de pago "Por definir" → 400 con missingFields
+    const badGenRes = await updateFinalProposal(
+      new Request("http://localhost/api/admin/instalaciones/PNL-2026-7701", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate",
+          panels: 10,
+          kwp: 5.85,
+          finalCostClp: 7250000,
+          paymentMethod: "Por definir",
+        }),
+      }),
+      { params: Promise.resolve({ id: "PNL-2026-7701" }) },
+    );
+    expect(badGenRes.status).toBe(400);
+    const badGenPayload = (await badGenRes.json()) as {
+      ok: boolean;
+      missingFields?: string[];
+    };
+    expect(badGenPayload.missingFields).toContain("Forma de pago acordada");
+
+    // 3. Generar cotización final completa → status Cerrado + stage Por instalar + diff solo campos modificados
+    const genRes = await updateFinalProposal(
+      new Request("http://localhost/api/admin/instalaciones/PNL-2026-7701", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate",
+          panels: 10,
+          kwp: 5.85,
+          finalCostClp: 7250000,
+          stage: "Por instalar",
+          paymentMethod:
+            "Tarjeta de crédito Itaú / Santander (hasta 48 cuotas sin interés)",
+          validityDays: 15,
           scopeNotes: "Aprobado tras visita técnica en terreno.",
         }),
       }),
       { params: Promise.resolve({ id: "PNL-2026-7701" }) },
     );
 
-    expect(editRes.status).toBe(200);
-    const afterEdit = (await editRes.json()) as {
+    expect(genRes.status).toBe(200);
+    const afterGen = (await genRes.json()) as {
       ok: boolean;
       quote: NormalizedQuote;
     };
-    expect(afterEdit.quote.panels).toBe(10);
-    expect(afterEdit.quote.totalCostClp).toBe(7250000);
-    expect(afterEdit.quote.finalProposal?.finalCostClp).toBe(7250000);
-    expect(afterEdit.quote.finalProposal?.stage).toBe("Aprobada / Por instalar");
-    expect(afterEdit.quote.status).toBe("Visita técnica");
+    expect(afterGen.quote.panels).toBe(10);
+    expect(afterGen.quote.totalCostClp).toBe(7250000);
+    expect(afterGen.quote.finalProposal?.status).toBe("final");
+    expect(afterGen.quote.finalProposal?.stage).toBe("Por instalar");
+    expect(afterGen.quote.status).toBe("Cerrado");
+    expect(isQuoteEligibleForPostventa(afterGen.quote)).toBe(false);
     expect(
-      afterEdit.quote.activityLog?.some(
+      afterGen.quote.activityLog?.some(
         (e) => e.type === "final_proposal_updated",
       ),
     ).toBe(true);
 
-    // Transición a Instalada -> cierra venta y fija installedAt automáticamente
+    // Comparativa Coti. vs Prop. final contiene SOLO los campos que cambiaron
+    const diff = computeQuoteComparisonDiff(afterGen.quote);
+    const diffFields = diff.map((row) => row.id);
+    expect(diffFields).toContain("panels");
+    expect(diffFields).toContain("kwp");
+    expect(diffFields).toContain("totalCostClp");
+    expect(diffFields).not.toContain("comuna");
+    expect(diffFields).not.toContain("sistema");
+
+    // 4. Transición a Instalada → habilita /postventa y fija installedAt automáticamente
     const installRes = await updateFinalProposal(
       new Request("http://localhost/api/admin/instalaciones/PNL-2026-7701", {
         method: "PUT",
@@ -228,5 +324,6 @@ describe("API Instalaciones, Cotización Final y Exportación PDF con sello de a
     expect(afterInstall.quote.finalProposal?.stage).toBe("Instalada");
     expect(afterInstall.quote.status).toBe("Cerrado");
     expect(afterInstall.quote.installedAt).toBeTruthy();
+    expect(isQuoteEligibleForPostventa(afterInstall.quote)).toBe(true);
   });
 });

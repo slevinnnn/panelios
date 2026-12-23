@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import {
+  isQuoteEligibleForPostventa,
+  normalizeQuotesList,
+} from "@/lib/admin-quotes-logic";
 import {
   normalizeSaleId,
   verifyPostventaSecondaryCredential,
@@ -93,13 +96,13 @@ export async function POST(request: Request) {
     );
   }
 
-  if (matched.status !== "Cerrado") {
+  if (!isQuoteEligibleForPostventa(matched)) {
     return NextResponse.json(
       {
         ok: false,
         code: "NOT_CLOSED",
         error:
-          "Tu número de venta aún no está activo en Postventa. Se habilita automáticamente cuando tu instalación finaliza y pasa a estado Cerrado.",
+          "Tu número de venta aún no está activo en Postventa. Se habilita automáticamente cuando tu instalación finaliza y pasa a estado Instalada.",
       },
       { status: 403, headers: NO_STORE_HEADERS },
     );
