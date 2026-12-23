@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, Mail, MessageCircle, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock, Info, Mail, MessageCircle, Plus, ShieldCheck, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PostventaServiceShowcase } from "@/components/PostventaServiceShowcase";
 import { RevealText } from "@/components/RevealText";
@@ -44,6 +44,41 @@ export function PostventaPageClient() {
   const [recoveryFeedback, setRecoveryFeedback] = useState<FormFeedback | null>(
     null,
   );
+
+  // Popover informativo de "Número de venta" (hover + clic/táctil)
+  const [infoPinned, setInfoPinned] = useState(false);
+  const [infoHovered, setInfoHovered] = useState(false);
+  const infoWrapRef = useRef<HTMLDivElement | null>(null);
+  const isSaleCodeInfoOpen = infoPinned || infoHovered;
+
+  useEffect(() => {
+    if (!isSaleCodeInfoOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setInfoPinned(false);
+        setInfoHovered(false);
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (infoWrapRef.current && target && !infoWrapRef.current.contains(target)) {
+        setInfoPinned(false);
+        setInfoHovered(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [isSaleCodeInfoOpen]);
 
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     POSTVENTA_FAQS[0].id,
@@ -227,12 +262,93 @@ export function PostventaPageClient() {
                     onSubmit={handlePortalLogin}
                   >
                     <div className="sw-pv-field-light">
-                      <label
-                        htmlFor={`${baseId}-sale-code`}
-                        className="sw-pv-label"
-                      >
-                        Número de venta
-                      </label>
+                      <div className="sw-pv-label-row">
+                        <label
+                          htmlFor={`${baseId}-sale-code`}
+                          className="sw-pv-label"
+                        >
+                          Número de venta
+                        </label>
+
+                        <div
+                          ref={infoWrapRef}
+                          className="sw-pv-info-wrap"
+                          onMouseEnter={() => setInfoHovered(true)}
+                          onMouseLeave={() => setInfoHovered(false)}
+                        >
+                          <button
+                            type="button"
+                            className={`sw-pv-info-btn${isSaleCodeInfoOpen ? " is-open" : ""}`}
+                            aria-label="Información sobre el número de venta"
+                            aria-expanded={isSaleCodeInfoOpen}
+                            aria-controls={`${baseId}-sale-code-info`}
+                            onClick={() => setInfoPinned((prev) => !prev)}
+                          >
+                            <Info size={14} strokeWidth={2.2} aria-hidden="true" />
+                          </button>
+
+                          {isSaleCodeInfoOpen ? (
+                            <div
+                              id={`${baseId}-sale-code-info`}
+                              role="region"
+                              aria-label="Ayuda sobre el número de venta"
+                              className="sw-pv-info-popover"
+                            >
+                              <div className="sw-pv-info-popover-head">
+                                <strong>¿Qué es el número de venta?</strong>
+                                <button
+                                  type="button"
+                                  className="sw-pv-info-close"
+                                  aria-label="Cerrar ayuda del número de venta"
+                                  onClick={() => {
+                                    setInfoPinned(false);
+                                    setInfoHovered(false);
+                                  }}
+                                >
+                                  <X size={14} aria-hidden="true" />
+                                </button>
+                              </div>
+
+                              <p className="sw-pv-info-desc">
+                                Es el código único que identifica tu instalación
+                                solar en Panelios. Se habilita una vez
+                                finalizada la instalación de tu sistema.
+                              </p>
+
+                              <div className="sw-pv-info-format">
+                                <span className="sw-pv-info-format-label">
+                                  Formato
+                                </span>
+                                <code className="sw-pv-info-code tabular-num">
+                                  PNL-XXXXXX
+                                </code>
+                                <span className="sw-pv-info-example tabular-num">
+                                  Ej. PNL-7A3K9B
+                                </span>
+                              </div>
+
+                              <div className="sw-pv-info-where">
+                                <span className="sw-pv-info-where-title">
+                                  Dónde encontrarlo:
+                                </span>
+                                <ul>
+                                  <li>
+                                    En el correo de confirmación de tu
+                                    cotización inicial.
+                                  </li>
+                                  <li>
+                                    En tu informe PDF de propuesta final.
+                                  </li>
+                                  <li>
+                                    Si no lo encuentras, recupéralo con el
+                                    botón de abajo.
+                                  </li>
+                                </ul>
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
                       <input
                         id={`${baseId}-sale-code`}
                         type="text"

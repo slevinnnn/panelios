@@ -205,10 +205,177 @@
   gap: 6px;
 }
 
+.sw-pv-label-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .sw-pv-label {
   font-size: 0.84rem;
   font-weight: 600;
   color: #0b1526;
+}
+
+.sw-pv-info-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sw-pv-info-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #b6c2cc;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.sw-pv-info-btn:hover,
+.sw-pv-info-btn.is-open {
+  border-color: #2a7d81;
+  background: #eef8f9;
+  color: #216468;
+}
+
+.sw-pv-info-btn:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
+.sw-pv-info-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -12px;
+  z-index: 40;
+  width: min(336px, calc(100vw - 56px));
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid #b6c2cc;
+  background: #ffffff;
+  color: #0b1526;
+  box-shadow:
+    0 4px 12px rgba(11, 21, 38, 0.08),
+    0 18px 40px rgba(11, 21, 38, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Puente invisible para que el hover no se corte al mover el cursor hacia el popover */
+.sw-pv-info-popover::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.sw-pv-info-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sw-pv-info-popover-head strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0b1526;
+}
+
+.sw-pv-info-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.sw-pv-info-close:hover {
+  background: #edf1f4;
+  color: #0b1526;
+}
+
+.sw-pv-info-desc {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: #475569;
+}
+
+.sw-pv-info-format {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #edf1f4;
+}
+
+.sw-pv-info-format-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.sw-pv-info-code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #04262b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sw-pv-info-example {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.sw-pv-info-where {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sw-pv-info-where-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #0b1526;
+}
+
+.sw-pv-info-where ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.79rem;
+  line-height: 1.42;
+  color: #475569;
 }
 
 .sw-pv-input {
