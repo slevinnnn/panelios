@@ -1,6 +1,9 @@
 import nodemailer from "nodemailer";
 import type { NormalizedQuote } from "@/lib/admin-types";
-import { formatPostventaClp } from "@/lib/postventa-logic";
+import {
+  formatPostventaClp,
+  type MaintenanceRecord,
+} from "@/lib/postventa-logic";
 
 export const DEFAULT_COMPANY_QUOTE_EMAILS = [
   "gmromanivan@gmail.com",
@@ -22,6 +25,19 @@ export interface EmailMessageInput {
   readonly subject: string;
   readonly html: string;
   readonly text: string;
+  readonly replyTo?: string;
+}
+
+export function logNotificationFailure(
+  context: string,
+  result: NotificationDeliveryResult,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  if (result.delivered || result.skipped) return;
+  if (env.NODE_ENV === "test") return;
+  console.error(
+    `[panelios:notifications] ${context} falló (${result.provider}/${result.channel}): ${result.error ?? "error desconocido"}`,
+  );
 }
 
 export function getCompanyQuoteEmails(
@@ -69,6 +85,11 @@ export async function sendEmailNotification(
     };
   }
 
+  const replyTo =
+    message.replyTo && message.replyTo.trim().includes("@")
+      ? message.replyTo.trim()
+      : undefined;
+
   // 1. Proveedor principal: Resend API vía fetch nativo
   const resendKey = env.RESEND_API_KEY?.trim();
   if (resendKey) {
@@ -87,6 +108,7 @@ export async function sendEmailNotification(
           subject: message.subject,
           html: message.html,
           text: message.text,
+          ...(replyTo ? { reply_to: replyTo } : {}),
         }),
       });
       if (response.ok) {
@@ -138,6 +160,7 @@ export async function sendEmailNotification(
         subject: message.subject,
         text: message.text,
         html: message.html,
+        ...(replyTo ? { replyTo } : {}),
       });
       return { channel: "email", provider: "smtp", delivered: true };
     } catch (err) {
@@ -230,7 +253,7 @@ function buildQuoteSpecsRows(
     [
       "Paneles solares",
       quote.panels
-        ? `${quote.panels} paneles · ${quote.panelType ?? "Monocristalino"} (${quote.panelWatts ?? "—"} W)`
+        ? `${quote.panels} paneles · ${quote.panelType ?? "Monocristalino"} (${quote.panelWatts ? `${quote.panelWatts}W+` : "585W+"})`
         : "Por definir",
     ],
     [
@@ -332,15 +355,18 @@ export async function sendClientQuoteCopyEmail(
     footerNote: `Guarda tu número de venta (${quote.id}). Cuando tu instalación finalice y pase a estado Cerrado, podrás consultar tu sistema y agendar mantenciones en /postventa.`,
   });
 
-  return sendEmailNotification(
+  const result = await sendEmailNotification(
     {
       to: [quote.email],
       subject: `Copia de tu cotización solar Panelios · ${quote.id}`,
       html,
       text,
+      replyTo: getCompanyQuoteEmails(env)[0],
     },
     env,
   );
+  logNotificationFailure(`client_quote_copy:${quote.id}`, result, env);
+  return result;
 }
 
 export async function sendAdminQuoteNotifications(
@@ -377,24 +403,85 @@ export async function sendAdminQuoteNotifications(
         "Puedes gestionar su estado, fecha de instalación y notas internas desde /administrador.",
     });
 
-    results.push(
-      await sendEmailNotification(
-        {
-          to: companyEmails,
-          subject: `[Panelios] Nueva cotización ${quote.id} — ${quote.nombre || quote.comuna}`,
-          html,
-          text: plainBody,
-        },
-        env,
-      ),
+    const emailResult = await sendEmailNotification(
+      {
+        to: companyEmails,
+        subject: `[Panelios] Nueva cotización ${quote.id} — ${quote.nombre || quote.comuna}`,
+        html,
+        text: plainBody,
+        replyTo: quote.email?.includes("@") ? quote.email : undefined,
+      },
+      env,
     );
+    logNotificationFailure(`admin_quote_email:${quote.id}`, emailResult, env);
+    results.push(emailResult);
   }
 
   if (options.notifyByWhatsapp) {
-    results.push(await sendWhatsappNotification(plainBody, env));
+    const waResult = await sendWhatsappNotification(plainBody, env);
+    logNotificationFailure(`admin_quote_whatsapp:${quote.id}`, waResult, env);
+    results.push(waResult);
   }
 
   return results;
+}
+
+export async function sendAdminMaintenanceNotification(
+  maintenance: MaintenanceRecord,
+  quote: NormalizedQuote,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<NotificationDeliveryResult> {
+  const companyEmails = getCompanyQuoteEmails(env);
+  const rows: Array<[string, string]> = [
+    ["Folio solicitud", maintenance.id],
+    ["N° de venta", maintenance.saleId],
+    ["Servicio solicitado", maintenance.type],
+    ["Valor estimado", `${formatPostventaClp(maintenance.estimatedPriceClp)} CLP`],
+    ["Fecha preferida", maintenance.preferredDate || "Por coordinar"],
+    ["Cliente", maintenance.clientName || quote.nombre || "Cliente Panelios"],
+    ["Teléfono / WhatsApp", quote.telefono || "—"],
+    ["Correo", quote.email || "—"],
+    ["Dirección / Comuna", `${quote.direccion || "—"} · ${maintenance.comuna}`],
+    [
+      "Sistema instalado",
+      `${maintenance.sistema} · ${maintenance.panels} paneles`,
+    ],
+    [
+      "Comentarios del cliente",
+      maintenance.clientNotes || "Sin comentarios adicionales",
+    ],
+  ];
+
+  const plainBody = [
+    `Nueva solicitud de Postventa Panelios (${maintenance.id})`,
+    ...rows.map(([k, v]) => `• ${k}: ${v}`),
+  ].join("\n");
+
+  const html = renderBrandedHtmlEmail({
+    preheader: `Nueva solicitud de ${maintenance.type} (${maintenance.id})`,
+    title: `Nueva solicitud de postventa · ${maintenance.id}`,
+    intro: `${maintenance.clientName || "Un cliente"} solicitó "${maintenance.type}" desde /postventa para la venta ${maintenance.saleId}.`,
+    rows,
+    footerNote:
+      "Puedes agendar esta visita y actualizar su estado directamente desde la sección Mantenciones en /administrador.",
+  });
+
+  const result = await sendEmailNotification(
+    {
+      to: companyEmails,
+      subject: `[Panelios Postventa] ${maintenance.type} (${maintenance.id}) — ${maintenance.clientName}`,
+      html,
+      text: plainBody,
+      replyTo: quote.email?.includes("@") ? quote.email : undefined,
+    },
+    env,
+  );
+  logNotificationFailure(
+    `admin_maintenance_email:${maintenance.id}`,
+    result,
+    env,
+  );
+  return result;
 }
 
 export async function sendSaleIdRecoveryEmail(
@@ -427,13 +514,16 @@ export async function sendSaleIdRecoveryEmail(
       "Si no solicitaste este correo, puedes ignorarlo con tranquilidad. Nadie puede acceder a tu ficha sin tus datos de verificación.",
   });
 
-  return sendEmailNotification(
+  const result = await sendEmailNotification(
     {
       to: [recipientEmail],
       subject: "Tu número de venta para Postventa · Panelios",
       html,
       text,
+      replyTo: getCompanyQuoteEmails(env)[0],
     },
     env,
   );
+  logNotificationFailure("postventa_sale_id_recovery", result, env);
+  return result;
 }

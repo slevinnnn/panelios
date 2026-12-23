@@ -12,9 +12,11 @@ import {
 } from "@/lib/postventa-logic";
 import {
   appendAuditEntry,
+  readPlatformConfig,
   readRawQuotes,
   updateRawMaintenances,
 } from "@/lib/server/admin-storage";
+import { sendAdminMaintenanceNotification } from "@/lib/server/notifications";
 import { getCurrentPostventaSaleId } from "@/lib/server/postventa-auth";
 import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
@@ -147,16 +149,25 @@ export async function POST(request: Request) {
   });
 
   if (createdRecord) {
-    const createdId = (createdRecord as MaintenanceRecord).id;
+    const savedMaintenance = createdRecord as MaintenanceRecord;
+    const config = await readPlatformConfig();
+    const notifyByEmail = config.switches.notifyQuotesByEmail !== false;
+
     await appendAuditEntry(
       { name: matchedQuote.nombre || "Cliente Postventa", role: "Sistema" },
-      `Nueva solicitud ${createdId} (${normalizedType}) para venta ${matchedQuote.id}`,
+      `Nueva solicitud ${savedMaintenance.id} (${normalizedType}) para venta ${matchedQuote.id}`,
     );
-    void broadcastCrmEvent({
-      type: "maintenance_created",
-      resourceId: createdId,
-      at: now.toISOString(),
-    });
+
+    void Promise.allSettled([
+      broadcastCrmEvent({
+        type: "maintenance_created",
+        resourceId: savedMaintenance.id,
+        at: now.toISOString(),
+      }),
+      ...(notifyByEmail
+        ? [sendAdminMaintenanceNotification(savedMaintenance, matchedQuote)]
+        : []),
+    ]);
   }
 
   const portal = buildPublicPostventaPortalRecord(matchedQuote, updatedList, now);
