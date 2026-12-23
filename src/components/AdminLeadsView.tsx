@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eye, RotateCcw, Search } from "lucide-react";
+import { Eye, RotateCcw, ScrollText, Search } from "lucide-react";
 import {
   AdminLeadDrawer,
   formatClpOrDash,
+  formatDateTimeLocal,
   formatKwpOrDash,
   formatShortDate,
   getSolutionModifierClass,
   getStatusModifierClass,
   type QuoteActionResult,
 } from "@/components/AdminLeadDrawer";
+import { AdminLeadTimelineModal } from "@/components/AdminLeadTimeline";
 import {
   filterQuotes,
   hasActiveQuoteFilters,
@@ -21,6 +23,7 @@ import {
   OFFICIAL_ROOF_LABELS,
   OFFICIAL_SYSTEM_TYPES,
   OTHER_ROOF_LABEL,
+  type AdminRole,
   type LeadStatus,
   type NormalizedQuote,
   type NormalizedRoofLabel,
@@ -31,6 +34,8 @@ import type { MaintenanceRecord, MaintenanceType } from "@/lib/postventa-logic";
 
 export interface AdminLeadsViewProps {
   quotes: readonly NormalizedQuote[];
+  currentUserRole?: AdminRole;
+  currentUserName?: string;
   maintenances?: readonly MaintenanceRecord[];
   filters: QuoteFilters;
   onFiltersChange: (nextFilters: QuoteFilters) => void;
@@ -40,6 +45,12 @@ export interface AdminLeadsViewProps {
     options?: { silentBanner?: boolean },
   ) => Promise<QuoteActionResult>;
   onSaveNotes: (quoteId: string, notes: string) => Promise<QuoteActionResult>;
+  onAddNote?: (quoteId: string, noteText: string) => Promise<QuoteActionResult>;
+  onDeleteNote?: (
+    quoteId: string,
+    noteId: string,
+  ) => Promise<QuoteActionResult>;
+  onLogWhatsappContact?: (quoteId: string) => Promise<QuoteActionResult>;
   onSaveInstalledAt?: (
     quoteId: string,
     installedAt: string | null,
@@ -99,11 +110,16 @@ function renderInstallationCell(quote: NormalizedQuote) {
 
 export function AdminLeadsView({
   quotes,
+  currentUserRole = "Admin",
+  currentUserName,
   maintenances = [],
   filters,
   onFiltersChange,
   onUpdateStatus,
   onSaveNotes,
+  onAddNote,
+  onDeleteNote,
+  onLogWhatsappContact,
   onSaveInstalledAt,
   onRegisterMaintenance,
   pendingStatusIds,
@@ -113,6 +129,7 @@ export function AdminLeadsView({
   onResetAllFilters,
 }: AdminLeadsViewProps) {
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
+  const [timelineQuoteId, setTimelineQuoteId] = useState<string | null>(null);
 
   const orderedQuotes = useMemo(
     () => sortQuotesNewestFirst(quotes),
@@ -138,6 +155,24 @@ export function AdminLeadsView({
         : null,
     [orderedQuotes, selectedQuoteId],
   );
+
+  const timelineQuote = useMemo(
+    () =>
+      timelineQuoteId
+        ? (orderedQuotes.find((q) => q.id === timelineQuoteId) ?? null)
+        : null,
+    [orderedQuotes, timelineQuoteId],
+  );
+
+  async function handleAddNoteDelegated(
+    quoteId: string,
+    noteText: string,
+  ): Promise<QuoteActionResult> {
+    if (onAddNote) {
+      return onAddNote(quoteId, noteText);
+    }
+    return onSaveNotes(quoteId, noteText);
+  }
 
   function handleClearFilters() {
     if (onResetAllFilters) {
@@ -356,7 +391,7 @@ export function AdminLeadsView({
                   <th scope="col">Instalación</th>
                   <th scope="col">Estimación CLP</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Detalle</th>
+                  <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,14 +472,30 @@ export function AdminLeadsView({
                       </td>
 
                       <td>
-                        <button
-                          type="button"
-                          className="pnl-table-detail-btn"
-                          onClick={() => setSelectedQuoteId(quote.id)}
-                        >
-                          <Eye size={15} aria-hidden="true" />
-                          <span>Ver detalle</span>
-                        </button>
+                        <div className="pnl-table-actions">
+                          <button
+                            type="button"
+                            className="pnl-table-detail-btn"
+                            onClick={() => setSelectedQuoteId(quote.id)}
+                          >
+                            <Eye size={15} aria-hidden="true" />
+                            <span>Ficha</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="pnl-table-timeline-btn"
+                            onClick={() => setTimelineQuoteId(quote.id)}
+                          >
+                            <ScrollText size={15} aria-hidden="true" />
+                            <span>Bitácora</span>
+                            {(quote.noteEntries?.length ?? 0) > 0 && (
+                              <span className="pnl-table-note-badge tabular-num">
+                                {quote.noteEntries!.length}
+                              </span>
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -457,6 +508,7 @@ export function AdminLeadsView({
 
       <AdminLeadDrawer
         quote={selectedQuote}
+        currentUserName={currentUserName}
         maintenances={maintenances}
         isUpdatingStatus={
           selectedQuote
@@ -465,9 +517,19 @@ export function AdminLeadsView({
         }
         onClose={() => setSelectedQuoteId(null)}
         onUpdateStatus={onUpdateStatus}
-        onSaveNotes={onSaveNotes}
+        onOpenTimeline={(quoteId) => setTimelineQuoteId(quoteId)}
+        onLogWhatsappContact={onLogWhatsappContact}
         onSaveInstalledAt={onSaveInstalledAt}
         onRegisterMaintenance={onRegisterMaintenance}
+      />
+
+      <AdminLeadTimelineModal
+        quote={timelineQuote}
+        currentUserRole={currentUserRole}
+        formatDateTime={formatDateTimeLocal}
+        onClose={() => setTimelineQuoteId(null)}
+        onAddNote={handleAddNoteDelegated}
+        onDeleteNote={onDeleteNote}
       />
     </div>
   );

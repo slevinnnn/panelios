@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import {
+  normalizeQuoteActivityLog,
+  normalizeQuotesList,
+  normalizeSystemType,
+} from "@/lib/admin-quotes-logic";
 import {
   MAINTENANCE_STATUSES,
   MAINTENANCE_TYPES,
@@ -18,6 +22,7 @@ import {
   readRawMaintenances,
   readRawQuotes,
   updateRawMaintenances,
+  updateRawQuotes,
 } from "@/lib/server/admin-storage";
 import { broadcastCrmEvent } from "@/lib/server/supabase-server";
 
@@ -168,16 +173,56 @@ export async function POST(request: Request) {
   });
 
   if (createdRecord) {
-    const createdId = (createdRecord as MaintenanceRecord).id;
+    const savedMaintenance = createdRecord as MaintenanceRecord;
     await appendAuditEntry(
       { id: auth.user.id, name: auth.user.name, role: auth.user.role },
-      `Registró mantención ${createdId} (${status}) para venta ${matchedQuote.id}`,
+      `Registró mantención ${savedMaintenance.id} (${status}) para venta ${matchedQuote.id}`,
     );
-    void broadcastCrmEvent({
-      type: "maintenance_created",
-      resourceId: createdId,
-      at: now.toISOString(),
-    });
+    await updateRawQuotes((current) =>
+      current.map((item) => {
+        if (
+          !isRecord(item) ||
+          normalizeSaleId(item.id) !== normalizedSaleId
+        ) {
+          return item;
+        }
+        const existingLog = normalizeQuoteActivityLog(item.activityLog, {
+          createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
+          nombre: matchedQuote.nombre,
+          sistema: normalizeSystemType(item.sistema ?? item.tipoSistema),
+          comuna: matchedQuote.comuna,
+        });
+        return {
+          ...item,
+          activityLog: [
+            {
+              id: `act-${savedMaintenance.id.toLowerCase()}`,
+              type: "maintenance_logged",
+              summary: `Registró ${normalizedType} (${status})`,
+              detail: `Folio ${savedMaintenance.id}`,
+              noteId: null,
+              createdAt: now.toISOString(),
+              actorId: auth.user.id,
+              actorName: auth.user.name,
+              actorRole: auth.user.role,
+            },
+            ...existingLog,
+          ],
+        };
+      }),
+    );
+    void Promise.allSettled([
+      broadcastCrmEvent({
+        type: "maintenance_created",
+        resourceId: savedMaintenance.id,
+        at: now.toISOString(),
+      }),
+      broadcastCrmEvent({
+        type: "quote_updated",
+        resourceId: matchedQuote.id,
+        at: now.toISOString(),
+      }),
+    ]);
   }
 
   return NextResponse.json(

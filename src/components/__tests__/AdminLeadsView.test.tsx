@@ -214,7 +214,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
       "Instalación",
       "Estimación CLP",
       "Estado",
-      "Detalle",
+      "Acciones",
     ]);
 
     const bodyRows = within(table).getAllByRole("row").slice(1);
@@ -439,7 +439,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     const table = screen.getByRole("table", { name: /Listado de cotizaciones/i });
     const rows = within(table).getAllByRole("row").slice(1);
     await user.click(
-      within(rows[0]).getByRole("button", { name: /Ver detalle/i }),
+      within(rows[0]).getByRole("button", { name: /^Ficha$/i }),
     );
 
     const dialog = screen.getByRole("dialog");
@@ -475,7 +475,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
 
     // 2) Abrir detalle de registro histórico SIN coordenadas válidas (SW-LEGACY-9)
     await user.click(
-      within(rows[3]).getByRole("button", { name: /Ver detalle/i }),
+      within(rows[3]).getByRole("button", { name: /^Ficha$/i }),
     );
     const legacyDialog = screen.getByRole("dialog");
     expect(legacyDialog).toHaveTextContent("SW-LEGACY-9");
@@ -494,7 +494,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
 
     // 3) Reabrir y cerrar por botón cerrar
     await user.click(
-      within(rows[0]).getByRole("button", { name: /Ver detalle/i }),
+      within(rows[0]).getByRole("button", { name: /^Ficha$/i }),
     );
     const reopenedDialog = screen.getByRole("dialog");
     await user.click(
@@ -505,40 +505,92 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("guarda la nota interna única vía PATCH y conserva el texto escrito si ocurre un error de servidor (RF-21, CL-10)", async () => {
+  it("separa Ficha (con WhatsApp natural y acceso directo) de Bitácora expandida desde la tabla, conserva texto ante error y filtra eventos (RF-21, CL-10)", async () => {
     const quotes = buildSampleQuotes();
     const { user } = await openLeadsView(quotes);
 
     const rows = screen.getAllByRole("row").slice(1);
+
+    // 1) Ficha muestra WhatsApp natural (sin N° de venta ni mención a Admin) y NO renderiza notas inline
     await user.click(
-      within(rows[0]).getByRole("button", { name: /Ver detalle/i }),
+      within(rows[0]).getByRole("button", { name: /^Ficha$/i }),
     );
+    const drawerDialog = screen.getByRole("dialog");
+    const waLink = within(drawerDialog).getByRole("link", {
+      name: /Contactar por WhatsApp/i,
+    });
+    const decodedWa = decodeURIComponent(waLink.getAttribute("href") ?? "");
+    expect(decodedWa).toContain("https://wa.me/56911112222?text=");
+    expect(decodedWa).toContain("Camila Rojas, especialista en proyectos residenciales de Panelios");
+    expect(decodedWa).toContain("con 10 paneles solares en Las Condes");
+    expect(decodedWa).not.toContain("PNL-2001");
+    expect(
+      within(drawerDialog).queryByLabelText(/Notas internas del equipo/i),
+    ).toBeNull();
 
-    const dialog = screen.getByRole("dialog");
-    const textarea = within(dialog).getByLabelText(
-      /Notas internas del equipo/i,
+    // Saltar desde Ficha a Bitácora abre el modal expandido encima
+    await user.click(
+      within(drawerDialog).getByRole("button", { name: /Abrir bit[áa]cora/i }),
     );
-    expect(textarea).toHaveValue("Llamar después de las 18:00.");
+    const expandedFromDrawer = screen.getByRole("dialog", {
+      name: /Bit[áa]cora y cambios/i,
+    });
+    expect(expandedFromDrawer).toHaveTextContent("Llamar después de las 18:00.");
+    // Escape cierra solo el modal expandido y mantiene la Ficha abierta
+    await user.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("dialog", { name: /Bit[áa]cora y cambios/i }),
+    ).toBeNull();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Cerrar Ficha
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
 
-    // 1) Error de red al guardar -> muestra alert y NO pierde el texto editado
+    // 2) Botón "Bitácora" en la tabla abre directamente el modal expandido
+    await user.click(
+      within(rows[0]).getByRole("button", { name: /Bit[áa]cora/i }),
+    );
+    const modal = screen.getByRole("dialog", {
+      name: /Bit[áa]cora y cambios/i,
+    });
+    // Rol Admin comercial NO ve botón de eliminar nota
+    expect(
+      within(modal).queryByRole("button", { name: /Eliminar nota/i }),
+    ).toBeNull();
+
+    const textarea = within(modal).getByLabelText(/Notas internas del equipo/i);
+    expect(textarea).toHaveValue("");
+
+    // Error de red al agregar -> muestra alert y NO pierde el texto escrito
     vi.mocked(globalThis.fetch).mockRejectedValueOnce(new Error("Network down"));
     fireEvent.change(textarea, {
       target: { value: "Cliente confirma visita el jueves a las 10:00." },
     });
     await user.click(
-      within(dialog).getByRole("button", { name: /Guardar nota/i }),
+      within(modal).getByRole("button", { name: /Agregar nota/i }),
     );
 
-    const errorAlert = await within(dialog).findByRole("alert");
+    const errorAlert = await within(modal).findByRole("alert");
     expect(errorAlert).toHaveTextContent(/nota interna|conexi[oó]n/i);
     expect(textarea).toHaveValue(
       "Cliente confirma visita el jueves a las 10:00.",
     );
 
-    // 2) Reintento exitoso -> persiste vía PATCH y confirma guardado
+    // Reintento exitoso -> persiste vía PATCH { addNote } y aparece en la bitácora
     const updatedWithNote: NormalizedQuote = {
       ...quotes[0],
       notes: "Cliente confirma visita el jueves a las 10:00.",
+      noteEntries: [
+        {
+          id: "note-new-1",
+          text: "Cliente confirma visita el jueves a las 10:00.",
+          createdAt: "2026-12-08T16:00:00.000Z",
+          authorId: COMMERCIAL_ADMIN_USER.id,
+          authorName: COMMERCIAL_ADMIN_USER.name,
+          authorRole: COMMERCIAL_ADMIN_USER.role,
+        },
+        ...(quotes[0].noteEntries ?? []),
+      ],
     };
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ ok: true, quote: updatedWithNote }), {
@@ -548,7 +600,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     );
 
     await user.click(
-      within(dialog).getByRole("button", { name: /Guardar nota/i }),
+      within(modal).getByRole("button", { name: /Agregar nota/i }),
     );
 
     await waitFor(() => {
@@ -557,34 +609,35 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
         expect.objectContaining({
           method: "PATCH",
           body: JSON.stringify({
-            notes: "Cliente confirma visita el jueves a las 10:00.",
+            addNote: "Cliente confirma visita el jueves a las 10:00.",
           }),
         }),
       );
     });
 
-    expect(await within(dialog).findByRole("status")).toHaveTextContent(
-      /Nota interna guardada/i,
+    expect(await within(modal).findByRole("status")).toHaveTextContent(
+      /Nota agregada a la bit[áa]cora/i,
+    );
+    expect(textarea).toHaveValue("");
+    expect(modal).toHaveTextContent(
+      "Cliente confirma visita el jueves a las 10:00.",
     );
 
-    // Cerrar y reabrir el drawer mantiene la nota guardada
-    await user.keyboard("{Escape}");
+    // Filtrar "Solo cambios"
     await user.click(
-      within(screen.getAllByRole("row").slice(1)[0]).getByRole("button", {
-        name: /Ver detalle/i,
-      }),
+      within(modal).getByRole("tab", { name: /Solo cambios/i }),
     );
-    expect(
-      screen.getByLabelText(/Notas internas del equipo/i),
-    ).toHaveValue("Cliente confirma visita el jueves a las 10:00.");
+    expect(modal).toHaveTextContent(
+      /Cotizaci[oó]n recibida desde el sitio web/i,
+    );
   });
 
-  it("revierte el cambio de estado desde el drawer ante error y redirige a /ingresar ante 401 al guardar nota (RF-20, RF-21, CL-10)", async () => {
+  it("revierte el cambio de estado desde la Ficha ante error y redirige a /ingresar ante 401 al agregar nota en Bitácora (RF-20, RF-21, CL-10)", async () => {
     const { user } = await openLeadsView();
 
     const rows = screen.getAllByRole("row").slice(1);
     await user.click(
-      within(rows[0]).getByRole("button", { name: /Ver detalle/i }),
+      within(rows[0]).getByRole("button", { name: /^Ficha$/i }),
     );
 
     const dialog = screen.getByRole("dialog");
@@ -593,7 +646,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     );
     expect(drawerStatusSelect).toHaveValue("Nuevo");
 
-    // 1) Error 500 al cambiar estado desde drawer -> alerta dentro del drawer y reversión
+    // 1) Error 500 al cambiar estado desde Ficha -> alerta y reversión
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ ok: false, error: "Fallo de servidor" }), {
         status: 500,
@@ -608,7 +661,17 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     );
     expect(drawerStatusSelect).toHaveValue("Nuevo");
 
-    // 2) Error 401 al guardar nota -> redirige a /ingresar
+    // 2) Abrir bitácora y recibir 401 al agregar nota -> redirige a /ingresar
+    await user.click(
+      within(dialog).getByRole("button", { name: /Abrir bit[áa]cora/i }),
+    );
+    const modal = screen.getByRole("dialog", {
+      name: /Bit[áa]cora y cambios/i,
+    });
+    const textarea = within(modal).getByLabelText(/Notas internas del equipo/i);
+    fireEvent.change(textarea, {
+      target: { value: "Seguimiento urgente de techo" },
+    });
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ ok: false, error: "No autorizado" }), {
         status: 401,
@@ -617,7 +680,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     );
 
     await user.click(
-      within(dialog).getByRole("button", { name: /Guardar nota/i }),
+      within(modal).getByRole("button", { name: /Agregar nota/i }),
     );
 
     await waitFor(() => {
@@ -690,6 +753,7 @@ describe("AdminLeadsView & AdminLeadDrawer — Vista 2 Base de cotizaciones (Spe
     const files = [
       "src/components/AdminLeadsView.tsx",
       "src/components/AdminLeadDrawer.tsx",
+      "src/components/AdminLeadTimeline.tsx",
       "src/components/AdminPanelApp.tsx",
       "src/components/admin-panel.css",
     ];

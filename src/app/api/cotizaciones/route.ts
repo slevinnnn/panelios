@@ -175,6 +175,12 @@ export async function POST(request: Request) {
         .filter(Boolean);
       const uniqueSaleId = generateUniqueSaleId(existingIds);
 
+      const contacto = isRecord(body.contacto) ? body.contacto : {};
+      const ubicacion = isRecord(body.ubicacion) ? body.ubicacion : {};
+      const clientName = String(contacto.nombre ?? body.nombre ?? "").trim();
+      const comunaLabel = String(ubicacion.comuna ?? body.comuna ?? "").trim();
+      const systemLabel = normalizeSystemType(body.sistema ?? body.tipoSistema);
+
       const record: Record<string, unknown> = {
         ...body,
         ...(recalculated ? { calculo: recalculated } : {}),
@@ -183,6 +189,22 @@ export async function POST(request: Request) {
         installedAt: null,
         status: "Nuevo" as LeadStatus,
         notes: "",
+        noteEntries: [],
+        activityLog: [
+          {
+            id: "activity-created",
+            type: "created",
+            summary: "Cotización recibida desde el sitio web",
+            detail: comunaLabel
+              ? `Sistema ${systemLabel} en ${comunaLabel}`
+              : `Sistema ${systemLabel}`,
+            noteId: null,
+            createdAt: now.toISOString(),
+            actorId: null,
+            actorName: clientName || "Cliente",
+            actorRole: "Sistema",
+          },
+        ],
         notifyTargets: {
           email: "gmromanivan@gmail.com",
           emails: [...DEFAULT_COMPANY_QUOTE_EMAILS],

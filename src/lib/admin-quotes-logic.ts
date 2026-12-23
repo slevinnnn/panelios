@@ -4,7 +4,9 @@ import {
   OFFICIAL_SYSTEM_TYPES,
   OFFICIAL_UTILITIES,
   OTHER_ROOF_LABEL,
+  QUOTE_ACTIVITY_TYPES,
   UNSPECIFIED_UTILITY_LABEL,
+  type AdminRole,
   type AestheticsBreakdown,
   type CategoryCountItem,
   type ComunaCountItem,
@@ -15,8 +17,11 @@ import {
   type NormalizedRoofLabel,
   type NormalizedUtilityLabel,
   type PeriodFilter,
+  type QuoteActivityEntry,
+  type QuoteActivityType,
   type QuoteCoordinates,
   type QuoteFilters,
+  type QuoteNoteEntry,
 } from "@/lib/admin-types";
 
 export const ADMIN_TIMEZONE = "America/Santiago" as const;
@@ -238,6 +243,210 @@ export function buildGoogleMapsSatelliteUrl(
   return `https://www.google.com/maps?q=${valid.lat},${valid.lng}&t=k`;
 }
 
+const VALID_ACTIVITY_TYPES: ReadonlySet<string> = new Set<QuoteActivityType>(
+  QUOTE_ACTIVITY_TYPES
+);
+
+function normalizeActorRole(value: unknown): AdminRole | "Sistema" {
+  if (value === "Super Admin" || value === "Admin" || value === "Sistema") {
+    return value;
+  }
+  return "Sistema";
+}
+
+function sortByCreatedAtDesc<T extends { createdAt: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => {
+    const timeA = Date.parse(a.createdAt);
+    const timeB = Date.parse(b.createdAt);
+    const safeA = Number.isFinite(timeA) ? timeA : Number.NEGATIVE_INFINITY;
+    const safeB = Number.isFinite(timeB) ? timeB : Number.NEGATIVE_INFINITY;
+    return safeB - safeA;
+  });
+}
+
+export function normalizeQuoteNoteEntries(
+  rawNoteEntries: unknown,
+  fallbackNotes: string,
+  fallbackCreatedAt: string
+): QuoteNoteEntry[] {
+  if (Array.isArray(rawNoteEntries)) {
+    const parsed: QuoteNoteEntry[] = [];
+    for (let i = 0; i < rawNoteEntries.length; i += 1) {
+      const item = rawNoteEntries[i];
+      if (!isRecord(item)) continue;
+      const text = toTrimmedString(item.text);
+      if (!text) continue;
+      parsed.push({
+        id: toTrimmedString(item.id) || `note-${i + 1}`,
+        text,
+        createdAt: toTrimmedString(item.createdAt) || fallbackCreatedAt,
+        authorId: toTrimmedStringOrNull(item.authorId),
+        authorName: toTrimmedString(item.authorName) || "Equipo Panelios",
+        authorRole: normalizeActorRole(item.authorRole),
+      });
+    }
+    return sortByCreatedAtDesc(parsed);
+  }
+
+  const trimmedFallback = fallbackNotes.trim();
+  if (trimmedFallback.length > 0) {
+    return [
+      {
+        id: "legacy-note",
+        text: trimmedFallback,
+        createdAt: fallbackCreatedAt,
+        authorId: null,
+        authorName: "Equipo Panelios",
+        authorRole: "Sistema",
+      },
+    ];
+  }
+
+  return [];
+}
+
+export function normalizeQuoteActivityLog(
+  rawActivityLog: unknown,
+  meta: {
+    readonly createdAt: string;
+    readonly nombre: string;
+    readonly sistema: SystemType;
+    readonly comuna: string;
+  }
+): QuoteActivityEntry[] {
+  const parsed: QuoteActivityEntry[] = [];
+  if (Array.isArray(rawActivityLog)) {
+    for (let i = 0; i < rawActivityLog.length; i += 1) {
+      const item = rawActivityLog[i];
+      if (!isRecord(item)) continue;
+      const rawType = toTrimmedString(item.type);
+      if (!VALID_ACTIVITY_TYPES.has(rawType)) continue;
+      const summary = toTrimmedString(item.summary);
+      if (!summary) continue;
+      parsed.push({
+        id: toTrimmedString(item.id) || `activity-${i + 1}`,
+        type: rawType as QuoteActivityType,
+        summary,
+        detail: toTrimmedStringOrNull(item.detail),
+        noteId: toTrimmedStringOrNull(item.noteId),
+        createdAt: toTrimmedString(item.createdAt) || meta.createdAt,
+        actorId: toTrimmedStringOrNull(item.actorId),
+        actorName: toTrimmedString(item.actorName) || "Sistema",
+        actorRole: normalizeActorRole(item.actorRole),
+      });
+    }
+  }
+
+  const hasCreated = parsed.some((entry) => entry.type === "created");
+  if (!hasCreated && meta.createdAt) {
+    const locationPart = meta.comuna ? ` en ${meta.comuna}` : "";
+    parsed.push({
+      id: "activity-created",
+      type: "created",
+      summary: "Cotización recibida desde el sitio web",
+      detail: `Sistema ${meta.sistema}${locationPart}`,
+      noteId: null,
+      createdAt: meta.createdAt,
+      actorId: null,
+      actorName: meta.nombre || "Cliente",
+      actorRole: "Sistema",
+    });
+  }
+
+  return sortByCreatedAtDesc(parsed);
+}
+
+function isGenericAdminAccountName(name: string): boolean {
+  const cleaned = name.trim();
+  if (!cleaned) return true;
+  return /\b(admin|super\s*admin|panelios|sistema|equipo)\b/i.test(cleaned);
+}
+
+export function buildLeadWhatsappUrl(
+  quote: NormalizedQuote,
+  agentName?: string | null
+): string | null {
+  const rawDigits = (quote.telefono || "").replace(/\D/g, "");
+  if (rawDigits.length < 8) return null;
+
+  let normalizedPhone = rawDigits;
+  if (rawDigits.length === 9 && rawDigits.startsWith("9")) {
+    normalizedPhone = `56${rawDigits}`;
+  } else if (rawDigits.length === 8) {
+    normalizedPhone = `569${rawDigits}`;
+  }
+
+  const rawFirstName = (quote.nombre || "").trim().split(/\s+/)[0] || "";
+  const firstName = rawFirstName
+    ? `${rawFirstName.charAt(0).toLocaleUpperCase("es-CL")}${rawFirstName.slice(1)}`
+    : "";
+  const greeting =
+    firstName && firstName.toLowerCase() !== "hola"
+      ? `Hola ${firstName}, ¿cómo estás?`
+      : "Hola, ¿cómo estás?";
+
+  const cleanAgent = (agentName || "").trim();
+  const senderSentence =
+    cleanAgent && !isGenericAdminAccountName(cleanAgent)
+      ? `Te escribe ${cleanAgent}, especialista en proyectos residenciales de Panelios.`
+      : "Te escribimos desde el equipo de proyectos residenciales de Panelios.";
+
+  const panelsPart =
+    quote.panels && quote.panels > 0
+      ? ` con ${quote.panels} ${
+          quote.panels === 1 ? "panel solar" : "paneles solares"
+        }`
+      : "";
+  const comunaPart = quote.comuna ? ` en ${quote.comuna}` : "";
+
+  const message = `${greeting} ${senderSentence} Revisé tu cotización para un sistema ${quote.sistema}${panelsPart}${comunaPart}, ¿tienes unos minutos para conversar sobre tu proyecto?`;
+
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export type QuoteTimelineFilter = "all" | "notes" | "changes";
+
+export type UnifiedQuoteTimelineItem =
+  | { readonly kind: "note"; readonly entry: QuoteNoteEntry }
+  | { readonly kind: "activity"; readonly entry: QuoteActivityEntry };
+
+export function buildUnifiedQuoteTimeline(
+  quote: NormalizedQuote,
+  filter: QuoteTimelineFilter = "all"
+): UnifiedQuoteTimelineItem[] {
+  const notes = quote.noteEntries ?? [];
+  const activities = quote.activityLog ?? [];
+
+  if (filter === "notes") {
+    return sortByCreatedAtDesc(notes).map((entry) => ({
+      kind: "note" as const,
+      entry,
+    }));
+  }
+
+  if (filter === "changes") {
+    return sortByCreatedAtDesc(activities).map((entry) => ({
+      kind: "activity" as const,
+      entry,
+    }));
+  }
+
+  const merged: UnifiedQuoteTimelineItem[] = [
+    ...notes.map((entry) => ({ kind: "note" as const, entry })),
+    ...activities
+      .filter((act) => act.type !== "note_added")
+      .map((entry) => ({ kind: "activity" as const, entry })),
+  ];
+
+  return merged.sort((a, b) => {
+    const timeA = Date.parse(a.entry.createdAt);
+    const timeB = Date.parse(b.entry.createdAt);
+    const safeA = Number.isFinite(timeA) ? timeA : Number.NEGATIVE_INFINITY;
+    const safeB = Number.isFinite(timeB) ? timeB : Number.NEGATIVE_INFINITY;
+    return safeB - safeA;
+  });
+}
+
 export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   const rec = isRecord(raw) ? raw : {};
   const ubicacion = isRecord(rec.ubicacion) ? rec.ubicacion : {};
@@ -307,12 +516,29 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   const surplusClpMonth = toNonNegativeNumberOrNull(calculo.surplusClpMonth);
   const paybackYears = toPositiveNumberOrNull(calculo.paybackYears);
 
+  const noteEntries = normalizeQuoteNoteEntries(
+    rec.noteEntries,
+    notes,
+    createdAt
+  );
+  const activityLog = normalizeQuoteActivityLog(rec.activityLog, {
+    createdAt,
+    nombre,
+    sistema,
+    comuna,
+  });
+  const effectiveNotes = Array.isArray(rec.noteEntries)
+    ? (noteEntries[0]?.text ?? "")
+    : notes;
+
   return {
     id,
     createdAt,
     installedAt,
     status,
-    notes,
+    notes: effectiveNotes,
+    noteEntries,
+    activityLog,
     source,
     nombre,
     telefono,

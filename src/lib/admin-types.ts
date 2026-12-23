@@ -61,12 +61,46 @@ export interface QuoteCoordinates {
   lng: number;
 }
 
+export interface QuoteNoteEntry {
+  id: string;
+  text: string;
+  createdAt: string;
+  authorId: string | null;
+  authorName: string;
+  authorRole: AdminRole | "Sistema";
+}
+
+export const QUOTE_ACTIVITY_TYPES = [
+  "created",
+  "status_changed",
+  "installed_at_changed",
+  "note_added",
+  "note_deleted",
+  "whatsapp_contact",
+  "maintenance_logged",
+] as const;
+export type QuoteActivityType = (typeof QUOTE_ACTIVITY_TYPES)[number];
+
+export interface QuoteActivityEntry {
+  id: string;
+  type: QuoteActivityType;
+  summary: string;
+  detail?: string | null;
+  noteId?: string | null;
+  createdAt: string;
+  actorId: string | null;
+  actorName: string;
+  actorRole: AdminRole | "Sistema";
+}
+
 export interface NormalizedQuote {
   id: string;
   createdAt: string;
   installedAt?: string | null;
   status: LeadStatus;
   notes: string;
+  noteEntries?: QuoteNoteEntry[];
+  activityLog?: QuoteActivityEntry[];
   source: string | null;
   nombre: string;
   telefono: string;

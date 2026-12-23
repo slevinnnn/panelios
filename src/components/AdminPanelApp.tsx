@@ -930,6 +930,151 @@ export function AdminPanelApp({
     }
   }
 
+  async function handleAddQuoteNote(
+    quoteId: string,
+    noteText: string,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ addNote: noteText }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.ok || !payload.quote) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "No fue posible guardar la nota interna. Tu texto fue conservado.",
+        };
+      }
+
+      const confirmed = payload.quote;
+      setQuotes((prev) =>
+        prev.map((q) => (q.id === quoteId ? confirmed : q)),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          "Error de conexión al guardar la nota interna. Tu texto fue conservado.",
+      };
+    }
+  }
+
+  async function handleDeleteQuoteNote(
+    quoteId: string,
+    noteId: string,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deleteNoteId: noteId }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.ok || !payload.quote) {
+        return {
+          ok: false,
+          error: payload?.error ?? "No fue posible eliminar la nota interna.",
+        };
+      }
+
+      const confirmed = payload.quote;
+      setQuotes((prev) =>
+        prev.map((q) => (q.id === quoteId ? confirmed : q)),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al eliminar la nota interna.",
+      };
+    }
+  }
+
+  async function handleLogWhatsappContact(
+    quoteId: string,
+  ): Promise<QuoteActionResult> {
+    try {
+      const response = await fetch(
+        `/api/admin/cotizaciones/${encodeURIComponent(quoteId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ logWhatsappContact: true }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.push("/ingresar");
+        router.refresh();
+        return { ok: false, error: "Tu sesión ha expirado." };
+      }
+
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        quote?: NormalizedQuote;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.ok || !payload.quote) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "No fue posible registrar el contacto por WhatsApp.",
+        };
+      }
+
+      const confirmed = payload.quote;
+      setQuotes((prev) =>
+        prev.map((q) => (q.id === quoteId ? confirmed : q)),
+      );
+      void refreshAudit();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Error de conexión al registrar el contacto por WhatsApp.",
+      };
+    }
+  }
+
   async function handleCreateAccount(
     input: CreateAdminAccountInput,
   ): Promise<AccountActionResult> {
@@ -1794,11 +1939,16 @@ export function AdminPanelApp({
           {activeView === "leads" && (
             <AdminLeadsView
               quotes={periodQuotes}
+              currentUserRole={user.role}
+              currentUserName={user.name}
               maintenances={maintenances}
               filters={quoteFilters}
               onFiltersChange={setQuoteFilters}
               onUpdateStatus={handleUpdateQuoteStatus}
               onSaveNotes={handleSaveQuoteNotes}
+              onAddNote={handleAddQuoteNote}
+              onDeleteNote={handleDeleteQuoteNote}
+              onLogWhatsappContact={handleLogWhatsappContact}
               onSaveInstalledAt={handleSaveInstalledAt}
               onRegisterMaintenance={handleCreateMaintenance}
               pendingStatusIds={pendingStatusIds}

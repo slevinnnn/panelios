@@ -148,11 +148,26 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
         "Consumo nocturno desde la red descontando el crédito acumulado de día.",
       ]);
 
-      expect(getSolutionByKey("off-grid").highlights).toEqual([
-        "Autonomía completa sin depender de postes ni compañías distribuidoras.",
-        "Abastecimiento diurno directo junto con carga inteligente del banco de baterías.",
-        "Suministro nocturno íntegro respaldado por la energía almacenada en tu hogar.",
+      const offGrid = getSolutionByKey("off-grid");
+      expect(offGrid.highlights).toEqual([
+        "Los paneles solares producen energía para el consumo directo del hogar durante el día.",
+        "El excedente de energía se carga al banco de baterías.",
+        "De noche y en días nublados, el hogar se alimenta de la energía almacenada en las baterías.",
       ]);
+      expect(offGrid.energyFlow.map((card) => card.title)).toEqual([
+        "Genera",
+        "Carga inteligente",
+        "Consumo",
+      ]);
+      expect(
+        offGrid.includes.items.find((item) => item.id === "off-battery")
+          ?.figureDisplay,
+      ).toBe("6.000 ciclos");
+      expect(
+        getSolutionByKey("hibrido").includes.items.find(
+          (item) => item.id === "hib-battery",
+        )?.figureDisplay,
+      ).toBe("6.000 ciclos");
 
       expect(getSolutionByKey("hibrido").highlights).toEqual([
         "Carga prioritaria de tu batería inteligente hasta carga completa antes de inyectar excedentes.",

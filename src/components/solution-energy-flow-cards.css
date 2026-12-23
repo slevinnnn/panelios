@@ -228,6 +228,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 28px;
 }
 
 .energy-flow-step-numeral {
@@ -237,12 +238,14 @@
   padding: 3px 10px;
   border-radius: 999px;
   background-color: var(--card-tint-soft);
+  flex-shrink: 0;
 }
 
 .energy-flow-badge {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ink-secondary, #475569);
+  white-space: nowrap;
 }
 
 .energy-flow-card-title {

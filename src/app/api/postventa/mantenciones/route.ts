@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { normalizeQuotesList } from "@/lib/admin-quotes-logic";
+import {
+  normalizeQuoteActivityLog,
+  normalizeQuotesList,
+  normalizeSystemType,
+} from "@/lib/admin-quotes-logic";
 import {
   MAINTENANCE_TYPES,
   buildPublicPostventaPortalRecord,
@@ -15,6 +19,7 @@ import {
   readPlatformConfig,
   readRawQuotes,
   updateRawMaintenances,
+  updateRawQuotes,
 } from "@/lib/server/admin-storage";
 import { sendAdminMaintenanceNotification } from "@/lib/server/notifications";
 import { getCurrentPostventaSaleId } from "@/lib/server/postventa-auth";
@@ -158,10 +163,48 @@ export async function POST(request: Request) {
       `Nueva solicitud ${savedMaintenance.id} (${normalizedType}) para venta ${matchedQuote.id}`,
     );
 
+    await updateRawQuotes((current) =>
+      current.map((item) => {
+        if (!isRecord(item) || normalizeSaleId(item.id) !== sessionSaleId) {
+          return item;
+        }
+        const existingLog = normalizeQuoteActivityLog(item.activityLog, {
+          createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
+          nombre: matchedQuote.nombre,
+          sistema: normalizeSystemType(item.sistema ?? item.tipoSistema),
+          comuna: matchedQuote.comuna,
+        });
+        return {
+          ...item,
+          activityLog: [
+            {
+              id: `act-${savedMaintenance.id.toLowerCase()}`,
+              type: "maintenance_logged",
+              summary: `Cliente solicitó ${normalizedType}`,
+              detail: savedMaintenance.preferredDate
+                ? `Folio ${savedMaintenance.id} · Fecha preferida ${savedMaintenance.preferredDate}`
+                : `Folio ${savedMaintenance.id}`,
+              noteId: null,
+              createdAt: now.toISOString(),
+              actorId: null,
+              actorName: matchedQuote.nombre || "Cliente Postventa",
+              actorRole: "Sistema",
+            },
+            ...existingLog,
+          ],
+        };
+      }),
+    );
+
     void Promise.allSettled([
       broadcastCrmEvent({
         type: "maintenance_created",
         resourceId: savedMaintenance.id,
+        at: now.toISOString(),
+      }),
+      broadcastCrmEvent({
+        type: "quote_updated",
+        resourceId: matchedQuote.id,
         at: now.toISOString(),
       }),
       ...(notifyByEmail

@@ -1,8 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { CalendarCheck, ExternalLink, MapPin, Save, Wrench, X } from "lucide-react";
-import { buildGoogleMapsSatelliteUrl } from "@/lib/admin-quotes-logic";
+import {
+  CalendarCheck,
+  ExternalLink,
+  MapPin,
+  MessageCircle,
+  ScrollText,
+  Wrench,
+  X,
+} from "lucide-react";
+import {
+  buildGoogleMapsSatelliteUrl,
+  buildLeadWhatsappUrl,
+} from "@/lib/admin-quotes-logic";
 import {
   LEAD_STATUSES,
   type LeadStatus,
@@ -26,6 +37,7 @@ export interface QuoteActionResult {
 
 export interface AdminLeadDrawerProps {
   quote: NormalizedQuote | null;
+  currentUserName?: string;
   isUpdatingStatus: boolean;
   maintenances?: readonly MaintenanceRecord[];
   onClose: () => void;
@@ -34,7 +46,8 @@ export interface AdminLeadDrawerProps {
     nextStatus: LeadStatus,
     options?: { silentBanner?: boolean },
   ) => Promise<QuoteActionResult>;
-  onSaveNotes: (quoteId: string, notes: string) => Promise<QuoteActionResult>;
+  onOpenTimeline?: (quoteId: string) => void;
+  onLogWhatsappContact?: (quoteId: string) => Promise<QuoteActionResult>;
   onSaveInstalledAt?: (
     quoteId: string,
     installedAt: string | null,
@@ -138,19 +151,19 @@ interface DrawerFeedback {
 
 export function AdminLeadDrawer({
   quote,
+  currentUserName,
   isUpdatingStatus,
   maintenances = [],
   onClose,
   onUpdateStatus,
-  onSaveNotes,
+  onOpenTimeline,
+  onLogWhatsappContact,
   onSaveInstalledAt,
   onRegisterMaintenance,
 }: AdminLeadDrawerProps) {
-  const [draftNotes, setDraftNotes] = useState<string>(quote?.notes ?? "");
   const [draftInstalledAt, setDraftInstalledAt] = useState<string>(
     toDateInputValue(quote?.installedAt),
   );
-  const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [isSavingInstalledAt, setIsSavingInstalledAt] = useState(false);
   const [quickMaintType, setQuickMaintType] = useState<MaintenanceType>(
     MAINTENANCE_TYPES[0],
@@ -168,11 +181,9 @@ export function AdminLeadDrawer({
 
   useEffect(() => {
     if (!quote) return;
-    setDraftNotes(quote.notes);
     setDraftInstalledAt(toDateInputValue(quote.installedAt));
     setQuickMaintDate("");
     setDrawerFeedback(null);
-    setIsSavingNotes(false);
     setIsSavingInstalledAt(false);
     setIsSavingMaint(false);
     // Sync draft only when opening a different quote so unsaved text is never lost on error
@@ -213,6 +224,7 @@ export function AdminLeadDrawer({
   }
 
   const mapsUrl = buildGoogleMapsSatelliteUrl(quote.coordinates);
+  const whatsappUrl = buildLeadWhatsappUrl(quote, currentUserName);
   const currentQuoteId = quote.id;
 
   async function handleStatusChange(
@@ -236,28 +248,12 @@ export function AdminLeadDrawer({
     }
   }
 
-  async function handleSaveNotesClick() {
-    if (isSavingNotes) return;
-    setIsSavingNotes(true);
-    setDrawerFeedback(null);
-
-    const result = await onSaveNotes(currentQuoteId, draftNotes);
-    setIsSavingNotes(false);
-
-    if (result.ok) {
-      setDrawerFeedback({
-        tone: "success",
-        message: "Nota interna guardada.",
-      });
-    } else {
-      setDrawerFeedback({
-        tone: "error",
-        message:
-          result.error ??
-          "No fue posible guardar la nota interna. Tu texto fue conservado.",
-      });
-    }
+  function handleWhatsappClick() {
+    if (!onLogWhatsappContact) return;
+    void onLogWhatsappContact(currentQuoteId);
   }
+
+  const notesCount = quote.noteEntries?.length ?? 0;
 
   return (
     <div className="pnl-drawer-root">
@@ -349,6 +345,22 @@ export function AdminLeadDrawer({
                 </span>
               </div>
             </div>
+
+            {onOpenTimeline && (
+              <button
+                type="button"
+                className="pnl-drawer-open-timeline-btn"
+                onClick={() => onOpenTimeline(currentQuoteId)}
+              >
+                <ScrollText size={16} aria-hidden="true" />
+                <span>Abrir bitácora y cambios</span>
+                {notesCount > 0 && (
+                  <span className="pnl-drawer-open-timeline-count tabular-num">
+                    {notesCount} {notesCount === 1 ? "nota" : "notas"}
+                  </span>
+                )}
+              </button>
+            )}
           </section>
 
           {/* Datos de contacto */}
@@ -368,6 +380,25 @@ export function AdminLeadDrawer({
                 <dd>{quote.ownerRelation || "—"}</dd>
               </div>
             </dl>
+
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pnl-drawer-whatsapp-link"
+                onClick={handleWhatsappClick}
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>Contactar por WhatsApp</span>
+                <ExternalLink size={15} aria-hidden="true" />
+              </a>
+            ) : (
+              <p className="pnl-drawer-maps-unavailable">
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>WhatsApp no disponible (sin teléfono válido).</span>
+              </p>
+            )}
           </section>
 
           {/* Ubicación y enlace satelital */}
@@ -703,32 +734,6 @@ export function AdminLeadDrawer({
             })()}
           </section>
 
-          {/* Notas internas únicas del equipo */}
-          <section className="pnl-drawer-section">
-            <label htmlFor="pnl-drawer-notes" className="pnl-drawer-notes-label">
-              Notas internas del equipo
-            </label>
-            <textarea
-              id="pnl-drawer-notes"
-              className="pnl-drawer-textarea"
-              rows={4}
-              value={draftNotes}
-              onChange={(event) => setDraftNotes(event.target.value)}
-              placeholder="Anota llamadas realizadas, observaciones del techo o próximos pasos comerciales..."
-            />
-            <div className="pnl-drawer-notes-actions">
-              <button
-                type="button"
-                className="pnl-admin-primary-btn"
-                disabled={isSavingNotes}
-                aria-busy={isSavingNotes}
-                onClick={handleSaveNotesClick}
-              >
-                <Save size={16} aria-hidden="true" />
-                <span>{isSavingNotes ? "Guardando..." : "Guardar nota"}</span>
-              </button>
-            </div>
-          </section>
         </div>
       </aside>
     </div>
