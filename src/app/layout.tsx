@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Host_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { PageTransitionProvider } from "@/components/PageTransitionProvider";
 import { readPlatformConfigSync } from "@/lib/server/admin-storage";
@@ -7,11 +7,13 @@ import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
-const hostGrotesk = Host_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const hostGrotesk = localFont({
+  src: "./fonts/host-grotesk-latin.woff2",
+  weight: "300 800",
+  style: "normal",
   variable: "--font-host-grotesk",
   display: "swap",
+  fallback: ["Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {

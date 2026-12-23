@@ -1553,7 +1553,8 @@ describe("HomePage (Inicio)", () => {
         path.resolve(process.cwd(), "DESIGN.md"),
         "utf-8",
       );
-      expect(layoutSource).toMatch(/import\s*\{[^}]*\bHost_Grotesk\b[^}]*\}\s*from\s*["']next\/font\/google["']/);
+      expect(layoutSource).toMatch(/import\s+localFont\s+from\s+["']next\/font\/local["']/);
+      expect(layoutSource).toMatch(/host-grotesk-latin\.woff2/);
       expect(layoutSource).toMatch(/variable:\s*["']--font-host-grotesk["']/);
       expect(globalsCss).toMatch(/--font-sans:[\s\S]*?var\(--font-host-grotesk\)/);
       expect(globalsCss).toMatch(/--font-display:[\s\S]*?var\(--font-host-grotesk\)/);

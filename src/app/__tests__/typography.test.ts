@@ -30,14 +30,12 @@ function extractCssBlock(css: string, selectorRegex: RegExp): string {
 }
 
 describe("Contrato tipográfico global Host Grotesk (Rebuild)", () => {
-  it("configura Host Grotesk vía next/font/google (400/500/600/700, --font-host-grotesk, display: swap) en src/app/layout.tsx", () => {
+  it("configura Host Grotesk vía next/font/local (autoalojada, --font-host-grotesk, display: swap) en src/app/layout.tsx", () => {
     const layoutSource = readProjectFile("src/app/layout.tsx");
 
-    expect(layoutSource).toMatch(/import\s*\{\s*Host_Grotesk\s*\}\s*from\s*["']next\/font\/google["']/);
-    expect(layoutSource).toMatch(/subsets\s*:\s*\[\s*["']latin["']\s*\]/);
-    expect(layoutSource).toMatch(
-      /weight\s*:\s*\[\s*["']400["']\s*,\s*["']500["']\s*,\s*["']600["']\s*,\s*["']700["']\s*\]/,
-    );
+    expect(layoutSource).toMatch(/import\s+localFont\s+from\s+["']next\/font\/local["']/);
+    expect(layoutSource).toMatch(/host-grotesk-latin\.woff2/);
+    expect(layoutSource).toMatch(/weight\s*:\s*["']300 800["']/);
     expect(layoutSource).toMatch(/variable\s*:\s*["']--font-host-grotesk["']/);
     expect(layoutSource).toMatch(/display\s*:\s*["']swap["']/);
     expect(layoutSource).toMatch(/<html\s+lang="es-CL"\s+className=\{hostGrotesk\.variable\}>/);
