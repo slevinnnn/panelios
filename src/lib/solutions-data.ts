@@ -320,7 +320,7 @@ export const SOLUTIONS_CATALOG: Readonly<
     highlights: [
       "Consumo directo de la energía generada por tus paneles durante el día.",
       "El excedente de energía que no consumes se vende a la red eléctrica, acumulándose como saldo a favor en tu cuenta.",
-      "Consumo nocturno desde la red descontando el crédito acumulado de día.",
+      "De noche o en días nublados tu hogar se abastece de la red, consumiendo los excedentes acumulados.",
     ],
     energyFlow: [
       {
@@ -342,8 +342,8 @@ export const SOLUTIONS_CATALOG: Readonly<
       {
         id: "on-grid-flow-3",
         stepNumber: "03",
-        title: "Crédito nocturno",
-        badge: "Descuento en CLP",
+        title: "Consumo de excedentes",
+        badge: "Consumo desde la red",
         tint: "grid",
         iconId: "zap",
       },

@@ -145,7 +145,7 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
       expect(getSolutionByKey("on-grid").highlights).toEqual([
         "Consumo directo de la energía generada por tus paneles durante el día.",
         "El excedente de energía que no consumes se vende a la red eléctrica, acumulándose como saldo a favor en tu cuenta.",
-        "Consumo nocturno desde la red descontando el crédito acumulado de día.",
+        "De noche o en días nublados tu hogar se abastece de la red, consumiendo los excedentes acumulados.",
       ]);
 
       const offGrid = getSolutionByKey("off-grid");
