@@ -1341,19 +1341,26 @@ export function CotizadorInteractivo({
                 {ROOF_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
-                    className={`opt-card${state.roof === opt.id ? " selected" : ""}`}
+                    className={`opt-card opt-card--roof${state.roof === opt.id ? " selected" : ""}`}
                     type="button"
                     data-roof={opt.id}
                     onClick={() => handleSelectRoof(opt.id)}
                   >
-                    <span className="opt-title">
-                      {opt.title}{" "}
-                      <span
-                        className="roof-swatch"
-                        style={{ background: opt.swatch }}
+                    <span className="roof-card-copy">
+                      <span className="opt-title">{opt.title}</span>
+                      <span className="opt-desc">{opt.desc}</span>
+                    </span>
+                    <span className="roof-card-thumb" aria-hidden="true">
+                      <img
+                        src={opt.imageSrc}
+                        alt=""
+                        className="roof-card-thumb-img"
+                        width={84}
+                        height={63}
+                        loading="lazy"
+                        decoding="async"
                       />
                     </span>
-                    <span className="opt-desc">{opt.desc}</span>
                   </button>
                 ))}
               </div>

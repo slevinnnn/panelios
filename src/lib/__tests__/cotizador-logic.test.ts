@@ -109,12 +109,12 @@ describe("cotizador-logic — catálogo y constantes exactas 1:1", () => {
     });
 
     expect(ROOF_OPTIONS).toEqual([
-      { id: "teja-chilena", title: "Teja chilena", swatch: "#b4532a", desc: "Arcilla curva tradicional" },
-      { id: "teja-asfaltica", title: "Teja asfáltica", swatch: "#374151", desc: "Compatible con acabado negro" },
-      { id: "zinc", title: "Zinc", swatch: "#94a3b8", desc: "Plancha metálica acanalada" },
-      { id: "pizarreno", title: "Pizarreño", swatch: "#64748b", desc: "Fibrocemento ondulado" },
-      { id: "teja-cemento", title: "Teja de cemento", swatch: "#57534e", desc: "Compatible con acabado negro" },
-      { id: "losa-cemento", title: "Losa de cemento", swatch: "#cbd5e1", desc: "Techo plano con soportes" },
+      { id: "teja-chilena", title: "Teja chilena", swatch: "#b4532a", imageSrc: "/assets/cotizador/techos/teja-chilena.webp", desc: "Arcilla curva tradicional" },
+      { id: "teja-asfaltica", title: "Teja asfáltica", swatch: "#374151", imageSrc: "/assets/cotizador/techos/teja-asfaltica.webp", desc: "Compatible con acabado negro" },
+      { id: "zinc", title: "Zinc", swatch: "#94a3b8", imageSrc: "/assets/cotizador/techos/zinc.webp", desc: "Plancha metálica acanalada" },
+      { id: "pizarreno", title: "Pizarreño", swatch: "#64748b", imageSrc: "/assets/cotizador/techos/pizarreno.webp", desc: "Fibrocemento ondulado" },
+      { id: "teja-cemento", title: "Teja de cemento", swatch: "#57534e", imageSrc: "/assets/cotizador/techos/teja-cemento.webp", desc: "Compatible con acabado negro" },
+      { id: "losa-cemento", title: "Losa de cemento", swatch: "#cbd5e1", imageSrc: "/assets/cotizador/techos/losa-cemento.webp", desc: "Techo plano con soportes" },
     ]);
 
     expect([...BLACK_ROOF_COMPATIBLE].sort()).toEqual(["teja-asfaltica", "teja-cemento", "zinc"]);
