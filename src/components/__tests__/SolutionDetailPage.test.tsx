@@ -571,6 +571,7 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
       const cssFiles = [
         "src/components/solution-detail-page.css",
         "src/components/solution-energy-flow-cards.css",
+        "src/components/solution-brand-story.css",
         "src/components/CircularCarousel.css",
       ];
 
@@ -860,6 +861,59 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
       expect(readDelayMs(crossStageReveal)).toBe(
         SECTION_CASCADE_DELAYS_MS.cards,
       );
+    });
+  });
+
+  describe("Sección editorial reutilizable SolutionBrandStory (Oasis de luz en /soluciones/hibrido)", () => {
+    it("renderiza Oasis de luz con 4 tarjetas orgánicas entre stage e install-steps solo en Híbrido, sin botones ni ScrollReveal anidados", () => {
+      mockPathname.mockReturnValue("/soluciones/hibrido");
+      const { container } = render(<HibridoSolutionPage />);
+      const main = container.querySelector("main")!;
+
+      const brandStory = main.querySelector<HTMLElement>(
+        'section[data-solution-section="brand-story"]',
+      );
+      expect(brandStory).not.toBeNull();
+      expect(brandStory!.closest(".sw-scroll-reveal")).toBeNull();
+
+      // Orden exacto: inmediatamente después de stage y antes de install-steps
+      const orderedSections = Array.from(
+        main.querySelectorAll<HTMLElement>("section[data-solution-section]"),
+      ).map((section) => section.getAttribute("data-solution-section"));
+      const stageIdx = orderedSections.indexOf("stage");
+      const brandIdx = orderedSections.indexOf("brand-story");
+      const stepsIdx = orderedSections.indexOf("install-steps");
+      expect(brandIdx).toBe(stageIdx + 1);
+      expect(stepsIdx).toBe(brandIdx + 1);
+
+      expect(brandStory!.textContent).toContain("Oasis");
+      expect(brandStory!.textContent).toContain("de luz");
+      expect(
+        brandStory!.querySelectorAll(".solution-brand-story-card"),
+      ).toHaveLength(4);
+      expect(
+        brandStory!.querySelectorAll("img.solution-brand-story-photo"),
+      ).toHaveLength(4);
+      expect(brandStory!.querySelectorAll("button, a")).toHaveLength(0);
+    });
+
+    it("no renderiza brand-story en On-Grid ni Off-Grid mientras no tengan brandStory configurado", () => {
+      mockPathname.mockReturnValue("/soluciones/on-grid");
+      const onGrid = render(<OnGridSolutionPage />);
+      expect(
+        onGrid.container.querySelector(
+          'section[data-solution-section="brand-story"]',
+        ),
+      ).toBeNull();
+      onGrid.unmount();
+
+      mockPathname.mockReturnValue("/soluciones/off-grid");
+      const offGrid = render(<OffGridSolutionPage />);
+      expect(
+        offGrid.container.querySelector(
+          'section[data-solution-section="brand-story"]',
+        ),
+      ).toBeNull();
     });
   });
 });

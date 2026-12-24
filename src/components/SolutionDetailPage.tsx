@@ -2,6 +2,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { SolutionBrandStory } from "@/components/SolutionBrandStory";
 import { SolutionCanvasStage } from "@/components/SolutionCanvasStage";
 import { SolutionCrossCarousel } from "@/components/SolutionCrossCarousel";
 import { SolutionEnergyFlowCards } from "@/components/SolutionEnergyFlowCards";
@@ -93,6 +94,11 @@ export function SolutionDetailPage({ solutionKey }: SolutionDetailPageProps) {
                 />
               </ScrollReveal>
             </section>
+
+            {/* 3.5 Sección editorial de marca reutilizable (cuando la solución define brandStory) */}
+            {spec.brandStory ? (
+              <SolutionBrandStory story={spec.brandStory} />
+            ) : null}
 
             {/* 4. Tu casa solar en 4 pasos — Patrón Rebuild foto + acordeón + rotación 10 s */}
             <SolutionInstallSteps

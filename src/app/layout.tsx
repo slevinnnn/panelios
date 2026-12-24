@@ -17,6 +17,15 @@ const hostGrotesk = localFont({
   fallback: ["Arial", "sans-serif"],
 });
 
+const editorialSerif = localFont({
+  src: "./fonts/crimson-text-latin.woff2",
+  weight: "400",
+  style: "normal",
+  variable: "--font-editorial-serif",
+  display: "swap",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
+
 export const metadata: Metadata = {
   title: "PANELIOS — Energía Solar Residencial y Respaldo Inteligente",
   description:
@@ -31,7 +40,10 @@ export default async function RootLayout({
   const config = await readPlatformConfig();
 
   return (
-    <html lang="es-CL" className={hostGrotesk.variable}>
+    <html
+      lang="es-CL"
+      className={`${hostGrotesk.variable} ${editorialSerif.variable}`}
+    >
       <body>
         <PanelWattsProvider initialPanelWatts={config.pricing.panelWatts}>
           <PageTransitionProvider>

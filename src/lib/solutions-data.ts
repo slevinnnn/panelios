@@ -120,6 +120,35 @@ export interface SolutionFaqItem {
   readonly answer: string;
 }
 
+export type BrandStoryShapeVariant =
+  | "pebble-a"
+  | "pebble-b"
+  | "pebble-c"
+  | "pebble-d";
+
+export interface SolutionBrandStoryCard {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
+  readonly shapeVariant: BrandStoryShapeVariant;
+}
+
+export interface SolutionBrandStorySpec {
+  readonly headingAccent: string;
+  readonly headingPrimary: string;
+  readonly sideNote: string;
+  readonly eyebrow: string;
+  readonly leadParagraph: string;
+  readonly cards: readonly [
+    SolutionBrandStoryCard,
+    SolutionBrandStoryCard,
+    SolutionBrandStoryCard,
+    SolutionBrandStoryCard,
+  ];
+}
+
 export interface SolutionDetailSpec {
   readonly id: SolutionKey;
   readonly href: SolutionRouteHref;
@@ -137,6 +166,7 @@ export interface SolutionDetailSpec {
   ];
   readonly stageTitle: string;
   readonly stageAriaLabel: string;
+  readonly brandStory?: SolutionBrandStorySpec;
   readonly installSteps: readonly [
     SolutionInstallStep,
     SolutionInstallStep,
@@ -757,6 +787,57 @@ export const SOLUTIONS_CATALOG: Readonly<
     stageTitle: "Sistema Híbrido (Red + Batería)",
     stageAriaLabel:
       "Maqueta isométrica 2.5D animada de Sistema Híbrido (Red + Batería)",
+    brandStory: {
+      headingAccent: "Oasis",
+      headingPrimary: "de luz",
+      sideNote:
+        "Energía propia, respaldo silencioso y tranquilidad real para tu hogar todo el año.",
+      eyebrow: "Sistema Híbrido",
+      leadParagraph:
+        "Un sistema híbrido Panelios convierte tu hogar en un refugio energético: genera energía limpia cada día, la guarda para la noche y el invierno, y se mantiene firme incluso cuando la red y el clima fallan.",
+      cards: [
+        {
+          id: "hibrido-oasis-energia",
+          title: "Energía que nace cada día",
+          description:
+            "Aprovecha cada hora de sol para alimentar tu hogar desde la mañana y reducir tu cuenta mes a mes.",
+          imageSrc: "/assets/brand-story/hibrido/energia.webp",
+          imageAlt:
+            "Flores silvestres a contraluz bañadas por los primeros rayos cálidos del sol de la mañana",
+          shapeVariant: "pebble-a",
+        },
+        {
+          id: "hibrido-oasis-invierno",
+          title: "Calma en invierno y de noche",
+          description:
+            "Cuando cae el sol o llegan los días nublados, tu hogar sigue abastecido con la energía que guardaste.",
+          imageSrc: "/assets/brand-story/hibrido/invierno-noche.webp",
+          imageAlt:
+            "Gotas de lluvia de invierno sobre follaje nocturno con un resplandor cálido y sereno entre la bruma del bosque",
+          shapeVariant: "pebble-b",
+        },
+        {
+          id: "hibrido-oasis-resistencia",
+          title: "Firme ante sismos y viento",
+          description:
+            "Anclaje estructural diseñado para Chile, preparado para resistir sismos grado 9+ y temporales fuertes.",
+          imageSrc: "/assets/brand-story/hibrido/resistencia.webp",
+          imageAlt:
+            "Formación rocosa cordillerana y pastos de altura firmes entre neblina y viento austral",
+          shapeVariant: "pebble-c",
+        },
+        {
+          id: "hibrido-oasis-independencia",
+          title: "Independencia total con batería",
+          description:
+            "Ante cualquier corte de luz, tu batería entra en milisegundos para que tu casa siga encendida.",
+          imageSrc: "/assets/brand-story/hibrido/independencia.webp",
+          imageAlt:
+            "Laguna cordillerana en calma reflejando una luz dorada serena rodeada de naturaleza al atardecer",
+          shapeVariant: "pebble-d",
+        },
+      ],
+    },
     installSteps: createInstallSteps(
       "Montaje limpio de rieles, paneles, inversor híbrido y baterías de muro con prueba de corte en vivo.",
       "Activamos tu monitoreo móvil y la conexión Net Billing con tu distribuidora para empezar a ahorrar desde el día uno.",
@@ -923,6 +1004,20 @@ export function collectSolutionCopyStrings(key?: SolutionKey): string[] {
       ]),
       spec.stageTitle,
       spec.stageAriaLabel,
+      ...(spec.brandStory
+        ? [
+            spec.brandStory.headingAccent,
+            spec.brandStory.headingPrimary,
+            spec.brandStory.sideNote,
+            spec.brandStory.eyebrow,
+            spec.brandStory.leadParagraph,
+            ...spec.brandStory.cards.flatMap((card) => [
+              card.title,
+              card.description,
+              card.imageAlt,
+            ]),
+          ]
+        : []),
       ...spec.installSteps.flatMap((step) => [
         step.stepNumber,
         step.title,

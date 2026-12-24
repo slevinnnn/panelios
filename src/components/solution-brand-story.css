@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Panelios — Sección Editorial de Marca Reutilizable (estilo ClearPath)
+   Paleta Platino & Aqua Volt (#2a7d81 / #85ced1 / #0b1526 / #475569 / #ffffff)
+   Tipografía display Serif local (--font-editorial-serif) + Host Grotesk
+   ========================================================================== */
+
+.solution-brand-story-section {
+  position: relative;
+  margin-bottom: clamp(92px, 10.5vw, 140px);
+  padding-top: clamp(20px, 3vw, 36px);
+  background-color: #ffffff;
+  color: #0b1526;
+}
+
+.solution-brand-story-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Cabecera Editorial (Lazos orgánicos + Titular 2 líneas + Párrafo sangrado)
+   -------------------------------------------------------------------------- */
+
+.solution-brand-story-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(44px, 5.5vw, 68px);
+  padding: clamp(28px, 4vw, 56px) 0 clamp(60px, 7.5vw, 96px);
+}
+
+.solution-brand-story-ribbon {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1440px, 100vw);
+  height: clamp(280px, 32vw, 410px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.solution-brand-story-top {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 270px);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: end;
+}
+
+.solution-brand-story-display {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
+  font-size: clamp(3.85rem, 8.6vw, 7.65rem);
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.solution-brand-story-accent {
+  color: #2a7d81;
+  display: block;
+}
+
+.solution-brand-story-primary {
+  color: #0b1526;
+  display: block;
+}
+
+.solution-brand-story-side-note {
+  margin: 0 0 10px;
+  font-family: var(--font-host-grotesk), Arial, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 400;
+  line-height: 1.75;
+  color: #475569;
+  max-width: 26ch;
+}
+
+.solution-brand-story-intro {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(120px, 210px) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: start;
+}
+
+.solution-brand-story-eyebrow {
+  margin: 8px 0 0;
+  font-family: var(--font-host-grotesk), Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: #2a7d81;
+}
+
+.solution-brand-story-lead {
+  margin: 0;
+  font-family: var(--font-host-grotesk), Arial, sans-serif;
+  font-size: clamp(1.22rem, 2.05vw, 1.62rem);
+  font-weight: 500;
+  line-height: 1.44;
+  letter-spacing: -0.025em;
+  color: #0b1526;
+  text-indent: calc(16% + 14px);
+  max-width: 44ch;
+}
+
+/* --------------------------------------------------------------------------
+   Grilla 2×2 de Tarjetas Orgánicas
+   -------------------------------------------------------------------------- */
+
+.solution-brand-story-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(56px, 7vw, 92px) clamp(36px, 6vw, 88px);
+  align-items: start;
+}
+
+.solution-brand-story-grid-item {
+  min-width: 0;
+}
+
+.solution-brand-story-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 468px;
+  margin: 0 auto;
+}
+
+/* Contenedor de silueta orgánica + contorno 1px desplazado */
+.solution-brand-story-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.86;
+  overflow: visible;
+  margin-bottom: clamp(26px, 3.2vw, 38px);
+}
+
+.solution-brand-story-stroke {
+  position: absolute;
+  inset: -4% -4%;
+  width: 108%;
+  height: 108%;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.solution-brand-story-art.is-pebble-a .solution-brand-story-stroke {
+  transform: translate(-2.8%, 2.4%) rotate(-6deg);
+}
+
+.solution-brand-story-art.is-pebble-b .solution-brand-story-stroke {
+  transform: translate(3.2%, 3.4%) rotate(7deg);
+}
+
+.solution-brand-story-art.is-pebble-c .solution-brand-story-stroke {
+  transform: translate(-2.6%, -3.2%) rotate(-8deg);
+}
+
+.solution-brand-story-art.is-pebble-d .solution-brand-story-stroke {
+  transform: translate(3%, -2.6%) rotate(6deg);
+}
+
+.solution-brand-story-mask {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #edf1f4;
+  isolation: isolate;
+}
+
+.solution-brand-story-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transform: scale(1.001);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Grano editorial analógico sutil (estilo ClearPath Noize overlay) */
+.solution-brand-story-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.085;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+/* Micro-interacción sutil en hover (respiración de foto + deslizamiento del contorno 1px) */
+@media (hover: hover) and (pointer: fine) {
+  .solution-brand-story-card:hover .solution-brand-story-photo {
+    transform: scale(1.038);
+  }
+
+  .solution-brand-story-card:hover
+    .solution-brand-story-art.is-pebble-a
+    .solution-brand-story-stroke {
+    transform: translate(0.5%, -0.8%) rotate(-2.5deg);
+  }
+
+  .solution-brand-story-card:hover
+    .solution-brand-story-art.is-pebble-b
+    .solution-brand-story-stroke {
+    transform: translate(-0.4%, 0.4%) rotate(3.2deg);
+  }
+
+  .solution-brand-story-card:hover
+    .solution-brand-story-art.is-pebble-c
+    .solution-brand-story-stroke {
+    transform: translate(0.8%, -0.4%) rotate(-4deg);
+  }
+
+  .solution-brand-story-card:hover
+    .solution-brand-story-art.is-pebble-d
+    .solution-brand-story-stroke {
+    transform: translate(-0.4%, 0.8%) rotate(2.5deg);
+  }
+}
+
+.solution-brand-story-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 340px;
+}
+
+.solution-brand-story-card-title {
+  margin: 0;
+  font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 2.45vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #2a7d81;
+  text-wrap: balance;
+}
+
+.solution-brand-story-card-desc {
+  margin: 0;
+  font-family: var(--font-host-grotesk), Arial, sans-serif;
+  font-size: 0.94rem;
+  font-weight: 400;
+  line-height: 1.72;
+  color: #475569;
+  text-wrap: pretty;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive móvil y accesibilidad
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .solution-brand-story-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .solution-brand-story-side-note {
+    margin-bottom: 0;
+    max-width: 44ch;
+  }
+
+  .solution-brand-story-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .solution-brand-story-lead {
+    text-indent: 0;
+  }
+
+  .solution-brand-story-grid {
+    gap: 56px 36px;
+  }
+}
+
+@media (max-width: 720px) {
+  .solution-brand-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 52px;
+  }
+
+  .solution-brand-story-ribbon {
+    top: -12px;
+    height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solution-brand-story-stroke,
+  .solution-brand-story-photo {
+    transition: none;
+  }
+
+  .solution-brand-story-card:hover .solution-brand-story-photo {
+    transform: none;
+  }
+}
