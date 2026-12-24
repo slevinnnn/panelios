@@ -1316,7 +1316,7 @@ export function TecnologiasLab() {
 
                         {panelsSeason === "invierno" ? (
                           <Link
-                            href="/soluciones/on-grid"
+                            href="/soluciones/hibrido#oasis-de-luz"
                             className="sw-tech-overload-secondary-link"
                           >
                             <span>

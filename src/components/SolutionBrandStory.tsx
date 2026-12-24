@@ -54,6 +54,7 @@ export function SolutionBrandStory({ story }: SolutionBrandStoryProps) {
 
   return (
     <section
+      id={story.anchorId}
       className="solution-brand-story-section"
       data-solution-section="brand-story"
       aria-labelledby={headingId}
@@ -121,7 +122,15 @@ export function SolutionBrandStory({ story }: SolutionBrandStoryProps) {
                 {story.headingAccent}
               </span>
               <span className="solution-brand-story-primary">
-                {story.headingPrimary}
+                {story.headingPrimaryAlignPrefix ? (
+                  <span
+                    className="solution-brand-story-align-spacer"
+                    aria-hidden="true"
+                  >
+                    {story.headingPrimaryAlignPrefix}
+                  </span>
+                ) : null}
+                <span>{story.headingPrimary}</span>
               </span>
             </h2>
           </ScrollReveal>

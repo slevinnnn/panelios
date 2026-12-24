@@ -136,8 +136,11 @@ export interface SolutionBrandStoryCard {
 }
 
 export interface SolutionBrandStorySpec {
+  readonly anchorId?: string;
   readonly headingAccent: string;
   readonly headingPrimary: string;
+  /** Prefijo invisible opcional de la primera línea para alinear la segunda línea bajo una letra exacta. */
+  readonly headingPrimaryAlignPrefix?: string;
   readonly sideNote: string;
   readonly eyebrow: string;
   readonly leadParagraph: string;
@@ -788,13 +791,15 @@ export const SOLUTIONS_CATALOG: Readonly<
     stageAriaLabel:
       "Maqueta isométrica 2.5D animada de Sistema Híbrido (Red + Batería)",
     brandStory: {
-      headingAccent: "Oasis",
+      anchorId: "oasis-de-luz",
+      headingAccent: "Un oasis",
       headingPrimary: "de luz",
+      headingPrimaryAlignPrefix: "Un oa",
       sideNote:
         "Energía propia, respaldo silencioso y tranquilidad real para tu hogar todo el año.",
       eyebrow: "Sistema Híbrido",
       leadParagraph:
-        "Un sistema híbrido Panelios convierte tu hogar en un refugio energético: genera energía limpia cada día, la guarda para la noche y el invierno, y se mantiene firme incluso cuando la red y el clima fallan.",
+        "El sistema híbrido Panelios convierte tu hogar en un refugio energético: genera energía limpia cada día, la guarda para la noche y el invierno, y se mantiene firme incluso cuando la red y el clima fallan.",
       cards: [
         {
           id: "hibrido-oasis-energia",

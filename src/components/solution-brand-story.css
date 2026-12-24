@@ -6,6 +6,7 @@
 
 .solution-brand-story-section {
   position: relative;
+  scroll-margin-top: 112px;
   margin-bottom: clamp(92px, 10.5vw, 140px);
   padding-top: clamp(20px, 3vw, 36px);
   background-color: #ffffff;
@@ -57,21 +58,29 @@
   display: flex;
   flex-direction: column;
   font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
-  font-size: clamp(3.85rem, 8.6vw, 7.65rem);
+  font-size: clamp(2.95rem, 8.6vw, 7.65rem);
   font-weight: 400;
-  line-height: 0.86;
+  line-height: 0.88;
   letter-spacing: -0.04em;
-  text-wrap: balance;
 }
 
 .solution-brand-story-accent {
   color: #2a7d81;
   display: block;
+  white-space: nowrap;
 }
 
 .solution-brand-story-primary {
   color: #0b1526;
   display: block;
+  white-space: nowrap;
+}
+
+.solution-brand-story-align-spacer {
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+  white-space: pre;
 }
 
 .solution-brand-story-side-note {

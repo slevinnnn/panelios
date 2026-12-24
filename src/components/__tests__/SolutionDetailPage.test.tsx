@@ -886,8 +886,14 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
       expect(brandIdx).toBe(stageIdx + 1);
       expect(stepsIdx).toBe(brandIdx + 1);
 
-      expect(brandStory!.textContent).toContain("Oasis");
+      expect(brandStory!.id).toBe("oasis-de-luz");
+      expect(brandStory!.textContent).toContain("Un oasis");
       expect(brandStory!.textContent).toContain("de luz");
+      expect(brandStory!.textContent).toContain("El sistema híbrido Panelios");
+      expect(
+        brandStory!.querySelector(".solution-brand-story-align-spacer")
+          ?.textContent,
+      ).toBe("Un oa");
       expect(
         brandStory!.querySelectorAll(".solution-brand-story-card"),
       ).toHaveLength(4);
