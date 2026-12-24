@@ -20,6 +20,7 @@ describe("admin-config-logic — valores base oficiales Nov 2026 (RF-26)", () =>
       hybridOffGridPricePerKwp: 920000,
       batteryPriceClp: 1300000,
       clpPerWatt: 17.6,
+      panelWatts: 585,
     });
 
     expect(DEFAULT_EDITABLE_UTILITY_TARIFFS).toEqual({
@@ -291,6 +292,7 @@ describe("admin-config-logic — normalizePlatformConfig", () => {
       hybridOffGridPricePerKwp: 920000,
       batteryPriceClp: 1300000,
       clpPerWatt: 17.6,
+      panelWatts: 585,
     });
     expect(partial.tariffs.Enel).toEqual({
       name: "Enel Distribución",
@@ -306,6 +308,33 @@ describe("admin-config-logic — normalizePlatformConfig", () => {
       notifyQuotesByWhatsapp: true,
     });
     expect(partial.updatedAt).toBe("2026-12-08T10:00:00.000Z");
+  });
+
+  it("valida y normaliza panelWatts como entero estricto entre 300 y 1000 W", () => {
+    const valid = validatePricingAndTariffs({
+      pricing: { ...DEFAULT_PRICING_CONFIG, panelWatts: 620 },
+      tariffs: DEFAULT_EDITABLE_UTILITY_TARIFFS,
+    });
+    expect(valid.valid).toBe(true);
+    if (valid.valid) {
+      expect(valid.pricing.panelWatts).toBe(620);
+    }
+
+    for (const invalidWatts of [299, 1001, 585.5, 0, -500, Number.NaN]) {
+      const res = validatePricingAndTariffs({
+        pricing: { ...DEFAULT_PRICING_CONFIG, panelWatts: invalidWatts },
+        tariffs: DEFAULT_EDITABLE_UTILITY_TARIFFS,
+      });
+      expect(res.valid).toBe(false);
+      if (!res.valid) {
+        expect(res.errors["pricing.panelWatts"]).toBeTruthy();
+      }
+    }
+
+    const normalized = normalizePlatformConfig({
+      pricing: { panelWatts: 620 },
+    });
+    expect(normalized.pricing.panelWatts).toBe(620);
   });
 });
 

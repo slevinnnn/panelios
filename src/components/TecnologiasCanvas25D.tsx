@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePanelWattsLabel } from "@/components/PanelWattsContext";
 import {
   ANCHOR_GUARANTEED_INTEGRITY,
   INVERTER_NODES,
@@ -608,6 +609,7 @@ function renderInverterScene(
   viewH: number,
   sim: InverterSimulationResult,
   t: number,
+  panelWattsLabel: string,
 ): void {
   const isNight = sim.moment === "noche";
   const isDawn = sim.moment === "madrugada";
@@ -947,7 +949,7 @@ function renderInverterScene(
   const labelHome = iso(H_POS[0], H_POS[1], 66);
   const labelGrid = iso(G_POS[0], G_POS[1], 74);
 
-  drawPillTag(ctx, labelPanels.x, labelPanels.y, INVERTER_NODES[0].label, tagBg, tagInk, tagBorder, 10);
+  drawPillTag(ctx, labelPanels.x, labelPanels.y, `Paneles ${panelWattsLabel}`, tagBg, tagInk, tagBorder, 10);
   drawPillTag(
     ctx,
     labelBat.x,
@@ -1543,13 +1545,21 @@ function renderTechScene(
   payload: ScenePayload,
   t: number,
   reducedMotion: boolean,
+  panelWattsLabel: string,
 ): void {
   switch (payload.tab) {
     case "paneles":
       renderPanelsScene(ctx, viewW, viewH, payload.simulation, t);
       return;
     case "inversor":
-      renderInverterScene(ctx, viewW, viewH, payload.simulation, t);
+      renderInverterScene(
+        ctx,
+        viewW,
+        viewH,
+        payload.simulation,
+        t,
+        panelWattsLabel,
+      );
       return;
     case "bateria":
       renderBatteryScene(ctx, viewW, viewH, payload.simulation, t);
@@ -1560,10 +1570,13 @@ function renderTechScene(
   }
 }
 
-function buildDefaultAriaLabel(payload: ScenePayload): string {
+function buildDefaultAriaLabel(
+  payload: ScenePayload,
+  panelWattsLabel: string,
+): string {
   switch (payload.tab) {
     case "paneles":
-      return `Escena 2.5D de ${payload.simulation.panelCount} paneles monocristalinos 585W+ en ${payload.simulation.season}, potencia disponible ${payload.simulation.availableWatts} W`;
+      return `Escena 2.5D de ${payload.simulation.panelCount} paneles monocristalinos ${panelWattsLabel} en ${payload.simulation.season}, potencia disponible ${payload.simulation.availableWatts} W`;
     case "inversor":
       return `Diagrama 2.5D del inversor Huawei SUN2000 con 5 nodos en modo ${payload.simulation.moment}${payload.simulation.blackout ? " con respaldo UPS menor a 10 ms" : ""}, batería al ${payload.simulation.socPct} %`;
     case "bateria":
@@ -1573,14 +1586,17 @@ function buildDefaultAriaLabel(payload: ScenePayload): string {
   }
 }
 
-function buildFallbackSummary(payload: ScenePayload): {
+function buildFallbackSummary(
+  payload: ScenePayload,
+  panelWattsLabel: string,
+): {
   readonly title: string;
   readonly detail: string;
 } {
   switch (payload.tab) {
     case "paneles":
       return {
-        title: "Paneles Monocristalinos 585W+",
+        title: `Paneles Monocristalinos ${panelWattsLabel}`,
         detail: `${payload.simulation.panelCount} paneles · ${payload.simulation.availableWatts} W disponibles (${payload.simulation.season})`,
       };
     case "inversor":
@@ -1612,6 +1628,9 @@ function getInitialReducedMotion(): boolean {
 
 export function TecnologiasCanvas25D(props: TecnologiasCanvas25DProps) {
   const { tab, ariaLabel, className } = props;
+  const panelWattsLabel = usePanelWattsLabel();
+  const panelWattsLabelRef = useRef<string>(panelWattsLabel);
+  panelWattsLabelRef.current = panelWattsLabel;
   const payload: ScenePayload =
     props.tab === "paneles"
       ? { tab: "paneles", simulation: props.simulation }
@@ -1653,6 +1672,7 @@ export function TecnologiasCanvas25D(props: TecnologiasCanvas25DProps) {
       payloadRef.current,
       simTimeRef.current,
       reducedMotionRef.current,
+      panelWattsLabelRef.current,
     );
   }, []);
 
@@ -1829,10 +1849,13 @@ export function TecnologiasCanvas25D(props: TecnologiasCanvas25DProps) {
   // Redibuja inmediatamente cuando cambia pestaña o parámetros (incluido reduced-motion)
   useEffect(() => {
     renderFrame();
-  }, [props.tab, props.simulation, renderFrame]);
+  }, [props.tab, props.simulation, panelWattsLabel, renderFrame]);
 
-  const computedAriaLabel = ariaLabel ?? buildDefaultAriaLabel(payload);
-  const fallbackInfo = isFallback ? buildFallbackSummary(payload) : null;
+  const computedAriaLabel =
+    ariaLabel ?? buildDefaultAriaLabel(payload, panelWattsLabel);
+  const fallbackInfo = isFallback
+    ? buildFallbackSummary(payload, panelWattsLabel)
+    : null;
   const figureClassName = className
     ? `sw-tech-canvas-stage ${className}`
     : "sw-tech-canvas-stage";

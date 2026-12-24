@@ -560,8 +560,8 @@ describe("Rutas editoriales sin foto Hero, micro-interacciones hover y no-regres
       }
     });
 
-    it("/cotizador y /ingresar montan de inmediato sin nodos sw-reveal-text ni sw-scroll-reveal", () => {
-      const cotizador = render(<CotizadorPage />);
+    it("/cotizador y /ingresar montan de inmediato sin nodos sw-reveal-text ni sw-scroll-reveal", async () => {
+      const cotizador = render(await CotizadorPage());
       expect(
         cotizador.container.querySelectorAll(".sw-reveal-text"),
       ).toHaveLength(0);

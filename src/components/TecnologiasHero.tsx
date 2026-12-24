@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePanelWattsLabel } from "@/components/PanelWattsContext";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HERO_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
@@ -11,6 +12,7 @@ import "./tecnologias.css";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 export function TecnologiasHero() {
+  const panelWattsLabel = usePanelWattsLabel();
   const [imageError, setImageError] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
@@ -69,7 +71,7 @@ export function TecnologiasHero() {
         ) : (
           <div className="sw-tech-hero-fallback" aria-hidden="true">
             <div className="sw-tech-hero-fallback-badge">
-              Ecosistema fotovoltaico Panelios · 585W+ + Huawei SUN2000 + LUNA2000
+              Ecosistema fotovoltaico Panelios · {panelWattsLabel} + Huawei SUN2000 + LUNA2000
             </div>
           </div>
         )}

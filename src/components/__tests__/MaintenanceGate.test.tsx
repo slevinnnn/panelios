@@ -230,6 +230,6 @@ describe("MaintenanceGate y MaintenanceScreen (Spec 009 T5 — RF-29, RNF-1, RNF
     expect(layoutTsx).toMatch(/export\s+const\s+dynamic\s*=\s*["']force-dynamic["']/);
     expect(layoutTsx).toContain("<PageTransitionProvider>");
     expect(layoutTsx).toContain("<MaintenanceGate");
-    expect(layoutTsx).toContain("readPlatformConfigSync");
+    expect(layoutTsx).toContain("readPlatformConfig");
   });
 });

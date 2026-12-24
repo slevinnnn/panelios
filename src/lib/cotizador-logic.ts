@@ -67,6 +67,7 @@ export interface CotizadorRuntimePricing {
   readonly hybridOffGridPricePerKwp?: number;
   readonly batteryPriceClp?: number;
   readonly clpPerWatt?: number;
+  readonly panelWatts?: number;
   readonly tariffs?: Readonly<Partial<Record<UtilityKey, UtilityTariff>>>;
 }
 
@@ -145,8 +146,36 @@ export interface CotizacionPayload {
 
 export const TOTAL_STEPS = 7;
 export const MAX_PANELS = 20;
-export const STANDARD_PANEL_WATTS = 585;
-export const STANDARD_PANEL_LABEL = "Monocristalino Tier 1 585W+";
+export const PANEL_WATTS_MIN = 300;
+export const PANEL_WATTS_MAX = 1000;
+export const DEFAULT_PANEL_WATTS = 585;
+export const STANDARD_PANEL_WATTS = DEFAULT_PANEL_WATTS;
+export const STANDARD_PANEL_LABEL = `Monocristalino Tier 1 ${STANDARD_PANEL_WATTS}W+`;
+
+export function formatPanelWattsPlus(watts: number): string {
+  const safe = resolveValidPanelWatts(watts, DEFAULT_PANEL_WATTS);
+  return `${safe}W+`;
+}
+
+export function buildStandardPanelLabel(watts: number): string {
+  return `Monocristalino Tier 1 ${formatPanelWattsPlus(watts)}`;
+}
+
+export function resolveValidPanelWatts(
+  candidate: unknown,
+  fallback = DEFAULT_PANEL_WATTS
+): number {
+  if (
+    typeof candidate === "number" &&
+    Number.isFinite(candidate) &&
+    Number.isInteger(candidate) &&
+    candidate >= PANEL_WATTS_MIN &&
+    candidate <= PANEL_WATTS_MAX
+  ) {
+    return candidate;
+  }
+  return fallback;
+}
 
 export const DEFAULT_ON_GRID_PRICE_PER_KWP = 850000;
 export const DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP = 920000;
@@ -389,7 +418,10 @@ export function computeQuote(
   const wattsNeeded = input.billClp / clpPerWatt;
   const kwpNeeded = wattsNeeded / 1000;
   const isFullBlack = false;
-  const panelWatts = STANDARD_PANEL_WATTS;
+  const panelWatts = resolveValidPanelWatts(
+    runtimePricing?.panelWatts,
+    STANDARD_PANEL_WATTS
+  );
 
   const panels =
     input.billClp <= 0
@@ -398,7 +430,7 @@ export function computeQuote(
   const installedWatts = panels * panelWatts;
   const kwp = installedWatts / 1000;
   const estKwhMonth = Math.round(kwp * 126);
-  const panelType = STANDARD_PANEL_LABEL;
+  const panelType = buildStandardPanelLabel(panelWatts);
 
   // Inverter sizing
   let invKw = 3;

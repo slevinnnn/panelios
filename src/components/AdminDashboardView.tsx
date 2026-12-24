@@ -14,7 +14,11 @@ import {
   projectInitialQuoteForStats,
 } from "@/lib/admin-quotes-logic";
 import type { NormalizedQuote } from "@/lib/admin-types";
-import type { SystemType } from "@/lib/cotizador-logic";
+import {
+  DEFAULT_PANEL_WATTS,
+  formatPanelWattsPlus,
+  type SystemType,
+} from "@/lib/cotizador-logic";
 
 export type DashboardDatasetMode = "quotes" | "installations";
 
@@ -22,6 +26,7 @@ export interface AdminDashboardViewProps {
   quotes: readonly NormalizedQuote[];
   periodLabel?: string | null;
   totalHistoricalCount?: number;
+  panelWatts?: number;
 }
 
 const SOLUTION_COLORS: Readonly<Record<SystemType, string>> = {
@@ -60,6 +65,7 @@ function formatPct(value: number): string {
 export function AdminDashboardView({
   quotes,
   periodLabel = null,
+  panelWatts = DEFAULT_PANEL_WATTS,
 }: AdminDashboardViewProps) {
   const [datasetMode, setDatasetMode] = useState<DashboardDatasetMode>("quotes");
 
@@ -494,7 +500,8 @@ export function AdminDashboardView({
                 <div className="pnl-bar-row">
                   <div className="pnl-bar-meta">
                     <span className="pnl-bar-label">
-                      Prioridad rendimiento (1–5 · 585W+)
+                      Prioridad rendimiento (1–5 ·{" "}
+                      {formatPanelWattsPlus(panelWatts)})
                     </span>
                     <span className="pnl-bar-value tabular-num">
                       {stats.aestheticsBreakdown.standardCount} ·{" "}

@@ -14,7 +14,11 @@ import {
   type NormalizedQuote,
   type PaymentMethodOption,
 } from "@/lib/admin-types";
-import type { SystemType } from "@/lib/cotizador-logic";
+import {
+  DEFAULT_PANEL_WATTS,
+  resolveValidPanelWatts,
+  type SystemType,
+} from "@/lib/cotizador-logic";
 import { formatPostventaClp, toDateInputValue } from "@/lib/postventa-logic";
 
 export interface FinalProposalFormPayload {
@@ -54,6 +58,7 @@ export interface FinalProposalSaveResult {
 export interface AdminFinalProposalModalProps {
   mode: "edit" | "create" | null;
   quote: NormalizedQuote | null;
+  defaultPanelWatts?: number;
   onClose: () => void;
   onSaveDraft: (
     quoteId: string,
@@ -99,7 +104,12 @@ interface FormState {
 function buildInitialFormState(
   mode: "edit" | "create",
   quote: NormalizedQuote | null,
+  defaultPanelWatts = DEFAULT_PANEL_WATTS,
 ): FormState {
+  const safeDefaultWatts = resolveValidPanelWatts(
+    defaultPanelWatts,
+    DEFAULT_PANEL_WATTS,
+  );
   if (mode === "edit" && quote) {
     const proposal = quote.finalProposal;
     return {
@@ -116,7 +126,9 @@ function buildInitialFormState(
           : OFFICIAL_ROOF_LABELS[0],
       sistema: quote.sistema || "On-Grid",
       panels: quote.panels ? String(quote.panels) : "",
-      panelWatts: quote.panelWatts ? String(quote.panelWatts) : "585",
+      panelWatts: quote.panelWatts
+        ? String(quote.panelWatts)
+        : String(safeDefaultWatts),
       panelType: quote.panelType || "Monocristalino",
       kwp: quote.kwp ? String(quote.kwp) : "",
       estKwhMonth: quote.estKwhMonth ? String(quote.estKwhMonth) : "",
@@ -160,9 +172,9 @@ function buildInitialFormState(
     techo: OFFICIAL_ROOF_LABELS[0],
     sistema: "Híbrido",
     panels: "8",
-    panelWatts: "585",
+    panelWatts: String(safeDefaultWatts),
     panelType: "Monocristalino",
-    kwp: "4.68",
+    kwp: String(Math.round(((8 * safeDefaultWatts) / 1000) * 100) / 100),
     estKwhMonth: "640",
     inverterLabel: "Inversor Híbrido 5 kW",
     batteryCount: "1",
@@ -235,13 +247,14 @@ function buildPayloadFromForm(form: FormState): FinalProposalFormPayload {
 export function AdminFinalProposalModal({
   mode,
   quote,
+  defaultPanelWatts = DEFAULT_PANEL_WATTS,
   onClose,
   onSaveDraft,
   onGenerateFinal,
   onCreateManual,
 }: AdminFinalProposalModalProps) {
   const [form, setForm] = useState<FormState>(() =>
-    buildInitialFormState(mode ?? "create", quote),
+    buildInitialFormState(mode ?? "create", quote, defaultPanelWatts),
   );
   const [savingAction, setSavingAction] = useState<"draft" | "generate" | null>(
     null,
@@ -251,11 +264,11 @@ export function AdminFinalProposalModal({
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const isOpen = mode !== null && (mode === "create" || quote !== null);
-  const modalKey = `${mode ?? "closed"}:${quote?.id ?? "new"}`;
+  const modalKey = `${mode ?? "closed"}:${quote?.id ?? "new"}:${defaultPanelWatts}`;
 
   useEffect(() => {
     if (!mode) return;
-    setForm(buildInitialFormState(mode, quote));
+    setForm(buildInitialFormState(mode, quote, defaultPanelWatts));
     setSavingAction(null);
     setError(null);
     // Sync when opening a new quote or switching mode
@@ -297,7 +310,9 @@ export function AdminFinalProposalModal({
       const next = { ...prev, [key]: value };
       if (key === "panels" || key === "panelWatts") {
         const p = parseIntOrNull(next.panels);
-        const w = parseIntOrNull(next.panelWatts) ?? 585;
+        const w =
+          parseIntOrNull(next.panelWatts) ??
+          resolveValidPanelWatts(defaultPanelWatts, DEFAULT_PANEL_WATTS);
         if (p) {
           next.kwp = String(Math.round(((p * w) / 1000) * 100) / 100);
         }

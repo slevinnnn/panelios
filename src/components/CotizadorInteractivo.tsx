@@ -1506,7 +1506,9 @@ export function CotizadorInteractivo({
                   data-system="Off-Grid"
                   onClick={() => handleSelectSystem("Off-Grid")}
                 >
-                  <span className="opt-title">Off-Grid</span>
+                  <span className="opt-title">
+                    Off-Grid <span className="opt-tag">Autonomía total</span>
+                  </span>
                   <span className="opt-desc">
                     Independencia eléctrica total con inversor central y banco
                     de baterías.

@@ -38,6 +38,7 @@ interface PricingFormStrings {
   hybridOffGridPricePerKwp: string;
   batteryPriceClp: string;
   clpPerWatt: string;
+  panelWatts: string;
 }
 
 type TariffFormStrings = Record<
@@ -57,6 +58,7 @@ function toPricingStrings(pricing: PricingConfig): PricingFormStrings {
     hybridOffGridPricePerKwp: String(pricing.hybridOffGridPricePerKwp),
     batteryPriceClp: String(pricing.batteryPriceClp),
     clpPerWatt: String(pricing.clpPerWatt),
+    panelWatts: String(pricing.panelWatts),
   };
 }
 
@@ -173,6 +175,7 @@ export function AdminPricingView({
         ),
         batteryPriceClp: parseStrictDecimal(pricingFields.batteryPriceClp),
         clpPerWatt: parseStrictDecimal(pricingFields.clpPerWatt),
+        panelWatts: parseStrictDecimal(pricingFields.panelWatts),
       },
       tariffs: {
         Enel: {
@@ -440,6 +443,50 @@ export function AdminPricingView({
             {fieldErrors["pricing.clpPerWatt"] && (
               <p id="pnl-pricing-clpwatt-error" className="pnl-field-error">
                 {fieldErrors["pricing.clpPerWatt"]}
+              </p>
+            )}
+          </div>
+
+          <div className="pnl-form-field">
+            <label htmlFor="pnl-pricing-panelwatts" className="pnl-filter-label">
+              Potencia de paneles (W)
+            </label>
+            <input
+              id="pnl-pricing-panelwatts"
+              name="panelWatts"
+              type="text"
+              inputMode="numeric"
+              className="pnl-text-input tabular-num"
+              value={pricingFields.panelWatts}
+              disabled={isBusy}
+              aria-invalid={Boolean(fieldErrors["pricing.panelWatts"])}
+              aria-describedby={
+                fieldErrors["pricing.panelWatts"]
+                  ? "pnl-pricing-panelwatts-error"
+                  : "pnl-pricing-panelwatts-hint"
+              }
+              onChange={(event) =>
+                handlePricingChange("panelWatts", event.target.value)
+              }
+            />
+            <p
+              id="pnl-pricing-panelwatts-hint"
+              className="pnl-super-card-desc"
+              style={{ marginTop: 4, fontSize: "0.78rem" }}
+            >
+              Entero entre 300 y 1.000 W. Se aplica en vivo como{" "}
+              <strong className="tabular-num">
+                {Number.isInteger(parseStrictDecimal(pricingFields.panelWatts)) &&
+                parseStrictDecimal(pricingFields.panelWatts) >= 300 &&
+                parseStrictDecimal(pricingFields.panelWatts) <= 1000
+                  ? `${parseStrictDecimal(pricingFields.panelWatts)}W+`
+                  : "585W+"}
+              </strong>{" "}
+              en Soluciones, Tecnologías y Cotizador.
+            </p>
+            {fieldErrors["pricing.panelWatts"] && (
+              <p id="pnl-pricing-panelwatts-error" className="pnl-field-error">
+                {fieldErrors["pricing.panelWatts"]}
               </p>
             )}
           </div>

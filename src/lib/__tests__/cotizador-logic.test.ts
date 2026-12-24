@@ -720,4 +720,26 @@ describe("cotizador-logic — cálculo en vivo con parámetros personalizados (R
 
     expect(withInvalid).toEqual(baseline);
   });
+
+  it("computeQuote recalcula paneles, kWp y etiqueta usando panelWatts configurado en vivo", () => {
+    const input = {
+      billClp: 110000,
+      aesthetics: 5,
+      system: "On-Grid" as const,
+      roof: "teja-chilena" as const,
+      comuna: "Las Condes",
+      utility: "Enel" as const,
+    };
+
+    const q620 = computeQuote(input, { panelWatts: 620 });
+    expect(q620.panelWatts).toBe(620);
+    expect(q620.panelType).toBe("Monocristalino Tier 1 620W+");
+    // 110000 / 17.6 = 6250 W -> ceil(6250 / 620) = 11 paneles -> 6.82 kWp
+    expect(q620.panels).toBe(11);
+    expect(q620.kwp).toBeCloseTo(6.82, 2);
+
+    // Valores fuera de rango caen al valor estándar 585W
+    const qInvalid = computeQuote(input, { panelWatts: 250 });
+    expect(qInvalid.panelWatts).toBe(585);
+  });
 });

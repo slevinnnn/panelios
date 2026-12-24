@@ -14,9 +14,11 @@ import {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowRight, CloudRain, Minus, Plus, Sun } from "lucide-react";
+import { usePanelWatts } from "@/components/PanelWattsContext";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TecnologiasCanvas25D } from "@/components/TecnologiasCanvas25D";
+import { formatPanelWattsPlus } from "@/lib/cotizador-logic";
 import {
   CapacitySegmentMeter,
   HeroFloatingSlider,
@@ -326,12 +328,14 @@ interface SolarCurveChartProps {
   readonly points: readonly SolarCurvePoint[];
   readonly season: SeasonKey;
   readonly panelCount: number;
+  readonly panelWatts: number;
 }
 
 function SolarCurveChart({
   points,
   season,
   panelCount,
+  panelWatts,
 }: SolarCurveChartProps) {
   const width = 360;
   const height = 122;
@@ -343,7 +347,7 @@ function SolarCurveChart({
   const plotH = height - padTop - padBottom;
 
   const peakSummer = Math.max(
-    585,
+    panelWatts,
     ...points.map((point) => point.summerWatts),
   );
   const peakWinter = Math.max(
@@ -550,15 +554,24 @@ export function TecnologiasLab() {
     setFailedImages((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   }, []);
 
+  const panelWatts = usePanelWatts();
+  const panelWattsLabel = formatPanelWattsPlus(panelWatts);
+
   // Resultados deterministas memorizados
   const panelsSim = useMemo(
-    () => computePanelsSimulation(panelsCount, panelsSeason, panelsAppliances),
-    [panelsCount, panelsSeason, panelsAppliances],
+    () =>
+      computePanelsSimulation(
+        panelsCount,
+        panelsSeason,
+        panelsAppliances,
+        panelWatts,
+      ),
+    [panelsCount, panelsSeason, panelsAppliances, panelWatts],
   );
 
   const solarCurvePoints = useMemo(
-    () => computeSolarCurvePoints(panelsCount),
-    [panelsCount],
+    () => computeSolarCurvePoints(panelsCount, panelWatts),
+    [panelsCount, panelWatts],
   );
 
   const inverterSim = useMemo(
@@ -567,8 +580,9 @@ export function TecnologiasLab() {
         inverterMoment,
         inverterReservePct,
         inverterBlackout,
+        panelWatts,
       ),
-    [inverterMoment, inverterReservePct, inverterBlackout],
+    [inverterMoment, inverterReservePct, inverterBlackout, panelWatts],
   );
 
   const batterySim = useMemo(
@@ -581,7 +595,29 @@ export function TecnologiasLab() {
     [anchorStressPct, anchorHotspotId],
   );
 
-  const activeProduct = TECH_CATALOG[activeTab];
+  const activeProduct = useMemo(() => {
+    const base = TECH_CATALOG[activeTab];
+    if (activeTab !== "paneles") return base;
+    return {
+      ...base,
+      modelName: `Paneles Monocristalinos ${panelWattsLabel}`,
+      bentoMetrics: [
+        { ...base.bentoMetrics[0], value: panelWattsLabel },
+        base.bentoMetrics[1],
+        base.bentoMetrics[2],
+        base.bentoMetrics[3],
+      ] as typeof base.bentoMetrics,
+      specSheet: base.specSheet.map((row) => {
+        if (row.label === "Modelo") {
+          return { ...row, value: `Paneles Monocristalinos ${panelWattsLabel}` };
+        }
+        if (row.label === "Potencia máxima nominal (Pmax)") {
+          return { ...row, value: `${panelWattsLabel} (condiciones STC)` };
+        }
+        return row;
+      }),
+    };
+  }, [activeTab, panelWattsLabel]);
 
   const activeTabIndex = TECH_TAB_KEYS.indexOf(activeTab);
   const pointerOrKeyboardExpanded = resolveAccordionExpandedIndex(
@@ -1079,7 +1115,7 @@ export function TecnologiasLab() {
                           className="sw-tech-img-fallback"
                           aria-hidden="true"
                         >
-                          <span>Panel Monocristalino 585W+</span>
+                          <span>Panel Monocristalino {panelWattsLabel}</span>
                         </div>
                       )}
                     </div>
@@ -1090,7 +1126,7 @@ export function TecnologiasLab() {
                           htmlFor="panels-count-slider"
                           className="sw-tech-control-label"
                         >
-                          Cantidad de paneles 585W+
+                          Cantidad de paneles {panelWattsLabel}
                         </label>
                         <span className="sw-tech-control-value tabular-num">
                           {panelsSim.panelCount} / {PANEL_MAX_COUNT}
@@ -1167,6 +1203,7 @@ export function TecnologiasLab() {
                       points={solarCurvePoints}
                       season={panelsSeason}
                       panelCount={panelsSim.panelCount}
+                      panelWatts={panelWatts}
                     />
 
                     <div className="sw-tech-kpi-strip">
@@ -1626,6 +1663,7 @@ export function TecnologiasLab() {
                       points={solarCurvePoints}
                       season={panelsSeason}
                       panelCount={panelsSim.panelCount}
+                      panelWatts={panelWatts}
                     />
 
                     <div className="sw-tech-kpi-strip">

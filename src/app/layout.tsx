@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { PageTransitionProvider } from "@/components/PageTransitionProvider";
-import { readPlatformConfigSync } from "@/lib/server/admin-storage";
+import { PanelWattsProvider } from "@/components/PanelWattsContext";
+import { readPlatformConfig } from "@/lib/server/admin-storage";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -22,23 +23,25 @@ export const metadata: Metadata = {
     "Panelios diseña e instala paneles solares residenciales integrados a la arquitectura de tu casa con respaldo inteligente en Chile. Cotiza en línea en pesos chilenos.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const config = readPlatformConfigSync();
+  const config = await readPlatformConfig();
 
   return (
     <html lang="es-CL" className={hostGrotesk.variable}>
       <body>
-        <PageTransitionProvider>
-          <MaintenanceGate
-            initialMaintenanceMode={config.switches.maintenanceMode}
-          >
-            {children}
-          </MaintenanceGate>
-        </PageTransitionProvider>
+        <PanelWattsProvider initialPanelWatts={config.pricing.panelWatts}>
+          <PageTransitionProvider>
+            <MaintenanceGate
+              initialMaintenanceMode={config.switches.maintenanceMode}
+            >
+              {children}
+            </MaintenanceGate>
+          </PageTransitionProvider>
+        </PanelWattsProvider>
       </body>
     </html>
   );

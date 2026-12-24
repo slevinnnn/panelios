@@ -984,6 +984,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
         hybridOffGridPricePerKwp: 1100000,
         batteryPriceClp: 1500000,
         clpPerWatt: 20,
+        panelWatts: 585,
       };
       config.tariffs.Enel = {
         name: "Enel Distribución",

@@ -224,7 +224,7 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
         expect(spec.installSteps.map((step) => step.title)).toEqual([
           "Cotización online",
           "Visita técnica",
-          "Instalación en 1–2 días",
+          "Instalación en 2–4 días",
           "Puesta en marcha y ahorro",
         ]);
         for (const step of spec.installSteps) {

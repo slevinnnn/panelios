@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { usePanelWatts } from "@/components/PanelWattsContext";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { formatPanelWattsPlus } from "@/lib/cotizador-logic";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
 import type {
   SolutionIncludeItem,
@@ -105,6 +107,17 @@ function resolveArchunTone(index: number): "dark" | "light" | "accent" {
 }
 
 export function SolutionIncludesBento({ includes }: SolutionIncludesBentoProps) {
+  const panelWatts = usePanelWatts();
+  const resolvedItems = includes.items.map((item) =>
+    item.iconId === "panels"
+      ? {
+          ...item,
+          countTo: panelWatts,
+          figureDisplay: formatPanelWattsPlus(panelWatts),
+        }
+      : item,
+  );
+
   return (
     <section
       className="solution-includes-section"
@@ -138,7 +151,7 @@ export function SolutionIncludesBento({ includes }: SolutionIncludesBentoProps) 
           staggerIndex={0}
         >
           <ul className="solution-includes-grid" aria-label={includes.heading}>
-            {includes.items.map((item, index) => (
+            {resolvedItems.map((item, index) => (
               <li
                 key={item.id}
                 className="solution-include-card"

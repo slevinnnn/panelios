@@ -52,8 +52,8 @@ describe("src/app/cotizador/page.tsx — Server Component, metadata y retiro de 
     expect(String(metadata.description)).not.toMatch(/solar\s*wave/i);
   });
 
-  it("renderiza <CotizadorPage /> montando .panelios-cotizador-root + .app-shell sin Navbar ni Footer externos (RF-2)", () => {
-    const { container } = render(<CotizadorPage />);
+  it("renderiza <CotizadorPage /> montando .panelios-cotizador-root + .app-shell sin Navbar ni Footer externos (RF-2)", async () => {
+    const { container } = render(await CotizadorPage());
 
     const root = container.querySelector(".panelios-cotizador-root");
     expect(root).not.toBeNull();
@@ -108,7 +108,7 @@ describe("src/app/cotizador/page.tsx — Server Component, metadata y retiro de 
       }
     });
 
-    it("exporta dynamic = 'force-dynamic' y lee switches persistidos en PANELIOS_DATA_DIR", () => {
+    it("exporta dynamic = 'force-dynamic' y lee switches persistidos en PANELIOS_DATA_DIR", async () => {
       expect(dynamic).toBe("force-dynamic");
 
       tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "panelios-cotizador-page-"));
@@ -122,7 +122,7 @@ describe("src/app/cotizador/page.tsx — Server Component, metadata y retiro de 
         "utf8",
       );
 
-      const { container } = render(<CotizadorPage />);
+      const { container } = render(await CotizadorPage());
       expect(
         container.querySelector('[data-maintenance-screen="cotizador-paused"]'),
       ).not.toBeNull();

@@ -502,7 +502,10 @@ export function AdminPanelApp({
     }
   }
 
-  function notifyPlatformConfigUpdated(nextSwitches: PlatformSwitches) {
+  function notifyPlatformConfigUpdated(
+    nextSwitches: PlatformSwitches,
+    panelWatts?: number,
+  ) {
     if (typeof window === "undefined") return;
     window.dispatchEvent(
       new CustomEvent("panelios:platform-config-updated", {
@@ -510,6 +513,7 @@ export function AdminPanelApp({
           maintenanceMode: nextSwitches.maintenanceMode,
           cotizadorActive: nextSwitches.cotizadorActive,
           showPricesToClient: nextSwitches.showPricesToClient,
+          ...(panelWatts !== undefined ? { panelWatts } : {}),
         },
       }),
     );
@@ -1745,7 +1749,10 @@ export function AdminPanelApp({
       }
 
       setConfig(body.config);
-      notifyPlatformConfigUpdated(body.config.switches);
+      notifyPlatformConfigUpdated(
+        body.config.switches,
+        body.config.pricing.panelWatts,
+      );
       void refreshAudit();
       return { ok: true, config: body.config };
     } catch {
@@ -1800,7 +1807,10 @@ export function AdminPanelApp({
       }
 
       setConfig(body.config);
-      notifyPlatformConfigUpdated(body.config.switches);
+      notifyPlatformConfigUpdated(
+        body.config.switches,
+        body.config.pricing.panelWatts,
+      );
       void refreshAudit();
       return { ok: true, config: body.config };
     } catch {
@@ -2391,6 +2401,7 @@ export function AdminPanelApp({
               quotes={periodQuotes}
               periodLabel={periodLabel}
               totalHistoricalCount={quotes.length}
+              panelWatts={config.pricing.panelWatts}
             />
           )}
 
@@ -2479,6 +2490,7 @@ export function AdminPanelApp({
       <AdminFinalProposalModal
         mode={proposalModalMode}
         quote={proposalTargetQuote}
+        defaultPanelWatts={config.pricing.panelWatts}
         onClose={handleCloseProposalModal}
         onSaveDraft={handleSaveProposalDraft}
         onGenerateFinal={handleGenerateFinalProposal}

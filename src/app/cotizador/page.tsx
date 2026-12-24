@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CotizadorInteractivo } from "@/components/CotizadorInteractivo";
-import { readPlatformConfigSync } from "@/lib/server/admin-storage";
+import { readPlatformConfig } from "@/lib/server/admin-storage";
 import "./cotizador.css";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     "Configura tu casa solar Panelios paso a paso con vista 2.5D en vivo, ubicación satelital y cálculo estimado inmediato en CLP.",
 };
 
-export default function CotizadorPage() {
-  const config = readPlatformConfigSync();
+export default async function CotizadorPage() {
+  const config = await readPlatformConfig();
   return <CotizadorInteractivo initialConfig={config} />;
 }

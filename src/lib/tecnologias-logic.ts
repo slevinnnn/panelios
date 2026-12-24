@@ -165,20 +165,28 @@ export function computePanelsSimulationFromLoad(
   panelCount: number,
   season: SeasonKey,
   rawLoadWatts: number,
+  ratedPanelWatts: number = PANEL_RATED_WATTS,
 ): PanelsSimulationResult {
   const count = clampPanelCount(panelCount);
+  const safeRatedWatts =
+    Number.isFinite(ratedPanelWatts) && ratedPanelWatts >= 300 && ratedPanelWatts <= 1000
+      ? Math.round(ratedPanelWatts)
+      : PANEL_RATED_WATTS;
+  const scale = safeRatedWatts / PANEL_RATED_WATTS;
   const activeLoadWatts =
     Number.isFinite(rawLoadWatts) && rawLoadWatts > 0 ? Math.round(rawLoadWatts) : 0;
 
-  const installedWatts = count * PANEL_RATED_WATTS;
+  const installedWatts = count * safeRatedWatts;
   const peakSunHours =
     season === "verano" ? SUMMER_PEAK_SUN_HOURS : WINTER_PEAK_SUN_HOURS;
   const dailyKwhPerPanel =
-    season === "verano" ? SUMMER_DAILY_KWH_PER_PANEL : WINTER_DAILY_KWH_PER_PANEL;
+    (season === "verano"
+      ? SUMMER_DAILY_KWH_PER_PANEL
+      : WINTER_DAILY_KWH_PER_PANEL) * scale;
   const dailyKwh = Math.round(count * dailyKwhPerPanel * 100) / 100;
 
   const wattsPerPanel =
-    season === "verano" ? PANEL_RATED_WATTS : PANEL_RATED_WATTS * WINTER_POWER_FACTOR;
+    season === "verano" ? safeRatedWatts : safeRatedWatts * WINTER_POWER_FACTOR;
   const availableWatts =
     season === "verano"
       ? installedWatts
@@ -279,19 +287,32 @@ export function computePanelsSimulation(
   panelCount: number,
   season: SeasonKey,
   activeAppliances: readonly string[] | ApplianceQuantities,
+  ratedPanelWatts: number = PANEL_RATED_WATTS,
 ): PanelsSimulationResult {
   const qtyMap = normalizeApplianceQuantities(activeAppliances);
   const activeLoadWatts = PANEL_APPLIANCES.reduce(
     (sum, item) => sum + item.watts * (qtyMap[item.id] ?? 0),
     0,
   );
-  return computePanelsSimulationFromLoad(panelCount, season, activeLoadWatts);
+  return computePanelsSimulationFromLoad(
+    panelCount,
+    season,
+    activeLoadWatts,
+    ratedPanelWatts,
+  );
 }
 
-export function computeSolarCurvePoints(panelCount: number): SolarCurvePoint[] {
+export function computeSolarCurvePoints(
+  panelCount: number,
+  ratedPanelWatts: number = PANEL_RATED_WATTS,
+): SolarCurvePoint[] {
   const count = clampPanelCount(panelCount);
-  const peakSummer = count * PANEL_RATED_WATTS;
-  const peakWinter = count * PANEL_RATED_WATTS * WINTER_POWER_FACTOR;
+  const safeRatedWatts =
+    Number.isFinite(ratedPanelWatts) && ratedPanelWatts >= 300 && ratedPanelWatts <= 1000
+      ? Math.round(ratedPanelWatts)
+      : PANEL_RATED_WATTS;
+  const peakSummer = count * safeRatedWatts;
+  const peakWinter = count * safeRatedWatts * WINTER_POWER_FACTOR;
   const points: SolarCurvePoint[] = [];
 
   for (let hour = 7; hour <= 19; hour += 1) {
@@ -325,8 +346,13 @@ export function computeInverterSimulation(
   moment: InverterMoment,
   reservePct: number,
   blackout: boolean,
+  ratedPanelWatts: number = PANEL_RATED_WATTS,
 ): InverterSimulationResult {
   const reserve = clampReservePct(reservePct);
+  const safeRatedWatts =
+    Number.isFinite(ratedPanelWatts) && ratedPanelWatts >= 300 && ratedPanelWatts <= 1000
+      ? Math.round(ratedPanelWatts)
+      : PANEL_RATED_WATTS;
 
   if (blackout) {
     const socPct = Math.max(12, reserve - 6);
@@ -347,8 +373,7 @@ export function computeInverterSimulation(
           gridToInverter: false,
         },
         bannerTitle: "Corte de luz — Respaldo instantáneo (< 10 ms)",
-        bannerMessage:
-          "Red eléctrica desconectada. Tus paneles 585W+ y la batería Huawei LUNA2000 sostienen tu hogar sin interrupciones.",
+        bannerMessage: `Red eléctrica desconectada. Tus paneles ${safeRatedWatts}W+ y la batería Huawei LUNA2000 sostienen tu hogar sin interrupciones.`,
       };
     }
 

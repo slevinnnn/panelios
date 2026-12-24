@@ -247,7 +247,7 @@ function createInstallSteps(
       id: "instalacion",
       stepNumber: "03",
       iconId: "wrench",
-      title: "Instalación en 1–2 días",
+      title: "Instalación en 2–4 días",
       description: step3Description,
       tag: "Montaje llave en mano",
       imageSrc: "/assets/solution-steps/step-3-instalacion.jpg",
@@ -458,7 +458,7 @@ export const SOLUTIONS_CATALOG: Readonly<
         id: "og-faq-3",
         question: "¿Cuánto demora el montaje y la conexión con la distribuidora?",
         answer:
-          "La instalación en techo toma 1 a 2 días; luego gestionamos los trámites normativos y el cambio de medidor con tu distribuidora.",
+          "La instalación en techo toma 2 a 4 días; luego gestionamos los trámites normativos y el cambio de medidor con tu distribuidora.",
       },
       {
         id: "og-faq-4",

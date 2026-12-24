@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { usePanelWattsLabel } from "@/components/PanelWattsContext";
 import { PostventaServiceShowcase } from "@/components/PostventaServiceShowcase";
 import {
   POSTVENTA_INCLUDED_SERVICES,
@@ -45,6 +46,7 @@ export function PostventaPortalPanel({
   const baseId = useId();
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
+  const defaultPanelWattsLabel = usePanelWattsLabel();
 
   const [portal, setPortal] =
     useState<PublicPostventaPortalRecord>(initialPortal);
@@ -244,7 +246,7 @@ export function PostventaPortalPanel({
                     ? portal.panelWatts >= 585
                       ? `${portal.panelWatts}W+`
                       : `${portal.panelWatts} W`
-                    : "585W+"}
+                    : defaultPanelWattsLabel}
                 </span>
                 <span className="sw-pv-spec-detail">
                   {portal.panelType ?? "Monocristalino Tier-1"}
@@ -554,8 +556,7 @@ export function PostventaPortalPanel({
                     Solicitar un servicio
                   </h2>
                   <p className="sw-pv-modal-sub">
-                    N° de venta {portal.saleId} · {portal.panels}{" "}
-                    {portal.panels === 1 ? "panel" : "paneles"}
+                    N° de venta {portal.saleId}
                   </p>
                 </div>
 
@@ -616,7 +617,7 @@ export function PostventaPortalPanel({
                       <div className="sw-pv-price-reveal-label">
                         {selectedService === "Visita de Revisión Técnica"
                           ? "Visita de Revisión Técnica"
-                          : `Mantención Preventiva (${portal.panels} paneles · tramo ${portal.maintenanceTierLabel})`}
+                          : "Mantención Preventiva"}
                       </div>
                       <div className="sw-pv-price-reveal-note">
                         {selectedService === "Visita de Revisión Técnica"

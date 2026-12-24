@@ -3,6 +3,9 @@ import {
   DEFAULT_CLP_PER_WATT,
   DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP,
   DEFAULT_ON_GRID_PRICE_PER_KWP,
+  DEFAULT_PANEL_WATTS,
+  PANEL_WATTS_MAX,
+  PANEL_WATTS_MIN,
   UTILITY_TARIFFS,
   type CotizadorRuntimePricing,
   type UtilityKey,
@@ -23,6 +26,7 @@ export const DEFAULT_PRICING_CONFIG: Readonly<PricingConfig> = Object.freeze({
   hybridOffGridPricePerKwp: DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP,
   batteryPriceClp: DEFAULT_BATTERY_PRICE_CLP,
   clpPerWatt: DEFAULT_CLP_PER_WATT,
+  panelWatts: DEFAULT_PANEL_WATTS,
 });
 
 // Tarifas reguladas vigentes Nov 2026 (Gran Santiago):
@@ -138,7 +142,9 @@ export function validatePricingAndTariffs(
     errors.tariffs = "Falta la tabla de tarifas eléctricas.";
   }
 
-  const pricingLabels: Readonly<Record<keyof PricingConfig, string>> = {
+  const pricingLabels: Readonly<
+    Record<Exclude<keyof PricingConfig, "panelWatts">, string>
+  > = {
     onGridPricePerKwp: "On-Grid (CLP / kWp)",
     hybridOffGridPricePerKwp: "Híbrido / Off-Grid (CLP / kWp)",
     batteryPriceClp: "Precio batería 6 kWp (CLP)",
@@ -149,7 +155,7 @@ export function validatePricingAndTariffs(
 
   if (rawPricing) {
     for (const field of Object.keys(pricingLabels) as Array<
-      keyof PricingConfig
+      Exclude<keyof PricingConfig, "panelWatts">
     >) {
       const value = rawPricing[field];
       if (!isStrictPositiveNumber(value)) {
@@ -157,6 +163,22 @@ export function validatePricingAndTariffs(
           `${pricingLabels[field]} debe ser un número mayor que 0.`;
       } else {
         validatedPricing[field] = value;
+      }
+    }
+
+    if (rawPricing.panelWatts !== undefined) {
+      const watts = rawPricing.panelWatts;
+      if (
+        typeof watts !== "number" ||
+        !Number.isFinite(watts) ||
+        !Number.isInteger(watts) ||
+        watts < PANEL_WATTS_MIN ||
+        watts > PANEL_WATTS_MAX
+      ) {
+        errors["pricing.panelWatts"] =
+          `Potencia de paneles (W) debe ser un número entero entre ${PANEL_WATTS_MIN} y ${PANEL_WATTS_MAX} W.`;
+      } else {
+        validatedPricing.panelWatts = watts;
       }
     }
   }
@@ -255,6 +277,7 @@ export function buildCotizadorRuntimePricing(
     hybridOffGridPricePerKwp: config.pricing.hybridOffGridPricePerKwp,
     batteryPriceClp: config.pricing.batteryPriceClp,
     clpPerWatt: config.pricing.clpPerWatt,
+    panelWatts: config.pricing.panelWatts,
     tariffs: buildEffectiveUtilityTariffs(config.tariffs),
   };
 }
@@ -276,6 +299,15 @@ export function normalizePlatformConfig(raw: unknown): PlatformConfig {
     }
     if (isStrictPositiveNumber(raw.pricing.clpPerWatt)) {
       base.pricing.clpPerWatt = raw.pricing.clpPerWatt;
+    }
+    if (
+      typeof raw.pricing.panelWatts === "number" &&
+      Number.isFinite(raw.pricing.panelWatts) &&
+      Number.isInteger(raw.pricing.panelWatts) &&
+      raw.pricing.panelWatts >= PANEL_WATTS_MIN &&
+      raw.pricing.panelWatts <= PANEL_WATTS_MAX
+    ) {
+      base.pricing.panelWatts = raw.pricing.panelWatts;
     }
   }
 

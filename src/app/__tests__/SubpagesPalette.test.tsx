@@ -293,8 +293,8 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
     expect(cssBlock(globalsCss, "body")).toMatch(/overflow-x:\s*clip/i);
   });
 
-  it("renderiza layout split-screen 50/50 encapsulado sin Navbar ni Footer y con lockups PANELIOS hacia /", () => {
-    const { container } = render(<CotizadorPage />);
+  it("renderiza layout split-screen 50/50 encapsulado sin Navbar ni Footer y con lockups PANELIOS hacia /", async () => {
+    const { container } = render(await CotizadorPage());
 
     expect(container.querySelector(".panelios-cotizador-root")).not.toBeNull();
     expect(container.querySelector(".app-shell")).not.toBeNull();
@@ -321,7 +321,7 @@ describe("Cotizador · Panelios Interactivo 50/50 Split-Screen (Spec 007 — RF-
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const { container } = render(<CotizadorPage />);
+    const { container } = render(await CotizadorPage());
     const nextBtn = container.querySelector<HTMLButtonElement>("#nextBtn")!;
     const backBtn = container.querySelector<HTMLButtonElement>("#backBtn")!;
 
@@ -524,7 +524,7 @@ describe("Rebranding integral Panelios y folio PNL- en subpáginas y documentaci
   it("Cotizador usa marca Panelios en lockup, Paso 7 y confirmación sin bloquear si falla /api/cotizaciones, con 0 menciones a Solar Wave ni SW-", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
 
-    const { container } = render(<CotizadorPage />);
+    const { container } = render(await CotizadorPage());
     const nextBtn = container.querySelector<HTMLButtonElement>("#nextBtn")!;
 
     expect(container.textContent).toContain("PANELIOS");
