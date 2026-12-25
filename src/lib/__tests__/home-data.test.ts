@@ -304,14 +304,14 @@ describe("home-data", () => {
           previewImageSrc: "/assets/solutions/on-grid-1.jpg",
         },
         {
-          title: "Off-Grid",
-          href: "/soluciones/off-grid",
-          previewImageSrc: "/assets/solutions/off-grid-1.jpg",
-        },
-        {
           title: "Híbrido",
           href: "/soluciones/hibrido",
           previewImageSrc: "/assets/solutions/hibrido-1.jpg",
+        },
+        {
+          title: "Off-Grid",
+          href: "/soluciones/off-grid",
+          previewImageSrc: "/assets/solutions/off-grid-1.jpg",
         },
       ]);
 

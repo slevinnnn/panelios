@@ -1,0 +1,246 @@
+/* ==========================================================================
+   Panelios — AccordionGallery (estilo React Bits + GSAP, Vanilla CSS puro)
+   Paneles Flexbox reales con border-radius nativo (sin recortes ni jitter)
+   Paleta Platino & Aqua Volt (#0b1526, #2a7d81, #85ced1, #edf1f4, #ffffff)
+   ========================================================================== */
+
+.ag-gallery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  height: clamp(440px, 60vh, 620px);
+}
+
+.ag-panel-item {
+  flex-grow: 1;
+  flex-basis: 0%;
+  flex-shrink: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+}
+
+.ag-panel-item[data-default-active="true"] {
+  flex-grow: 3.15;
+}
+
+.ag-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #0b1526;
+  color: #ffffff;
+  text-decoration: none;
+  isolation: isolate;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ag-panel:focus-visible {
+  outline: 2px solid var(--accent-electric, #2a7d81);
+  outline-offset: 3px;
+}
+
+.ag-panel-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: #0b1526;
+  pointer-events: none;
+}
+
+.ag-panel-media--fallback {
+  background: linear-gradient(
+    135deg,
+    var(--home-dark-elevated, #142026) 0%,
+    var(--home-dark-band, #0c1317) 100%
+  );
+}
+
+.ag-panel-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ag-panel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 21, 38, 0.1) 20%,
+    rgba(11, 21, 38, 0.46) 62%,
+    rgba(11, 21, 38, 0.9) 100%
+  );
+  transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-panel-item:not(.is-active) .ag-panel-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 21, 38, 0.24) 16%,
+    rgba(11, 21, 38, 0.58) 64%,
+    rgba(11, 21, 38, 0.92) 100%
+  );
+}
+
+.ag-panel-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: clamp(22px, 2.4vw, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.ag-panel-accent {
+  display: block;
+  width: 32px;
+  height: 3px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background-color: var(--accent-aqua, #85ced1);
+  transform-origin: left center;
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition:
+    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-panel-item.is-active .ag-panel-accent {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.ag-panel-title {
+  margin: 0;
+  font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(1.35rem, 2.1vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(11, 21, 38, 0.35);
+  white-space: nowrap;
+}
+
+.ag-panel-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  width: 100%;
+  max-width: 44ch;
+  overflow: hidden;
+  transition:
+    grid-template-rows 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-panel-details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ag-panel-item.is-active .ag-panel-details {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 12px;
+  transition:
+    grid-template-rows 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+    margin-top 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag-panel-desc {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.54;
+  color: #edf1f4;
+  max-width: 44ch;
+}
+
+.ag-panel-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #85ced1;
+}
+
+.ag-panel-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 220ms cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.ag-panel-item.is-active .ag-panel:hover .ag-panel-arrow {
+  transform: translate3d(2px, -2px, 0);
+}
+
+/* Adaptación móvil y pantallas táctiles: tarjetas apiladas limpias y siempre legibles */
+@media (max-width: 899px) {
+  .ag-gallery {
+    flex-direction: column;
+    height: auto;
+    gap: 16px;
+  }
+
+  .ag-panel-item {
+    flex-basis: auto;
+    flex-grow: 0 !important;
+    height: auto;
+  }
+
+  .ag-panel {
+    min-height: 290px;
+  }
+
+  .ag-panel-accent {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .ag-panel-title {
+    white-space: normal;
+  }
+
+  .ag-panel-details {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-panel,
+  .ag-panel-scrim,
+  .ag-panel-accent,
+  .ag-panel-details,
+  .ag-panel-arrow {
+    transition: none;
+  }
+}

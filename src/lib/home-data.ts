@@ -247,20 +247,20 @@ export const HOME_SOLUTIONS: HomeSolutionsContent = {
       previewImageSrc: SOLUTIONS_CATALOG["on-grid"].hero.slides[0].src,
     },
     {
-      id: "off-grid",
-      title: "Off-Grid",
-      description:
-        "Autonomía energética con banco de baterías para parcelas y casas rurales donde la red eléctrica no llega o resulta inestable.",
-      href: "/soluciones/off-grid",
-      previewImageSrc: SOLUTIONS_CATALOG["off-grid"].hero.slides[0].src,
-    },
-    {
       id: "hibrido",
       title: "Híbrido",
       description:
         "Combina conexión a la red y almacenamiento en baterías para mantener los consumos esenciales de tu hogar ante cortes de suministro.",
       href: "/soluciones/hibrido",
       previewImageSrc: SOLUTIONS_CATALOG.hibrido.hero.slides[0].src,
+    },
+    {
+      id: "off-grid",
+      title: "Off-Grid",
+      description:
+        "Autonomía energética con banco de baterías para parcelas y casas rurales donde la red eléctrica no llega o resulta inestable.",
+      href: "/soluciones/off-grid",
+      previewImageSrc: SOLUTIONS_CATALOG["off-grid"].hero.slides[0].src,
     },
   ],
 };

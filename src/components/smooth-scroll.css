@@ -1,0 +1,8 @@
+@import "lenis/dist/lenis.css";
+
+/* Cuando Lenis gestiona el desplazamiento suave, desactivar el smooth-scroll CSS
+   nativo evita conflictos y micro-tirones en cada frame de animación. */
+html.lenis,
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}

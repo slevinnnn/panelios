@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { PageTransitionProvider } from "@/components/PageTransitionProvider";
 import { PanelWattsProvider } from "@/components/PanelWattsContext";
+import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
 import { readPlatformConfig } from "@/lib/server/admin-storage";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({
       <body>
         <PanelWattsProvider initialPanelWatts={config.pricing.panelWatts}>
           <PageTransitionProvider>
+            <SmoothScrollProvider />
             <MaintenanceGate
               initialMaintenanceMode={config.switches.maintenanceMode}
             >

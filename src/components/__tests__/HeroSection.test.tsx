@@ -236,14 +236,19 @@ describe("HeroSection (RF-2 a RF-7, RF-13, RF-18, RNF-1 a RNF-4, CL-1 a CL-3, CL
     });
     expect(bars[0]).toHaveClass("active");
 
+    const readFillPercent = (el: HTMLElement): number => {
+      const match = /scaleX\(([^)]+)\)/.exec(el.style.transform);
+      return match ? Number.parseFloat(match[1]) * 100 : Number.NaN;
+    };
+
     // Primer frame establece baseline (dt = 0)
     flushRaf(1000);
-    expect(fills[0].style.width).toBe("0%");
+    expect(readFillPercent(fills[0])).toBeCloseTo(0, 2);
 
     // Un salto grande (5000 ms) se acota a dt <= 100 ms
     flushRaf(6000);
     expect(slides[0]).toHaveClass("active");
-    expect(Number.parseFloat(fills[0].style.width)).toBeCloseTo((100 / 5200) * 100, 2);
+    expect(readFillPercent(fills[0])).toBeCloseTo((100 / 5200) * 100, 2);
 
     // Completar los 51 ticks restantes de 100 ms para llegar a 5200 ms y pasar a slide 1
     let now = 6000;
@@ -255,9 +260,9 @@ describe("HeroSection (RF-2 a RF-7, RF-13, RF-18, RNF-1 a RNF-4, CL-1 a CL-3, CL
     expect(slides[1]).toHaveClass("active");
     expect(slides[0]).not.toHaveClass("active");
     expect(bars[1]).toHaveClass("active");
-    expect(fills[0].style.width).toBe("100%");
-    expect(fills[1].style.width).toBe("0%");
-    expect(fills[2].style.width).toBe("0%");
+    expect(readFillPercent(fills[0])).toBeCloseTo(100, 2);
+    expect(readFillPercent(fills[1])).toBeCloseTo(0, 2);
+    expect(readFillPercent(fills[2])).toBeCloseTo(0, 2);
 
     // Avanzar 5 diapositivas más (5 × 52 ticks de 100 ms) para verificar el retorno cíclico 6 → 1
     for (let i = 0; i < 5 * 52; i += 1) {
@@ -267,10 +272,15 @@ describe("HeroSection (RF-2 a RF-7, RF-13, RF-18, RNF-1 a RNF-4, CL-1 a CL-3, CL
 
     expect(slides[0]).toHaveClass("active");
     expect(bars[0]).toHaveClass("active");
-    expect(fills[0].style.width).toBe("0%");
+    expect(readFillPercent(fills[0])).toBeCloseTo(0, 2);
   });
 
   it("permite seleccionar cualquier diapositiva vía .slide-bar y alternar pausa/reanudación con .pause-btn (RF-6)", async () => {
+    const readFillPercent = (el: HTMLElement): number => {
+      const match = /scaleX\(([^)]+)\)/.exec(el.style.transform);
+      return match ? Number.parseFloat(match[1]) * 100 : Number.NaN;
+    };
+
     const user = userEvent.setup();
     const { container } = render(<HeroSection />);
 
@@ -281,11 +291,11 @@ describe("HeroSection (RF-2 a RF-7, RF-13, RF-18, RNF-1 a RNF-4, CL-1 a CL-3, CL
     const fills = Array.from(container.querySelectorAll<HTMLElement>(".slide-bar-fill"));
     expect(slides[3]).toHaveClass("active");
     expect(bar4).toHaveClass("active");
-    expect(fills[0].style.width).toBe("100%");
-    expect(fills[1].style.width).toBe("100%");
-    expect(fills[2].style.width).toBe("100%");
-    expect(fills[3].style.width).toBe("0%");
-    expect(fills[4].style.width).toBe("0%");
+    expect(readFillPercent(fills[0])).toBeCloseTo(100, 2);
+    expect(readFillPercent(fills[1])).toBeCloseTo(100, 2);
+    expect(readFillPercent(fills[2])).toBeCloseTo(100, 2);
+    expect(readFillPercent(fills[3])).toBeCloseTo(0, 2);
+    expect(readFillPercent(fills[4])).toBeCloseTo(0, 2);
 
     const pauseBtn = screen.getByRole("button", { name: "Pausar galería" });
     expect(pauseBtn).toHaveClass("pause-btn");
@@ -297,14 +307,14 @@ describe("HeroSection (RF-2 a RF-7, RF-13, RF-18, RNF-1 a RNF-4, CL-1 a CL-3, CL
     for (let i = 1; i <= 26; i += 1) {
       flushRaf(1000 + i * 100);
     }
-    expect(Number.parseFloat(fills[3].style.width)).toBeCloseTo(50, 1);
+    expect(readFillPercent(fills[3])).toBeCloseTo(50, 1);
 
     await user.click(pauseBtn);
     expect(pauseBtn.textContent).toBe("▶");
     expect(pauseBtn).toHaveAttribute("aria-pressed", "true");
     expect(pauseBtn).toHaveAttribute("aria-label", "Reanudar galería");
     expect(rafQueue.size).toBe(0);
-    expect(Number.parseFloat(fills[3].style.width)).toBeCloseTo(50, 1);
+    expect(readFillPercent(fills[3])).toBeCloseTo(50, 1);
 
     await user.click(pauseBtn);
     expect(pauseBtn.textContent).toBe("❚❚");

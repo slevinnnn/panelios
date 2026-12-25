@@ -156,10 +156,20 @@ function renderSeismicScene(
   }
 
   function drawNeighborhoodBase(): void {
-    ctx.save();
-    ctx.filter = "blur(18px)";
-    drawPoly([iso(-245, -210, -18), iso(235, -210, -18), iso(235, 222, -18), iso(-245, 222, -18)], `rgba(10, 18, 30, ${lerp(0.22, 0.72, m.nf)})`);
-    ctx.restore();
+    // Sombra blanda multicapa sin ctx.filter("blur(18px)") para mantener 60 FPS en scroll
+    const baseAlpha = lerp(0.22, 0.68, m.nf);
+    drawPoly(
+      [iso(-258, -222, -20), iso(248, -222, -20), iso(248, 234, -20), iso(-258, 234, -20)],
+      `rgba(10, 18, 30, ${(baseAlpha * 0.24).toFixed(3)})`,
+    );
+    drawPoly(
+      [iso(-250, -214, -19), iso(240, -214, -19), iso(240, 226, -19), iso(-250, 226, -19)],
+      `rgba(10, 18, 30, ${(baseAlpha * 0.38).toFixed(3)})`,
+    );
+    drawPoly(
+      [iso(-243, -207, -18), iso(233, -207, -18), iso(233, 219, -18), iso(-243, 219, -18)],
+      `rgba(10, 18, 30, ${(baseAlpha * 0.56).toFixed(3)})`,
+    );
 
     drawBox(-240, -205, -14, 470, 422, 14, {
       top: mixRGB([214, 223, 232], [14, 21, 33], m.nf),
@@ -250,17 +260,13 @@ function renderSeismicScene(
     const dayGlass = "rgba(120, 152, 186, 0.55)", nightDarkGlass = "rgba(12, 18, 28, 0.88)", litGlass = `rgba(255, 208, 106, ${0.92 * winGlow})`;
     const wy = h.y + h.dy + 0.3;
     const wl = [iso(h.x + h.dx * 0.16, wy, 9), iso(h.x + h.dx * 0.82, wy, 9), iso(h.x + h.dx * 0.82, wy, h.dz - 7), iso(h.x + h.dx * 0.16, wy, h.dz - 7)];
-    ctx.save();
-    if (winGlow > 0.08) { ctx.shadowColor = "rgba(251, 191, 36, 0.6)"; ctx.shadowBlur = 10 * winGlow; drawPoly(wl, litGlass); }
+    if (winGlow > 0.08) { drawPoly(wl, litGlass, `rgba(254, 243, 199, ${(0.4 * winGlow).toFixed(2)})`, 0.9); }
     else drawPoly(wl, m.nf < 0.5 ? dayGlass : nightDarkGlass);
-    ctx.restore();
 
     const wx = h.x + h.dx + 0.3;
     const wr = [iso(wx, h.y + h.dy * 0.22, 9), iso(wx, h.y + h.dy * 0.78, 9), iso(wx, h.y + h.dy * 0.78, h.dz - 7), iso(wx, h.y + h.dy * 0.22, h.dz - 7)];
-    ctx.save();
-    if (winGlow > 0.08) { ctx.shadowColor = "rgba(251, 191, 36, 0.5)"; ctx.shadowBlur = 8 * winGlow; drawPoly(wr, litGlass); }
+    if (winGlow > 0.08) { drawPoly(wr, litGlass, `rgba(254, 243, 199, ${(0.35 * winGlow).toFixed(2)})`, 0.8); }
     else drawPoly(wr, m.nf < 0.5 ? "rgba(98, 128, 162, 0.55)" : nightDarkGlass);
-    ctx.restore();
 
     if (h.twoStory) {
       const ux = h.x + 10, uy = h.y + 8, udx = h.dx - 20, udy = h.dy - 18, udz = 24;
@@ -271,10 +277,8 @@ function renderSeismicScene(
       }, stroke);
       const uwy = uy + udy + 0.3;
       const uw = [iso(ux + 10, uwy, 1 + h.dz + 5), iso(ux + udx - 10, uwy, 1 + h.dz + 5), iso(ux + udx - 10, uwy, 1 + h.dz + udz - 5), iso(ux + 10, uwy, 1 + h.dz + udz - 5)];
-      ctx.save();
-      if (winGlow > 0.08) { ctx.shadowColor = "rgba(251, 191, 36, 0.55)"; ctx.shadowBlur = 8 * winGlow; drawPoly(uw, litGlass); }
+      if (winGlow > 0.08) { drawPoly(uw, litGlass, `rgba(254, 243, 199, ${(0.35 * winGlow).toFixed(2)})`, 0.8); }
       else drawPoly(uw, m.nf < 0.5 ? dayGlass : nightDarkGlass);
-      ctx.restore();
     }
   }
 
@@ -308,12 +312,14 @@ function renderSeismicScene(
       }
       return pts[pts.length - 1];
     }
-    ctx.shadowColor = glow; ctx.shadowBlur = 10;
     for (let k = 0; k < count; k++) {
       const ph = ((t * speed + k / count) % 1 + 1) % 1;
       const head = sample(ph * total), tail = sample(Math.max(0, ph * total - 16 * unit));
+      ctx.strokeStyle = color.replace("1)", `${0.32 * intensity})`);
+      ctx.lineWidth = 5.4;
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
       ctx.strokeStyle = color.replace("1)", `${0.95 * intensity})`);
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.arc(head.x, head.y, 2.0, 0, Math.PI * 2); ctx.fill();
@@ -347,20 +353,16 @@ function renderSeismicScene(
     const wL = [iso(h.x + 18, wy, 10), iso(h.x + h.dx - 14, wy, 10), iso(h.x + h.dx - 14, wy, 4 + h.dz - 6), iso(h.x + 18, wy, 4 + h.dz - 6)];
     const wR = [iso(h.x + h.dx + 0.4, h.y + 16, 10), iso(h.x + h.dx + 0.4, h.y + h.dy - 14, 10), iso(h.x + h.dx + 0.4, h.y + h.dy - 14, 4 + h.dz - 6), iso(h.x + h.dx + 0.4, h.y + 16, 4 + h.dz - 6)];
 
-    ctx.save();
     if (winGlow > 0.08) {
       const lg = ctx.createLinearGradient(wL[3].x, wL[3].y, wL[1].x, wL[1].y);
       lg.addColorStop(0, `rgba(255, 232, 162, ${0.95 * winGlow})`);
       lg.addColorStop(1, `rgba(245, 158, 11, ${0.95 * winGlow})`);
-      ctx.shadowColor = "rgba(251, 191, 36, 0.75)";
-      ctx.shadowBlur = m.backupActive ? 20 : 12;
-      drawPoly(wL, lg, "rgba(254, 243, 199, 0.45)", 0.9);
-      drawPoly(wR, lg, "rgba(254, 243, 199, 0.35)", 0.9);
+      drawPoly(wL, lg, "rgba(254, 243, 199, 0.55)", 1.1);
+      drawPoly(wR, lg, "rgba(254, 243, 199, 0.45)", 1.1);
     } else {
       drawPoly(wL, "rgba(110, 158, 198, 0.62)", "rgba(255, 255, 255, 0.45)", 0.8);
       drawPoly(wR, "rgba(88, 134, 174, 0.62)", "rgba(255, 255, 255, 0.35)", 0.8);
     }
-    ctx.restore();
 
     drawBox(h.x - 5, h.y - 5, 4 + h.dz, h.dx + 10, h.dy + 10, 4.5, {
       top: mixRGB([250, 252, 255], [48, 62, 86], m.nf),
@@ -377,10 +379,8 @@ function renderSeismicScene(
 
     const uwy = uy + udy + 0.4;
     const uw = [iso(ux + 12, uwy, uz + 6), iso(ux + udx - 12, uwy, uz + 6), iso(ux + udx - 12, uwy, uz + udz - 6), iso(ux + 12, uwy, uz + udz - 6)];
-    ctx.save();
-    if (winGlow > 0.08) { ctx.shadowColor = "rgba(251, 191, 36, 0.65)"; ctx.shadowBlur = m.backupActive ? 16 : 9; drawPoly(uw, `rgba(254, 215, 114, ${0.95 * winGlow})`); }
+    if (winGlow > 0.08) { drawPoly(uw, `rgba(254, 215, 114, ${0.95 * winGlow})`, "rgba(254, 243, 199, 0.5)", 1); }
     else drawPoly(uw, "rgba(110, 158, 198, 0.62)", "rgba(255, 255, 255, 0.4)", 0.8);
-    ctx.restore();
 
     const roofZ = uz + udz;
     [{ y0: uy + 5, y1: uy + 31 }, { y0: uy + 37, y1: uy + 63 }].forEach((row, rIdx) => {
@@ -433,7 +433,9 @@ function renderSeismicScene(
 
     ctx.save();
     const barCol = m.backupActive ? "#34d399" : (m.photonStrength > 0.15 ? "#f59e0b" : "#38bdf8");
-    ctx.strokeStyle = barCol; ctx.shadowColor = barCol; ctx.shadowBlur = 9; ctx.lineWidth = 2.6;
+    ctx.strokeStyle = barCol; ctx.globalAlpha = 0.3; ctx.lineWidth = 5.2;
+    ctx.beginPath(); ctx.moveTo(lBot.x, lBot.y); ctx.lineTo(lTop.x, lTop.y); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(lBot.x, lBot.y); ctx.lineTo(lTop.x, lTop.y); ctx.stroke();
     ctx.restore();
 
@@ -494,7 +496,7 @@ function renderSeismicScene(
         if (burst) {
           ctx.save();
           ctx.strokeStyle = `rgba(224, 242, 254, ${0.92 * flashAlpha})`;
-          ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 10; ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.6;
           const boltTick = Math.floor(t * 28) + s.id * 13;
           for (let b = 0; b < 3; b++) {
             const ang = hash(boltTick + b * 7.1) * Math.PI * 2;
@@ -576,10 +578,10 @@ function renderSeismicScene(
         tGrad.addColorStop(1, `rgba(255, 255, 255, ${0.95 * alpha})`);
         ctx.strokeStyle = tGrad; ctx.lineWidth = p.size * 0.9; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.quadraticCurveTo(mid.x, mid.y, head.x, head.y); ctx.stroke();
-        ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 10;
+        ctx.fillStyle = `rgba(251, 191, 36, ${(0.28 * alpha).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(head.x, head.y, p.size * 2.1, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = `rgba(255, 252, 235, ${alpha})`;
         ctx.beginPath(); ctx.arc(head.x, head.y, p.size * 0.85, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
       } else {
         const hitP = (u - 0.80) / 0.20;
         const hitPt = iso(p.tx, p.ty, p.tz);
@@ -752,7 +754,7 @@ export function SeismicCanvasStage() {
       const rect = frame.getBoundingClientRect();
       const viewW = Math.max(320, Math.round(rect.width || 960));
       const viewH = Math.max(220, Math.round(rect.height || 564));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.round(viewW * dpr);
       canvas.height = Math.round(viewH * dpr);

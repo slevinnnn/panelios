@@ -902,18 +902,18 @@ describe("RevealText, ScrollReveal y reveal-runtime (Spec 015 — RF-1, RF-3, RF
       // Curva maestra única
       expect(css).toContain("cubic-bezier(0.16, 1, 0.3, 1)");
 
-      // Jerarquía H1 (850ms, blur 14px, y 38px) y H2 (850ms, blur 12px, y 28px)
+      // Jerarquía H1 (850ms, blur 14px en carga inicial, y 38px) y H2 (850ms, GPU composite-only sin blur en scroll, y 28px)
       expect(css).toContain('[data-reveal-level="h1"]');
       expect(css).toContain("blur(14px)");
       expect(css).toContain("translate3d(0, 38px, 0)");
-      expect(css).toContain("blur(12px)");
+      expect(css).not.toContain("blur(12px)");
       expect(css).toContain("translate3d(0, 28px, 0)");
       expect(css).toContain("850ms");
 
-      // Nivel 3: text / eyebrow (850ms, blur 8px, y 14px, sin scale)
+      // Nivel 3: text / eyebrow (850ms, GPU composite-only sin blur en scroll, y 14px, sin scale)
       expect(css).toContain('data-reveal-variant="text"');
       expect(css).toContain('data-reveal-variant="eyebrow"');
-      expect(css).toContain("blur(8px)");
+      expect(css).not.toContain("blur(8px)");
       expect(css).toContain("translate3d(0, 14px, 0)");
 
       // Nivel 4: pill (850ms, y 12px, scale 0.90, sin blur)
@@ -955,12 +955,12 @@ describe("RevealText, ScrollReveal y reveal-runtime (Spec 015 — RF-1, RF-3, RF
       expect(ctaKeyframeMatch).not.toBeNull();
       expect(ctaKeyframeMatch?.[0]).not.toMatch(/blur\(/i);
 
-      // Verificar que el keyframe de text/eyebrow NO contiene scale()
+      // Verificar que el keyframe de text/eyebrow NO contiene scale() ni filter: blur en scroll
       const textKeyframeMatch = css.match(
         /@keyframes\s+swScrollRevealTextIn\s*\{[\s\S]*?\n\}/,
       );
       expect(textKeyframeMatch).not.toBeNull();
-      expect(textKeyframeMatch?.[0]).toContain("blur(8px)");
+      expect(textKeyframeMatch?.[0]).not.toMatch(/blur\(/i);
       expect(textKeyframeMatch?.[0]).not.toMatch(/scale\(/i);
 
       expect(css).toContain("@media (prefers-reduced-motion: reduce)");

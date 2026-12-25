@@ -26,10 +26,12 @@ export function HeroSection() {
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [documentHidden, setDocumentHidden] = useState(false);
+  const [isInViewport, setIsInViewport] = useState(true);
   const [failedSlides, setFailedSlides] = useState<
     Partial<Record<string, boolean>>
   >({});
 
+  const heroSectionRef = useRef<HTMLElement | null>(null);
   const slideshowRef = useRef<HeroSlideshowState>({
     currentIndex: 0,
     elapsedMs: 0,
@@ -46,7 +48,7 @@ export function HeroSection() {
         elapsedMs,
         SLIDE_DURATION_MS,
       );
-      fill.style.width = `${pct}%`;
+      fill.style.transform = `scaleX(${pct / 100})`;
     }
   }, []);
 
@@ -106,6 +108,27 @@ export function HeroSection() {
     };
   }, []);
 
+  // Pausa el bucle rAF del Hero cuando sale del viewport para no competir con el scroll suave
+  useEffect(() => {
+    const node = heroSectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) {
+          setIsInViewport(entry.isIntersecting);
+        }
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   // Inicializa el ancho de las barras de progreso al montar
   useEffect(() => {
     syncBarFills(
@@ -116,7 +139,7 @@ export function HeroSection() {
 
   // Bucle requestAnimationFrame para avance suave del carrusel (RF-6, RNF-4)
   useEffect(() => {
-    if (!shouldRunHeroSlideshow({ isPaused, documentHidden })) {
+    if (!isInViewport || !shouldRunHeroSlideshow({ isPaused, documentHidden })) {
       return;
     }
 
@@ -152,7 +175,7 @@ export function HeroSection() {
             next.elapsedMs,
             SLIDE_DURATION_MS,
           );
-          fill.style.width = `${pct}%`;
+          fill.style.transform = `scaleX(${pct / 100})`;
         }
       }
 
@@ -166,7 +189,7 @@ export function HeroSection() {
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [isPaused, documentHidden, syncBarFills]);
+  }, [isInViewport, isPaused, documentHidden, syncBarFills]);
 
   const handleSelectSlide = (index: number) => {
     const next = goToHeroSlide(index, HERO_SLIDES.length);
@@ -187,6 +210,7 @@ export function HeroSection() {
 
   return (
     <section
+      ref={heroSectionRef}
       className="hero panelios-hero"
       data-home-section="hero"
       data-navbar-hero="true"
