@@ -894,6 +894,15 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
       expect(brandStory!.textContent).toContain("Un oasis");
       expect(brandStory!.textContent).toContain("de luz");
       expect(brandStory!.textContent).toContain("El sistema híbrido Panelios");
+      const stageSection = main.querySelector<HTMLElement>(
+        'section[data-solution-section="stage"]',
+      );
+      expect(stageSection).toHaveAttribute("data-stage-brand-transition");
+      const maskedHeadline = brandStory!.querySelector(
+        "h2[data-masked-headline]",
+      );
+      expect(maskedHeadline).not.toBeNull();
+      expect(maskedHeadline!.closest(".sw-scroll-reveal")).toBeNull();
       expect(
         brandStory!.querySelector(".solution-brand-story-align-spacer")
           ?.textContent,
@@ -929,6 +938,45 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
         expect(seismicIdx).toBe(includesIdx + 1);
         expect(stepsIdx).toBe(seismicIdx + 1);
         unmount();
+      }
+    });
+
+    it("activa la transición Apple-style knockout zoom-out en desktop (>= 900px) acoplando stage y brand-story en Híbrido", () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("min-width: 900px"),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+
+      try {
+        mockPathname.mockReturnValue("/soluciones/hibrido");
+        const { container } = render(<HibridoSolutionPage />);
+        const stage = container.querySelector<HTMLElement>(
+          'section[data-solution-section="stage"]',
+        );
+        const brandStory = container.querySelector<HTMLElement>(
+          'section[data-solution-section="brand-story"]',
+        );
+
+        expect(stage).toHaveAttribute(
+          "data-stage-brand-transition",
+          "apple-zoom-out",
+        );
+        expect(
+          stage!.querySelector('canvas[data-zoom-portal-canvas="true"]'),
+        ).not.toBeNull();
+        expect(brandStory).toHaveClass("is-zoom-coupled");
+        expect(
+          brandStory!.querySelector('h2[data-masked-headline="apple-zoom-out"]'),
+        ).not.toBeNull();
+      } finally {
+        window.matchMedia = originalMatchMedia;
       }
     });
 

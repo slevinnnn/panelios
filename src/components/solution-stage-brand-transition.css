@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Panelios — Transición Apple-style Masked Headline Zoom-Out (2.5D -> BrandStory)
+   Recorrido sticky equilibrado (~340vh): ~95vh pausa 2.5D + ~175vh zoom-out
+   ventana estricta `source-in` + ~70vh cambio de color y lectura.
+   Reutilizable para cualquier solución con `brandStory` definido.
+   ========================================================================== */
+
+.solution-stage-section--zoom-bridge {
+  --zoom-frame-h: max(100vh, 620px);
+  position: relative;
+  height: calc(var(--zoom-frame-h) + 340vh);
+  margin-bottom: 0;
+  z-index: 3;
+}
+
+.solution-zoom-sticky {
+  position: relative;
+  width: 100%;
+}
+
+.solution-zoom-sticky.is-active {
+  position: sticky;
+  top: 0;
+  height: var(--zoom-frame-h);
+  width: 100%;
+}
+
+/* Capa 1: Escenario 2.5D centrado en el viewport sticky durante la pausa inicial */
+.solution-zoom-sticky.is-active .solution-zoom-canvas-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 84px;
+  padding-bottom: 24px;
+}
+
+.solution-zoom-sticky.is-active .flow-canvas-grid {
+  position: relative;
+  z-index: 1;
+}
+
+/* El título superior queda por encima del portal mientras se retira suavemente */
+.solution-zoom-sticky.is-active .solution-zoom-stage-heading-wrap {
+  position: relative;
+  z-index: 4;
+}
+
+.solution-zoom-canvas-frame {
+  position: relative;
+  width: 100%;
+}
+
+/* Capa 2: Canvas portal estricto `source-in` full-viewport (fondo blanco 100 % opaco) */
+.solution-zoom-portal-canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: var(--zoom-frame-h);
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Mismo ancho editorial exacto de .solution-detail-container (1140px - 48px) */
+.solution-zoom-editorial-slot {
+  width: 100%;
+  max-width: 1092px;
+  height: var(--zoom-frame-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 96px;
+  padding-bottom: clamp(44px, 6vh, 72px);
+}
+
+/* Capa 3: Aterrizaje editorial 1:1 en #2a7d81 / #0b1526 sobre el portal */
+.solution-zoom-editorial-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.solution-zoom-editorial-layer .solution-brand-story-header {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.solution-zoom-solid-backdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 130vw;
+  transform: translateX(-50%);
+  background-color: #ffffff;
+  z-index: 0;
+}
+
+.solution-zoom-editorial-layer .solution-zoom-editorial-slot {
+  position: relative;
+  z-index: 1;
+}
+
+.solution-zoom-ribbon-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Acoplamiento exacto de SolutionBrandStory con el último 100vh del riel sticky */
+.solution-brand-story-section.is-zoom-coupled {
+  --zoom-frame-h: max(100vh, 620px);
+  margin-top: calc(-1 * var(--zoom-frame-h));
+  padding-top: 0;
+  scroll-margin-top: 0;
+  position: relative;
+  z-index: 4;
+  background-color: transparent;
+}
+
+.solution-brand-story-section.is-zoom-coupled .solution-brand-story-header-slot {
+  height: var(--zoom-frame-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 96px;
+  padding-bottom: clamp(44px, 6vh, 72px);
+}
+
+.solution-brand-story-section.is-zoom-coupled .solution-brand-story-header {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Fondo blanco limpio detrás de las 4 tarjetas debajo del slot acoplado */
+.solution-brand-story-section.is-zoom-coupled .solution-brand-story-grid {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(20px, 3vw, 36px);
+  background-color: #ffffff;
+}
+
+/* Fallback defensivo en CSS para móvil y movimiento reducido */
+@media (max-width: 899px), (prefers-reduced-motion: reduce) {
+  .solution-stage-section--zoom-bridge {
+    height: auto;
+    margin-bottom: clamp(80px, 9vw, 120px);
+  }
+
+  .solution-zoom-sticky.is-active {
+    position: relative;
+    height: auto;
+  }
+
+  .solution-zoom-sticky.is-active .solution-zoom-canvas-stage {
+    position: relative;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .solution-zoom-portal-canvas,
+  .solution-zoom-editorial-layer {
+    display: none;
+  }
+
+  .solution-brand-story-section.is-zoom-coupled {
+    margin-top: 0;
+    padding-top: clamp(20px, 3vw, 36px);
+    scroll-margin-top: 112px;
+    background-color: #ffffff;
+  }
+
+  .solution-brand-story-section.is-zoom-coupled .solution-brand-story-header-slot {
+    height: auto;
+    display: block;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}

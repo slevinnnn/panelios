@@ -2,7 +2,6 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { SolutionBrandStory } from "@/components/SolutionBrandStory";
 import { SolutionCanvasStage } from "@/components/SolutionCanvasStage";
 import { SolutionCrossCarousel } from "@/components/SolutionCrossCarousel";
 import { SolutionEnergyFlowCards } from "@/components/SolutionEnergyFlowCards";
@@ -11,6 +10,7 @@ import { SolutionHero } from "@/components/SolutionHero";
 import { SolutionIncludesBento } from "@/components/SolutionIncludesBento";
 import { SolutionInstallSteps } from "@/components/SolutionInstallSteps";
 import { SolutionSeismicShowcaseSection } from "@/components/SolutionSeismicShowcase";
+import { SolutionStageBrandTransition } from "@/components/SolutionStageBrandTransition";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
 import type { SolutionKey } from "@/lib/solutions-canvas-logic";
 import {
@@ -70,35 +70,39 @@ export function SolutionDetailPage({ solutionKey }: SolutionDetailPageProps) {
               />
             </section>
 
-            {/* 3. Maqueta isométrica 2.5D protagonista 100 % limpia (RF-18) */}
-            <section
-              className="solution-stage-section"
-              data-solution-section="stage"
-              aria-labelledby="solution-stage-heading"
-            >
-              <RevealText
-                as="h2"
-                id="solution-stage-heading"
-                className="form-section-title flow-stage-title"
-                text={spec.stageTitle}
-                baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-              />
-              <ScrollReveal
-                className="flow-canvas-grid"
-                variant="card"
-                delayMs={SECTION_CASCADE_DELAYS_MS.cards}
-              >
-                <SolutionCanvasStage
-                  solution={spec.id}
-                  ariaLabel={spec.stageAriaLabel}
-                />
-              </ScrollReveal>
-            </section>
-
-            {/* 3.5 Sección editorial de marca reutilizable (cuando la solución define brandStory) */}
+            {/* 3 + 3.5. Maqueta isométrica 2.5D y, si existe brandStory, puente Apple-style Zoom-Out */}
             {spec.brandStory ? (
-              <SolutionBrandStory story={spec.brandStory} />
-            ) : null}
+              <SolutionStageBrandTransition
+                solutionId={spec.id}
+                stageTitle={spec.stageTitle}
+                stageAriaLabel={spec.stageAriaLabel}
+                brandStory={spec.brandStory}
+              />
+            ) : (
+              <section
+                className="solution-stage-section"
+                data-solution-section="stage"
+                aria-labelledby="solution-stage-heading"
+              >
+                <RevealText
+                  as="h2"
+                  id="solution-stage-heading"
+                  className="form-section-title flow-stage-title"
+                  text={spec.stageTitle}
+                  baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
+                />
+                <ScrollReveal
+                  className="flow-canvas-grid"
+                  variant="card"
+                  delayMs={SECTION_CASCADE_DELAYS_MS.cards}
+                >
+                  <SolutionCanvasStage
+                    solution={spec.id}
+                    ariaLabel={spec.stageAriaLabel}
+                  />
+                </ScrollReveal>
+              </section>
+            )}
 
             {/* 4. Qué incluye tu instalación — Bento 5 bloques con count-up desde 0 */}
             <SolutionIncludesBento includes={spec.includes} />

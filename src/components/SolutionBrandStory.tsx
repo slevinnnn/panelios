@@ -1,4 +1,8 @@
+"use client";
+
 import { useId } from "react";
+import { motion, type MotionValue } from "motion/react";
+import { MaskedBrandHeadline } from "@/components/MaskedBrandHeadline";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import {
   REVEAL_BLOCK_STAGGER_MS,
@@ -12,6 +16,10 @@ import "./solution-brand-story.css";
 
 export interface SolutionBrandStoryProps {
   readonly story: SolutionBrandStorySpec;
+  /** Activo en desktop cuando el riel sticky 2.5D -> zoom-out aterriza 1:1 en esta cabecera. */
+  readonly zoomCoupled?: boolean;
+  /** MotionValue que releva 0 -> 1 en el instante exacto del aterrizaje sticky. */
+  readonly coupledHeaderOpacity?: MotionValue<number>;
 }
 
 interface PebbleShapeGeometry {
@@ -48,14 +56,48 @@ const PEBBLE_SHAPES: Readonly<Record<BrandStoryShapeVariant, PebbleShapeGeometry
   },
 };
 
-export function SolutionBrandStory({ story }: SolutionBrandStoryProps) {
+export function BrandStoryRibbons() {
+  return (
+    <svg
+      className="solution-brand-story-ribbon"
+      viewBox="0 0 1440 420"
+      fill="none"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M -60 355 C 120 355, 295 275, 275 118 C 263 26, 178 18, 174 114 C 169 242, 315 316, 488 182 C 638 66, 868 -8, 976 112 C 1072 218, 962 346, 1072 348 C 1182 350, 1345 248, 1500 172"
+        stroke="#2a7d81"
+        strokeOpacity="0.22"
+        strokeWidth="1.15"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M -40 370 C 138 370, 308 286, 286 128 C 274 38, 188 34, 185 126 C 181 250, 326 325, 500 192 C 652 76, 878 6, 986 126 C 1082 232, 972 356, 1082 358 C 1192 360, 1352 260, 1500 186"
+        stroke="#85ced1"
+        strokeOpacity="0.34"
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+export function SolutionBrandStory({
+  story,
+  zoomCoupled = false,
+  coupledHeaderOpacity,
+}: SolutionBrandStoryProps) {
   const uid = useId().replace(/:/g, "");
   const headingId = `solution-brand-story-heading-${uid}`;
 
   return (
     <section
       id={story.anchorId}
-      className="solution-brand-story-section"
+      className={`solution-brand-story-section${
+        zoomCoupled ? " is-zoom-coupled" : ""
+      }`}
       data-solution-section="brand-story"
       aria-labelledby={headingId}
     >
@@ -85,86 +127,95 @@ export function SolutionBrandStory({ story }: SolutionBrandStoryProps) {
         </defs>
       </svg>
 
-      {/* Cabecera editorial estilo ClearPath con lazos orgánicos finos de fondo */}
-      <div className="solution-brand-story-header">
-        <svg
-          className="solution-brand-story-ribbon"
-          viewBox="0 0 1440 420"
-          fill="none"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            d="M -60 355 C 120 355, 295 275, 275 118 C 263 26, 178 18, 174 114 C 169 242, 315 316, 488 182 C 638 66, 868 -8, 976 112 C 1072 218, 962 346, 1072 348 C 1182 350, 1345 248, 1500 172"
-            stroke="#2a7d81"
-            strokeOpacity="0.22"
-            strokeWidth="1.15"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d="M -40 370 C 138 370, 308 286, 286 128 C 274 38, 188 34, 185 126 C 181 250, 326 325, 500 192 C 652 76, 878 6, 986 126 C 1082 232, 972 356, 1082 358 C 1192 360, 1352 260, 1500 186"
-            stroke="#85ced1"
-            strokeOpacity="0.34"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
+      {/* Cabecera editorial estilo ClearPath (acoplada 1:1 al zoom-out en desktop o masked line-reveal en móvil) */}
+      <motion.div
+        className="solution-brand-story-header-slot"
+        style={
+          zoomCoupled && coupledHeaderOpacity
+            ? { opacity: coupledHeaderOpacity }
+            : undefined
+        }
+      >
+        <div className="solution-brand-story-header">
+          <BrandStoryRibbons />
 
-        <div className="solution-brand-story-top">
-          <ScrollReveal
-            as="div"
-            variant="text"
-            delayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-          >
-            <h2 id={headingId} className="solution-brand-story-display">
-              <span className="solution-brand-story-accent">
-                {story.headingAccent}
-              </span>
-              <span className="solution-brand-story-primary">
-                {story.headingPrimaryAlignPrefix ? (
-                  <span
-                    className="solution-brand-story-align-spacer"
-                    aria-hidden="true"
-                  >
-                    {story.headingPrimaryAlignPrefix}
-                  </span>
-                ) : null}
-                <span>{story.headingPrimary}</span>
-              </span>
-            </h2>
-          </ScrollReveal>
+          <div className="solution-brand-story-top">
+            {zoomCoupled ? (
+              <h2
+                id={headingId}
+                className="solution-brand-story-display"
+                data-masked-headline="apple-zoom-out"
+              >
+                <span className="solution-brand-story-accent">
+                  {story.headingAccent}
+                </span>
+                <span className="solution-brand-story-primary">
+                  {story.headingPrimaryAlignPrefix ? (
+                    <span
+                      className="solution-brand-story-align-spacer"
+                      aria-hidden="true"
+                    >
+                      {story.headingPrimaryAlignPrefix}
+                    </span>
+                  ) : null}
+                  <span>{story.headingPrimary}</span>
+                </span>
+              </h2>
+            ) : (
+              <MaskedBrandHeadline
+                id={headingId}
+                headingAccent={story.headingAccent}
+                headingPrimary={story.headingPrimary}
+                headingPrimaryAlignPrefix={story.headingPrimaryAlignPrefix}
+              />
+            )}
 
-          <ScrollReveal
-            as="p"
-            className="solution-brand-story-side-note"
-            variant="text"
-            delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
-          >
-            {story.sideNote}
-          </ScrollReveal>
+            {zoomCoupled ? (
+              <p className="solution-brand-story-side-note">{story.sideNote}</p>
+            ) : (
+              <ScrollReveal
+                as="p"
+                className="solution-brand-story-side-note"
+                variant="text"
+                delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
+              >
+                {story.sideNote}
+              </ScrollReveal>
+            )}
+          </div>
+
+          <div className="solution-brand-story-intro">
+            {zoomCoupled ? (
+              <>
+                <p className="solution-brand-story-eyebrow">{story.eyebrow}</p>
+                <p className="solution-brand-story-lead">
+                  {story.leadParagraph}
+                </p>
+              </>
+            ) : (
+              <>
+                <ScrollReveal
+                  as="p"
+                  className="solution-brand-story-eyebrow"
+                  variant="text"
+                  delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
+                >
+                  {story.eyebrow}
+                </ScrollReveal>
+
+                <ScrollReveal
+                  as="p"
+                  className="solution-brand-story-lead"
+                  variant="text"
+                  delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
+                >
+                  {story.leadParagraph}
+                </ScrollReveal>
+              </>
+            )}
+          </div>
         </div>
-
-        <div className="solution-brand-story-intro">
-          <ScrollReveal
-            as="p"
-            className="solution-brand-story-eyebrow"
-            variant="text"
-            delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
-          >
-            {story.eyebrow}
-          </ScrollReveal>
-
-          <ScrollReveal
-            as="p"
-            className="solution-brand-story-lead"
-            variant="text"
-            delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
-          >
-            {story.leadParagraph}
-          </ScrollReveal>
-        </div>
-      </div>
+      </motion.div>
 
       {/* Grilla editorial 2×2 de 4 pilares con silueta orgánica + contorno 1px desplazado */}
       <ul className="solution-brand-story-grid" role="list">

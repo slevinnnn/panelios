@@ -64,6 +64,14 @@
   letter-spacing: -0.04em;
 }
 
+.solution-brand-story-mask-line {
+  display: block;
+  overflow: hidden;
+  /* Sangrado compensado para que line-height 0.88 no recorte ascendentes/descendentes serif */
+  padding: 0.14em 0.04em 0.18em;
+  margin: -0.14em -0.04em -0.18em;
+}
+
 .solution-brand-story-accent {
   color: #2a7d81;
   display: block;
