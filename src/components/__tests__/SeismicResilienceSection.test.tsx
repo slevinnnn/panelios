@@ -282,6 +282,37 @@ describe("SeismicResilienceSection (Spec 005 T8: RF-2, RF-4, RF-11 a RF-19, RNF-
     );
     expect(accentWord).not.toBeNull();
     expect(accentWord).toHaveTextContent("antisísmica");
+    expect(accentWord).toHaveAttribute("data-seismic-lock", "true");
+    expect(
+      accentWord!.querySelector(".sw-resilience-lock-bar"),
+    ).not.toBeNull();
+    expect(
+      accentWord!.querySelectorAll("[data-seismic-screw]"),
+    ).toHaveLength(4);
+    expect(
+      accentWord!.querySelectorAll(".sw-resilience-screw-thread"),
+    ).toHaveLength(4);
+    expect(
+      accentWord!.querySelectorAll(".sw-resilience-bolt-led"),
+    ).toHaveLength(4);
+    expect(
+      accentWord!.querySelectorAll(".sw-resilience-bolt-ripple"),
+    ).toHaveLength(4);
+    expect(
+      accentWord!.querySelectorAll(".sw-resilience-bolt-casquillo"),
+    ).toHaveLength(4);
+    expect(
+      accentWord!.querySelectorAll("[data-seismic-char-index]"),
+    ).toHaveLength("antisísmica".length);
+
+    const divider = section.querySelector<HTMLElement>(
+      '[data-seismic-divider="true"]',
+    );
+    expect(divider).not.toBeNull();
+    expect(divider).toHaveAttribute("aria-hidden", "true");
+    expect(
+      divider!.querySelector("path.sw-resilience-divider-trace"),
+    ).not.toBeNull();
 
     const subtitle = section.querySelector<HTMLElement>(
       "p.sw-resilience-subtitle",

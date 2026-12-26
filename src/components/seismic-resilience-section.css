@@ -5,12 +5,116 @@
 
 .home-resilience-section,
 .home-section.home-resilience-section {
+  position: relative;
   width: 100%;
   background-color: var(--bg-canvas, #ffffff);
   color: var(--ink-primary, #0f172a);
   border-top: 1px solid #b6c2cc;
   border-bottom: 1px solid #b6c2cc;
   padding: 112px 0 0;
+}
+
+.home-section.home-resilience-section.is-seismic-sticky {
+  padding-top: 0;
+}
+
+/* Riel sticky extendido (+50%: ~285vh en desktop) para pantalla blanca -> sismo -> 4 pernos -> fade */
+.sw-resilience-runway {
+  position: relative;
+  width: 100%;
+}
+
+.sw-resilience-runway.is-active {
+  --seismic-frame-h: max(100vh, 660px);
+  height: calc(var(--seismic-frame-h) + 285vh);
+}
+
+.sw-resilience-sticky {
+  position: relative;
+  width: 100%;
+}
+
+.sw-resilience-sticky.is-active {
+  position: sticky;
+  top: 0;
+  height: var(--seismic-frame-h);
+  width: 100%;
+  background-color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sw-resilience-sticky-inner {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sw-resilience-bolt-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sw-resilience-sticky.is-active .sw-resilience-sticky-inner {
+  padding-top: 84px;
+  padding-bottom: 20px;
+  gap: 14px;
+}
+
+.sw-resilience-hero-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: center center;
+}
+
+/* Sismógrafo irregular flotando encima del titular: desaparece sin ocupar alto final */
+.sw-resilience-divider {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  width: min(920px, 100%);
+  margin: 0 auto 18px;
+  pointer-events: none;
+}
+
+.sw-resilience-divider-svg {
+  display: block;
+  width: 100%;
+  height: 46px;
+  overflow: visible;
+}
+
+.sw-resilience-divider-track {
+  stroke: #b6c2cc;
+  stroke-opacity: 0.34;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sw-resilience-divider-trace {
+  stroke: var(--accent-electric, #2a7d81);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sw-resilience-divider-anchor {
+  fill: var(--accent-electric, #2a7d81);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .sw-resilience-container {
@@ -21,6 +125,25 @@
   display: flex;
   flex-direction: column;
   gap: 40px;
+}
+
+.sw-resilience-specs-container {
+  padding-top: 20px;
+}
+
+/* Todo el alto recuperado al retirar la línea del sismo pasa directo a la maqueta 2.5D */
+.sw-resilience-sticky.is-active .sw-resilience-sticky-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sw-resilience-sticky.is-active .sw-resilience-sticky-stage .sw-canvas-stage {
+  width: 100%;
+  max-height: min(64vh, 620px);
+  height: min(62vh, 600px);
+  aspect-ratio: auto;
 }
 
 .sw-resilience-header {
@@ -43,8 +166,156 @@
   text-wrap: balance;
 }
 
+.sw-resilience-word {
+  display: inline-block;
+}
+
 .sw-resilience-accent {
   color: var(--accent-electric, #2a7d81);
+}
+
+.sw-resilience-lock-word {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0;
+  vertical-align: baseline;
+}
+
+.sw-resilience-lock-chars {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.sw-resilience-lock-char {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* Riel estructural de 1px alineado exactamente en el pie inferior de las letras "antisísmica" */
+.sw-resilience-lock-rail {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: 0.22em;
+  height: 1px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sw-resilience-lock-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background-color: var(--accent-electric, #2a7d81);
+  transform-origin: center center;
+}
+
+/* Capa de 4 pernos estructurales hexagonales anclados exactamente en el pie de las letras */
+.sw-resilience-screws-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.22em;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sw-resilience-screw-slot {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Casquillo/zócalo metálico centrado sobre el riel de 1px en la línea base */
+.sw-resilience-bolt-casquillo {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 10px;
+  height: 2.5px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: linear-gradient(90deg, #334155 0%, #94A3B8 50%, #1E293B 100%);
+  opacity: 0;
+}
+
+/* Pulso ripple cian (#00B4D8) al hacer tope sobre el casquillo */
+.sw-resilience-bolt-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.4px solid #00B4D8;
+  transform: translate3d(-50%, -50%, 0) scale(0.35);
+  opacity: 0;
+}
+
+/* Hilo vertical fino punteado (estilo cotizador) desde arriba hasta la cabeza del perno */
+.sw-resilience-screw-thread {
+  position: absolute;
+  left: 0;
+  bottom: 7.5px;
+  width: 1px;
+  height: 240px;
+  border-left: 1px dashed rgba(15, 23, 42, 0.52);
+  transform: translate3d(-50%, 0, 0);
+  opacity: 0;
+}
+
+/* Cuerpo del perno 2D fino (~15x21px): arandela (y=12.7 en viewBox 34 -> ~7.9px) hace tope exacto en la base de las letras */
+.sw-resilience-screw-body {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 15px;
+  height: 21.25px;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.sw-resilience-screw-svg {
+  display: block;
+  width: 15px;
+  height: 21.25px;
+  overflow: visible;
+}
+
+.sw-resilience-screw-shaft {
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.sw-resilience-bolt-led {
+  opacity: 0;
+}
+
+.sw-resilience-sticky-subtitle {
+  text-align: center;
+}
+
+@media (max-width: 899px), (prefers-reduced-motion: reduce) {
+  .sw-resilience-runway.is-active {
+    height: auto;
+  }
+
+  .sw-resilience-sticky.is-active {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sw-resilience-divider,
+  .sw-resilience-screw-thread,
+  .sw-resilience-bolt-ripple {
+    display: none;
+  }
 }
 
 .sw-resilience-subtitle {
