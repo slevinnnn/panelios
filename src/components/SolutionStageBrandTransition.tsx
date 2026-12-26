@@ -383,21 +383,44 @@ export function SolutionStageBrandTransition({
       };
     };
 
-    const readProgress = (): number => {
+    const readScrollMetrics = (): { progress: number; remainingPx: number } => {
       const runway = runwayRef.current;
-      if (!runway) return 0;
+      if (!runway) return { progress: 0, remainingPx: Number.POSITIVE_INFINITY };
       const rect = runway.getBoundingClientRect();
       const frameH = Math.max(window.innerHeight, MIN_STICKY_FRAME_PX);
       const travel = runway.offsetHeight - frameH;
-      if (travel <= 1) return 0;
-      return clamp01(-rect.top / travel);
+      if (travel <= 1) return { progress: 0, remainingPx: Number.POSITIVE_INFINITY };
+      const remainingPx = travel + rect.top;
+      return {
+        progress: clamp01(-rect.top / travel),
+        remainingPx,
+      };
     };
 
     const renderPortalFrame = (
       m: MeasuredLayout,
       state: ReturnType<typeof computeStageBrandZoomState>,
     ) => {
-      const { vw, vh, dpr, focal, cardRect, accentLine, primaryLine } = m;
+      const { vw, vh, dpr, focal, accentLine, primaryLine } = m;
+
+      // Leer SIEMPRE el rectángulo vivo del card 2.5D asentado (evita cualquier salto +46px de ScrollReveal)
+      let cardRect = m.cardRect;
+      const liveFrameEl =
+        canvasStageRef.current?.querySelector<HTMLElement>(
+          ".sw-solution-frame",
+        );
+      if (liveFrameEl) {
+        const pr = portalCanvas.getBoundingClientRect();
+        const fr = liveFrameEl.getBoundingClientRect();
+        if (fr.width > 10 && fr.height > 10) {
+          cardRect = {
+            x: fr.left - pr.left,
+            y: fr.top - pr.top,
+            width: fr.width,
+            height: fr.height,
+          };
+        }
+      }
 
       // 1) Fondo blanco 100 % opaco (cero fugas, cero fade blanco)
       stageCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -506,16 +529,16 @@ export function SolutionStageBrandTransition({
       if (!layout) {
         layout = measureLayout();
       }
-      const p = readProgress();
+      const { progress: p, remainingPx } = readScrollMetrics();
       const startScale = layout ? layout.focal.startScale : 85;
-      const state = computeStageBrandZoomState(p, startScale);
+      const state = computeStageBrandZoomState(p, startScale, remainingPx);
 
       stageHeadingOpacity.set(state.stageHeadingOpacity);
       stageHeadingY.set(state.stageHeadingY);
-      // Ocultar el card DOM de fondo cuando el portal cierra o al finalizar (p >= 0.89 y #oasis-de-luz)
-      canvasFrameOpacity.set(p >= 0.89 ? 0 : 1);
+      // Ocultar el card DOM de fondo cuando el cierre blanco toma el control (incluyendo #oasis-de-luz)
+      canvasFrameOpacity.set(state.solidBackdropActive ? 0 : 1);
       portalCanvasOpacity.set(state.portalActive ? 1 : 0);
-      editorialBackdropOpacity.set(p >= 0.89 ? 1 : 0);
+      editorialBackdropOpacity.set(state.solidBackdropActive ? 1 : 0);
       editorialHeadlineOpacity.set(state.editorialHeadlineOpacity);
       editorialMetaOpacity.set(state.editorialMetaOpacity);
       editorialMetaY.set(state.editorialMetaY);

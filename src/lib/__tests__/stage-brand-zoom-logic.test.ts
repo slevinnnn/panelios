@@ -41,8 +41,14 @@ describe("stage-brand-zoom-logic (Apple-style window zoom-out desde la 's' centr
 
   it("ejecuta zoom-out exponencial front-loaded rápido al inicio para mostrar letras desde el primer cuarto", () => {
     const start = computeStageBrandZoomState(ZOOM_OUT_START, 90);
-    const early = computeStageBrandZoomState(ZOOM_OUT_START + 0.1, 90);
-    const mid = computeStageBrandZoomState(0.54, 90);
+    const early = computeStageBrandZoomState(
+      ZOOM_OUT_START + (ZOOM_OUT_END - ZOOM_OUT_START) * 0.2,
+      90,
+    );
+    const mid = computeStageBrandZoomState(
+      (ZOOM_OUT_START + ZOOM_OUT_END) / 2,
+      90,
+    );
     const end = computeStageBrandZoomState(ZOOM_OUT_END, 90);
 
     expect(start.portalActive).toBe(true);
@@ -54,22 +60,28 @@ describe("stage-brand-zoom-logic (Apple-style window zoom-out desde la 's' centr
     expect(end.scale).toBe(1);
   });
 
-  it("hace crossfade de color hacia el titular real en Fase 2 y releva al DOM en HANDOFF_THRESHOLD", () => {
-    const beforeColor = computeStageBrandZoomState(COLOR_FADE_START, 80);
+  it("hace crossfade de color hacia el titular real en Fase 2 y releva al DOM solo al llegar a <= 0.5px del final (cero salto de 42px)", () => {
+    const beforeColor = computeStageBrandZoomState(COLOR_FADE_START, 80, 1200);
     const midColor = computeStageBrandZoomState(
       (COLOR_FADE_START + COLOR_FADE_END) / 2,
       80,
+      900,
     );
-    const afterColor = computeStageBrandZoomState(COLOR_FADE_END, 80);
-    const atHandoff = computeStageBrandZoomState(HANDOFF_THRESHOLD, 80);
+    const afterColor = computeStageBrandZoomState(COLOR_FADE_END, 80, 650);
+    // En riel de 5265px, p=0.992 todavía tiene ~42px pendientes: NO debe relevar antes de tiempo
+    const still42PxAway = computeStageBrandZoomState(0.992, 80, 42);
+    const atExactPixelHandoff = computeStageBrandZoomState(1, 80, 0.4);
+    const atFallbackHandoff = computeStageBrandZoomState(HANDOFF_THRESHOLD, 80);
 
     expect(beforeColor.editorialHeadlineOpacity).toBe(0);
     expect(midColor.editorialHeadlineOpacity).toBeGreaterThan(0);
     expect(midColor.editorialHeadlineOpacity).toBeLessThan(1);
     expect(afterColor.editorialHeadlineOpacity).toBe(1);
     expect(afterColor.handoffToRealSection).toBe(false);
-    expect(atHandoff.handoffToRealSection).toBe(true);
-    expect(atHandoff.portalActive).toBe(false);
+    expect(still42PxAway.handoffToRealSection).toBe(false);
+    expect(atExactPixelHandoff.handoffToRealSection).toBe(true);
+    expect(atExactPixelHandoff.portalActive).toBe(false);
+    expect(atFallbackHandoff.handoffToRealSection).toBe(true);
   });
 
   it("calcula el punto focal euclidiano dentro del glifo pivote cubriendo exactamente el marco 2.5D", () => {

@@ -3,27 +3,29 @@
  * (2.5D a tamaño fijo -> ventana tipográfica estricta `source-in` desde la "s"
  * central de "oasis" -> cambio de color y aterrizaje 1:1 en BrandStory).
  *
- * Recorrido sticky equilibrado (~340vh):
- * - Fase 0 [0.00 .. 0.28] (~95vh): pausa contemplando la maqueta 2.5D limpia a
- *   su tamaño original exacto (cero expansión, cero blur, cero fade blanco).
- *   Entre 0.22 y 0.28 el título superior se retira suavemente.
- * - Fase 1 [0.28 .. 0.79] (~173vh): zoom-out exponencial front-loaded desde la
- *   "s" central de "oasis" cerrando el espacio sobre la maqueta 2.5D inmóvil
- *   hasta aterrizar 1:1 en `scale = 1.0`.
- * - Fase 2 [0.78 .. 0.90] (~41vh): cambio de color suave hacia `#2a7d81` /
- *   `#0b1526` + entrada editorial de lazos, nota lateral e introducción.
- * - Fase 3 [0.90 .. 1.00] (~31vh): pausa breve de lectura y relevo 0.000px.
+ * Recorrido sticky extendido (~585vh):
+ * - Fase 0 [0.000 .. 0.162] (~95vh): pausa contemplando la maqueta 2.5D limpia
+ *   a su tamaño y posición originales exactos (cero salto, cero expansión).
+ *   Entre 0.125 y 0.162 el título superior se retira suavemente.
+ * - Fase 1 [0.162 .. 0.754] (~346vh, doble de giros): zoom-out exponencial
+ *   front-loaded desde la "s" central de "oasis" cerrando el espacio sobre la
+ *   maqueta 2.5D inmóvil hasta aterrizar 1:1 en `scale = 1.0`.
+ * - Fase 2 [0.745 .. 0.925] (~105vh, doble de cierre): cambio de color suave
+ *   hacia `#2a7d81` / `#0b1526` + entrada editorial de lazos, nota e intro.
+ * - Fase 3 [0.925 .. 1.000] (~44vh): pausa de lectura y relevo exacto 0.000px.
  */
 
-export const HEADING_EXIT_START = 0.22;
-export const ZOOM_HOLD_END = 0.28;
-export const ZOOM_OUT_START = 0.28;
-export const ZOOM_OUT_END = 0.79;
-export const COLOR_FADE_START = 0.78;
-export const COLOR_FADE_END = 0.89;
-export const META_REVEAL_START = 0.82;
-export const META_REVEAL_END = 0.93;
-export const HANDOFF_THRESHOLD = 0.992;
+export const HEADING_EXIT_START = 0.125;
+export const ZOOM_HOLD_END = 0.162;
+export const ZOOM_OUT_START = 0.162;
+export const ZOOM_OUT_END = 0.754;
+export const COLOR_FADE_START = 0.745;
+export const COLOR_FADE_END = 0.875;
+export const META_REVEAL_START = 0.805;
+export const META_REVEAL_END = 0.925;
+export const PORTAL_END = 0.91;
+export const HANDOFF_THRESHOLD = 0.9999;
+export const HANDOFF_REMAINING_PX = 0.5;
 
 export interface StageBrandZoomState {
   /** 0..1 opacidad y desplazamiento del título "Sistema Híbrido..." */
@@ -31,6 +33,8 @@ export interface StageBrandZoomState {
   readonly stageHeadingY: number;
   /** true cuando el portal Canvas `source-in` debe pintarse */
   readonly portalActive: boolean;
+  /** true cuando el fondo blanco sólido de Capa 3 reemplaza al portal */
+  readonly solidBackdropActive: boolean;
   /** 0..1 progreso easeado del zoom-out exponencial */
   readonly zoomEasedT: number;
   /** Escala instantánea de la ventana tipográfica (startScale -> 1.0) */
@@ -121,6 +125,7 @@ export function resolvePivotCharIndex(
 export function computeStageBrandZoomState(
   rawProgress: number,
   startScale: number,
+  remainingPx?: number,
 ): StageBrandZoomState {
   const p = clamp01(rawProgress);
   const safeStartScale = Math.max(startScale, 2);
@@ -142,7 +147,7 @@ export function computeStageBrandZoomState(
     zoomEasedT >= 1 ? 1 : Math.pow(safeStartScale, 1 - zoomEasedT);
 
   // 3. Velo de contraste suave SOLO cuando las letras ya están cerrando sobre fondo blanco
-  const scrimIn = clamp01((p - 0.36) / (0.62 - 0.36));
+  const scrimIn = clamp01((p - 0.28) / (0.58 - 0.28));
   const scrimOut = 1 - clamp01((p - COLOR_FADE_END) / (0.94 - COLOR_FADE_END));
   const contrastScrimAlpha = 0.2 * scrimIn * scrimOut;
 
@@ -158,14 +163,19 @@ export function computeStageBrandZoomState(
   const editorialMetaOpacity = easeOutCubic(metaT);
   const editorialMetaY = (1 - editorialMetaOpacity) * 18;
 
-  // 5. Portal activo estrictamente durante el zoom-out y el crossfade de color
-  const handoffToRealSection = p >= HANDOFF_THRESHOLD;
-  const portalActive = p >= ZOOM_OUT_START && p < 0.92;
+  // 5. Relevo exacto por píxeles restantes (<= 0.5px) para evitar saltos por porcentaje en rieles largos
+  const handoffToRealSection =
+    typeof remainingPx === "number"
+      ? remainingPx <= HANDOFF_REMAINING_PX
+      : p >= HANDOFF_THRESHOLD;
+  const solidBackdropActive = p >= COLOR_FADE_END;
+  const portalActive = p >= ZOOM_OUT_START && p < PORTAL_END;
 
   return {
     stageHeadingOpacity,
     stageHeadingY,
     portalActive,
+    solidBackdropActive,
     zoomEasedT,
     scale,
     contrastScrimAlpha,

@@ -1,14 +1,14 @@
 /* ==========================================================================
    Panelios — Transición Apple-style Masked Headline Zoom-Out (2.5D -> BrandStory)
-   Recorrido sticky equilibrado (~340vh): ~95vh pausa 2.5D + ~175vh zoom-out
-   ventana estricta `source-in` + ~70vh cambio de color y lectura.
+   Recorrido sticky extendido (~585vh): ~95vh pausa 2.5D + ~346vh zoom-out
+   ventana estricta `source-in` + ~144vh cambio de color y cierre.
    Reutilizable para cualquier solución con `brandStory` definido.
    ========================================================================== */
 
 .solution-stage-section--zoom-bridge {
   --zoom-frame-h: max(100vh, 620px);
   position: relative;
-  height: calc(var(--zoom-frame-h) + 340vh);
+  height: calc(var(--zoom-frame-h) + 585vh);
   margin-bottom: 0;
   z-index: 3;
 }
