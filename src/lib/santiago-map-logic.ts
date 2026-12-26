@@ -281,13 +281,19 @@ function formatSvgNumber(value: number): string {
  * Subdivide matemáticamente una curva cuadrática Bézier sobre [tStart, tEnd]
  * usando la forma polar de de Casteljau sin leer medidas del DOM.
  */
-export function computeBezierSubpath(
+export interface BezierSubpathPoints {
+  readonly q0: Point2D;
+  readonly q1: Point2D;
+  readonly q2: Point2D;
+}
+
+export function computeBezierSubpathPoints(
   from: Point2D,
   control: Point2D,
   to: Point2D,
   tStart: number,
   tEnd: number,
-): { readonly pathD: string; readonly head: Point2D } {
+): BezierSubpathPoints {
   const clampedStart = clampUnit(tStart);
   const clampedEnd = clampUnit(tEnd);
   const u = Math.min(clampedStart, clampedEnd);
@@ -305,6 +311,24 @@ export function computeBezierSubpath(
       ((1 - u) * v + u * (1 - v)) * control.y +
       u * v * to.y,
   };
+
+  return { q0, q1, q2 };
+}
+
+export function computeBezierSubpath(
+  from: Point2D,
+  control: Point2D,
+  to: Point2D,
+  tStart: number,
+  tEnd: number,
+): { readonly pathD: string; readonly head: Point2D } {
+  const { q0, q1, q2 } = computeBezierSubpathPoints(
+    from,
+    control,
+    to,
+    tStart,
+    tEnd,
+  );
 
   const pathD = `M ${formatSvgNumber(q0.x)} ${formatSvgNumber(q0.y)} Q ${formatSvgNumber(q1.x)} ${formatSvgNumber(q1.y)} ${formatSvgNumber(q2.x)} ${formatSvgNumber(q2.y)}`;
 

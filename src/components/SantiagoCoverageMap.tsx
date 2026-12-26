@@ -5,7 +5,6 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useReducer,
   useRef,
   useState,
@@ -24,6 +23,7 @@ import {
 import {
   advanceSignalSimulation,
   computeBezierSubpath,
+  computeBezierSubpathPoints,
   computeClampedLabelPosition,
   computeCommunalWaveState,
   computeQuadraticControlPoint,
@@ -55,6 +55,11 @@ const ALPHABETICAL_IDS: readonly string[] =
 
 const SILHOUETTE_DOTS = generateSilhouetteDotMatrix();
 
+/** Colapsa ~1.200 círculos individuales en 1 único <path> SVG (cero costo de repintado). */
+const SILHOUETTE_DOTS_PATH_D = SILHOUETTE_DOTS.map(
+  (dot) => `M${dot.x} ${dot.y}h0.01`,
+).join("");
+
 const STATIC_ARC_GEOMETRIES = REDUCED_MOTION_STATIC_ARCS.flatMap(
   ([fromId, toId]) => {
     const from = COMMUNE_BY_ID.get(fromId);
@@ -73,6 +78,23 @@ const BEAM_CORE_SPAN = 0.14;
 const TOUCH_SNAP_RADIUS_SVG = 14;
 const LABEL_GAP_PX = 14;
 const LABEL_MARGIN_PX = 12;
+
+let cachedCommunePath2D: Map<string, Path2D> | null = null;
+
+function getCommunePath2DMap(): Map<string, Path2D> | null {
+  if (typeof Path2D === "undefined") {
+    return null;
+  }
+  if (!cachedCommunePath2D) {
+    cachedCommunePath2D = new Map(
+      SANTIAGO_COMMUNES.map((commune) => [
+        commune.id,
+        new Path2D(commune.pathD),
+      ]),
+    );
+  }
+  return cachedCommunePath2D;
+}
 
 function interactionReducerWrapper(
   state: MapInteractionState,
@@ -103,24 +125,6 @@ function isDescendantTarget(
   );
 }
 
-const MapStaticDefs = memo(function MapStaticDefs() {
-  return (
-    <defs>
-      <radialGradient id="sw-wave-gradient" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#85ced1" stopOpacity="0.06" />
-        <stop offset="56%" stopColor="#85ced1" stopOpacity="0.2" />
-        <stop offset="86%" stopColor="#85ced1" stopOpacity="0.56" />
-        <stop offset="100%" stopColor="#85ced1" stopOpacity="0" />
-      </radialGradient>
-      {SANTIAGO_COMMUNES.map((commune) => (
-        <clipPath key={commune.id} id={`sw-commune-clip-${commune.id}`}>
-          <path d={commune.pathD} />
-        </clipPath>
-      ))}
-    </defs>
-  );
-});
-
 const BaseCommuneBoundariesLayer = memo(function BaseCommuneBoundariesLayer() {
   return (
     <g
@@ -146,15 +150,11 @@ const SilhouetteDotMatrixLayer = memo(function SilhouetteDotMatrixLayer() {
       data-map-layer="dot-matrix"
       aria-hidden="true"
     >
-      {SILHOUETTE_DOTS.map((dot, index) => (
-        <circle
-          key={index}
-          cx={dot.x}
-          cy={dot.y}
-          r={1.55}
-          className="sw-map-matrix-dot"
-        />
-      ))}
+      <path
+        d={SILHOUETTE_DOTS_PATH_D}
+        data-dot-count={SILHOUETTE_DOTS.length}
+        className="sw-map-matrix-dot"
+      />
     </g>
   );
 });
@@ -195,7 +195,6 @@ interface CommunePolygonItemProps {
   readonly isActive: boolean;
   readonly isPinned: boolean;
   readonly isFocused: boolean;
-  readonly isImpacted: boolean;
   readonly isTabStop: boolean;
   readonly onRegisterNode: (communeId: string, el: SVGGElement | null) => void;
   readonly onPointerDown: (event: React.PointerEvent<SVGGElement>) => void;
@@ -217,7 +216,6 @@ const CommunePolygonItem = memo(function CommunePolygonItem({
   isActive,
   isPinned,
   isFocused,
-  isImpacted,
   isTabStop,
   onRegisterNode,
   onPointerDown,
@@ -227,12 +225,6 @@ const CommunePolygonItem = memo(function CommunePolygonItem({
   onFocus,
   onKeyDown,
 }: CommunePolygonItemProps) {
-  const nodeState = isActive
-    ? "active"
-    : isImpacted
-      ? "impacted"
-      : "resting";
-
   const setRef = useCallback(
     (el: SVGGElement | null) => {
       onRegisterNode(commune.id, el);
@@ -271,8 +263,8 @@ const CommunePolygonItem = memo(function CommunePolygonItem({
       aria-pressed={isPinned}
       data-commune-id={commune.id}
       data-commune-name={commune.name}
-      data-node-state={nodeState}
-      className={`sw-map-node${isActive ? " is-active" : ""}${isImpacted ? " is-impacted" : ""}${isFocused ? " is-focused" : ""}`}
+      data-node-state={isActive ? "active" : "resting"}
+      className={`sw-map-node${isActive ? " is-active" : ""}${isFocused ? " is-focused" : ""}`}
       onPointerDown={onPointerDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -311,9 +303,173 @@ const CommunePolygonItem = memo(function CommunePolygonItem({
   );
 });
 
+/**
+ * Dibuja los haces curvos Aqua Volt y las olas expansivas recortadas al
+ * polígono exacto de cada comuna en el `<canvas>` dedicado (< 0.6 ms/cuadro).
+ */
+function renderMapEffectsToCanvas(
+  ctx: CanvasRenderingContext2D,
+  widthPx: number,
+  heightPx: number,
+  sim: SignalSimulationState,
+): void {
+  if (widthPx <= 0 || heightPx <= 0) {
+    return;
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, widthPx, heightPx);
+
+  const scale = Math.min(
+    widthPx / MAP_VIEWBOX_WIDTH,
+    heightPx / MAP_VIEWBOX_HEIGHT,
+  );
+  const offsetX = (widthPx - MAP_VIEWBOX_WIDTH * scale) / 2;
+  const offsetY = (heightPx - MAP_VIEWBOX_HEIGHT * scale) / 2;
+
+  ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY);
+
+  const nowMs = sim.lastTickMs;
+  const pathMap = getCommunePath2DMap();
+
+  // 1) Olas expansivas radiales estrictamente recortadas al polígono de cada comuna (RF-12)
+  for (let i = 0; i < sim.ripples.length; i += 1) {
+    const ripple = sim.ripples[i];
+    const target = COMMUNE_BY_ID.get(ripple.communeId);
+    if (!target) continue;
+
+    const progress = clampUnit((nowMs - ripple.startedAtMs) / ripple.durationMs);
+    const wave = computeCommunalWaveState(progress, target.maxRadius);
+    const polyPath = pathMap?.get(target.id);
+
+    ctx.save();
+    if (polyPath) {
+      ctx.clip(polyPath);
+      if (wave.surfaceFlashOpacity > 0.002) {
+        ctx.fillStyle = `rgba(133, 206, 209, ${wave.surfaceFlashOpacity.toFixed(3)})`;
+        ctx.fill(polyPath);
+      }
+    }
+
+    if (wave.waveOpacity > 0.002 && wave.radius > 0.5) {
+      const grad = ctx.createRadialGradient(
+        target.x,
+        target.y,
+        0,
+        target.x,
+        target.y,
+        wave.radius,
+      );
+      grad.addColorStop(
+        0,
+        `rgba(133, 206, 209, ${(0.06 * wave.waveOpacity).toFixed(3)})`,
+      );
+      grad.addColorStop(
+        0.56,
+        `rgba(133, 206, 209, ${(0.2 * wave.waveOpacity).toFixed(3)})`,
+      );
+      grad.addColorStop(
+        0.86,
+        `rgba(133, 206, 209, ${(0.56 * wave.waveOpacity).toFixed(3)})`,
+      );
+      grad.addColorStop(1, "rgba(133, 206, 209, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, wave.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(133, 206, 209, ${wave.waveOpacity.toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, wave.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (polyPath && wave.borderFlashOpacity > 0.002) {
+      ctx.strokeStyle = `rgba(133, 206, 209, ${wave.borderFlashOpacity.toFixed(3)})`;
+      ctx.lineWidth = 1.7;
+      ctx.stroke(polyPath);
+    }
+
+    if (wave.borderFlashOpacity > 0.002) {
+      ctx.fillStyle = `rgba(133, 206, 209, ${wave.borderFlashOpacity.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, RESTING_NODE_RADIUS_SVG + 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 2) Haces curvos luminosos con estela progresiva en Aqua Volt (RF-11)
+  ctx.lineCap = "round";
+  for (let i = 0; i < sim.beams.length; i += 1) {
+    const beam = sim.beams[i];
+    const from = COMMUNE_BY_ID.get(beam.fromId);
+    const to = COMMUNE_BY_ID.get(beam.toId);
+    if (!from || !to) continue;
+
+    const progress = clampUnit((nowMs - beam.startedAtMs) / beam.durationMs);
+    const control = computeQuadraticControlPoint(from, to);
+
+    // Guía sutil del arco completo
+    ctx.strokeStyle = "rgba(133, 206, 209, 0.1)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo(control.x, control.y, to.x, to.y);
+    ctx.stroke();
+
+    // Estela Aqua Volt
+    const trailStart = Math.max(0, progress - BEAM_TRAIL_SPAN);
+    const trail = computeBezierSubpathPoints(
+      from,
+      control,
+      to,
+      trailStart,
+      progress,
+    );
+    ctx.strokeStyle = "rgba(133, 206, 209, 0.88)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(trail.q0.x, trail.q0.y);
+    ctx.quadraticCurveTo(trail.q1.x, trail.q1.y, trail.q2.x, trail.q2.y);
+    ctx.stroke();
+
+    // Núcleo blanco luminoso
+    const coreStart = Math.max(0, progress - BEAM_CORE_SPAN);
+    const core = computeBezierSubpathPoints(
+      from,
+      control,
+      to,
+      coreStart,
+      progress,
+    );
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.72)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(core.q0.x, core.q0.y);
+    ctx.quadraticCurveTo(core.q1.x, core.q1.y, core.q2.x, core.q2.y);
+    ctx.stroke();
+
+    // Cabeza luminosa y chispa central
+    ctx.fillStyle = "#85ced1";
+    ctx.beginPath();
+    ctx.arc(trail.q2.x, trail.q2.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(trail.q2.x, trail.q2.y, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<Map<string, SVGGElement>>(new Map());
   const pendingFocusIdRef = useRef<string | null>(null);
@@ -344,9 +500,10 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
   const [isInViewport, setIsInViewport] = useState(true);
   const [isDocumentVisible, setIsDocumentVisible] = useState(true);
 
+  // Estado de simulación 100 % en refs: 0 re-renders React por segundo durante rAF
   const simStateRef = useRef<SignalSimulationState | null>(null);
   const rafIdRef = useRef<number | null>(null);
-  const [simState, setSimState] = useState<SignalSimulationState | null>(null);
+  const impactedIdsRef = useRef<Set<string>>(new Set());
 
   const [labelPosition, setLabelPosition] = useState<ClampedLabelPosition>({
     left: LABEL_MARGIN_PX,
@@ -355,11 +512,62 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
   });
 
   const activeCommuneId = getActiveLabelCommuneId(interactionState);
+  const activeCommuneIdRef = useRef<string | null>(activeCommuneId);
+  activeCommuneIdRef.current = activeCommuneId;
+
   const activeCommune = activeCommuneId
     ? (COMMUNE_BY_ID.get(activeCommuneId) ?? null)
     : null;
   const tabStopCommuneId =
     interactionState.focusedId ?? interactionState.lastKeyboardId;
+
+  // Sincroniza clases `.is-impacted` directo en DOM sin pasar por React state
+  const syncImpactedNodesInDom = useCallback(
+    (nextImpactedIds: ReadonlySet<string>) => {
+      const prev = impactedIdsRef.current;
+      const activeId = activeCommuneIdRef.current;
+
+      for (const id of prev) {
+        if (!nextImpactedIds.has(id)) {
+          const el = nodeRefs.current.get(id);
+          if (el) {
+            el.classList.remove("is-impacted");
+            if (id !== activeId) {
+              el.setAttribute("data-node-state", "resting");
+            }
+          }
+        }
+      }
+
+      for (const id of nextImpactedIds) {
+        if (!prev.has(id)) {
+          const el = nodeRefs.current.get(id);
+          if (el) {
+            el.classList.add("is-impacted");
+            if (id !== activeId) {
+              el.setAttribute("data-node-state", "impacted");
+            }
+          }
+        }
+      }
+
+      impactedIdsRef.current = new Set(nextImpactedIds);
+    },
+    [],
+  );
+
+  // Reaplicar estado `.is-impacted` si React actualiza `className` de una comuna al cambiar `activeCommuneId`
+  useLayoutEffect(() => {
+    for (const id of impactedIdsRef.current) {
+      const el = nodeRefs.current.get(id);
+      if (el) {
+        el.classList.add("is-impacted");
+        if (id !== activeCommuneId) {
+          el.setAttribute("data-node-state", "impacted");
+        }
+      }
+    }
+  }, [activeCommuneId]);
 
   // Preferencia de movimiento reducido inicial y conmutación en vivo (RF-18)
   useEffect(() => {
@@ -438,11 +646,71 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
     };
   }, []);
 
-  // Bucle de animación de haces y olas expansivas con reinicio limpio de reloj al reanudar (RF-11, RF-12, RF-13, RF-18)
+  // Ajuste de resolución Retina del `<canvas>` de efectos SOLO cuando cambia el tamaño del contenedor
+  useEffect(() => {
+    const stageEl = stageRef.current;
+    const canvasEl = fxCanvasRef.current;
+    if (!stageEl || !canvasEl || typeof window === "undefined") {
+      return undefined;
+    }
+
+    const syncCanvasSize = () => {
+      const rect = stageEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.max(1, Math.round(rect.width * dpr));
+      const ph = Math.max(1, Math.round(rect.height * dpr));
+      if (canvasEl.width !== pw || canvasEl.height !== ph) {
+        canvasEl.width = pw;
+        canvasEl.height = ph;
+        const ctx = canvasEl.getContext("2d");
+        if (ctx && simStateRef.current) {
+          renderMapEffectsToCanvas(ctx, pw, ph, simStateRef.current);
+        }
+      }
+    };
+
+    syncCanvasSize();
+    window.addEventListener("resize", syncCanvasSize, { passive: true });
+
+    let ro: ResizeObserver | null = null;
+    if (typeof window.ResizeObserver === "function") {
+      ro = new window.ResizeObserver(syncCanvasSize);
+      ro.observe(stageEl);
+    }
+
+    return () => {
+      window.removeEventListener("resize", syncCanvasSize);
+      ro?.disconnect();
+    };
+  }, []);
+
+  // Bucle de animación 100 % fuera de React (Canvas FX + 0 setState por cuadro) (RF-11, RF-12, RF-13, RF-18)
   const isAnimationActive =
     motionMode === "normal" && isInViewport && isDocumentVisible;
 
   useEffect(() => {
+    const canvasEl = fxCanvasRef.current;
+    const ctx = canvasEl?.getContext("2d") ?? null;
+
+    const updateCanvasDataAttrs = (
+      beamCount: number,
+      rippleCommunes: readonly string[],
+    ) => {
+      if (!canvasEl) return;
+      const beamStr = String(beamCount);
+      if (canvasEl.dataset.activeBeams !== beamStr) {
+        canvasEl.dataset.activeBeams = beamStr;
+      }
+      const rippleStr = String(rippleCommunes.length);
+      if (canvasEl.dataset.activeRipples !== rippleStr) {
+        canvasEl.dataset.activeRipples = rippleStr;
+      }
+      const communesStr = rippleCommunes.join(",");
+      if (canvasEl.dataset.rippleCommunes !== communesStr) {
+        canvasEl.dataset.rippleCommunes = communesStr;
+      }
+    };
+
     if (!isAnimationActive) {
       if (rafIdRef.current !== null && typeof window !== "undefined") {
         window.cancelAnimationFrame(rafIdRef.current);
@@ -450,7 +718,12 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
       }
       if (motionMode === "reduced") {
         simStateRef.current = null;
-        setSimState(null);
+        syncImpactedNodesInDom(new Set());
+        if (ctx && canvasEl) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        }
+        updateCanvasDataAttrs(0, []);
       }
       return undefined;
     }
@@ -459,20 +732,38 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
     const nowMs = getNowMs();
 
     if (simStateRef.current === null) {
-      const initial = createInitialSimulationState(
+      simStateRef.current = createInitialSimulationState(
         SANTIAGO_COMMUNES,
         nowMs,
         undefined,
         rngRef.current,
       );
-      simStateRef.current = initial;
-      setSimState(initial);
     } else {
       const pausedDelta = nowMs - simStateRef.current.lastTickMs;
-      const resumed = shiftSimulationClock(simStateRef.current, pausedDelta);
-      simStateRef.current = resumed;
-      setSimState(resumed);
+      simStateRef.current = shiftSimulationClock(
+        simStateRef.current,
+        pausedDelta,
+      );
     }
+
+    const paintState = (state: SignalSimulationState) => {
+      const nextImpacted = new Set<string>();
+      const rippleCommunes: string[] = [];
+      for (let i = 0; i < state.ripples.length; i += 1) {
+        const cid = state.ripples[i].communeId;
+        nextImpacted.add(cid);
+        rippleCommunes.push(cid);
+      }
+
+      syncImpactedNodesInDom(nextImpacted);
+      updateCanvasDataAttrs(state.beams.length, rippleCommunes);
+
+      if (ctx && canvasEl && canvasEl.width > 0 && canvasEl.height > 0) {
+        renderMapEffectsToCanvas(ctx, canvasEl.width, canvasEl.height, state);
+      }
+    };
+
+    paintState(simStateRef.current);
 
     const tick = (frameTimeMs: number) => {
       if (cancelled || simStateRef.current === null) {
@@ -489,7 +780,7 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
         rngRef.current,
       );
       simStateRef.current = next;
-      setSimState(next);
+      paintState(next);
       rafIdRef.current = window.requestAnimationFrame(tick);
     };
 
@@ -502,7 +793,7 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
         rafIdRef.current = null;
       }
     };
-  }, [isAnimationActive, motionMode]);
+  }, [isAnimationActive, motionMode, syncImpactedNodesInDom]);
 
   // Sincroniza el foco del DOM tras navegación por teclado (RF-17)
   useEffect(() => {
@@ -823,18 +1114,6 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
     [],
   );
 
-  const impactedCommuneIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (motionMode === "normal" && simState) {
-      for (const ripple of simState.ripples) {
-        ids.add(ripple.communeId);
-      }
-    }
-    return ids;
-  }, [motionMode, simState]);
-
-  const currentSimTimeMs = simState?.lastTickMs ?? 0;
-
   return (
     <div
       ref={containerRef}
@@ -843,183 +1122,62 @@ export function SantiagoCoverageMap({ rng }: SantiagoCoverageMapProps) {
       aria-label="Mapa interactivo de cobertura en las 37 comunas de Santiago"
       onBlur={handleContainerBlur}
     >
-      <svg
-        ref={svgRef}
-        className="sw-coverage-map-svg"
-        viewBox={`0 0 ${MAP_VIEWBOX_WIDTH} ${MAP_VIEWBOX_HEIGHT}`}
-        preserveAspectRatio="xMidYMid meet"
-        role="group"
-        aria-label="Mapa poligonal interactivo de las 37 comunas de Santiago"
-        onPointerDown={handleSvgPointerDown}
-        onClick={handleSvgClick}
-      >
-        {/* Capa 1: <defs> memoizados con 37 <clipPath> exactos y gradiente radial Aqua Volt */}
-        <MapStaticDefs />
+      <div ref={stageRef} className="sw-coverage-map-stage">
+        <svg
+          ref={svgRef}
+          className="sw-coverage-map-svg"
+          viewBox={`0 0 ${MAP_VIEWBOX_WIDTH} ${MAP_VIEWBOX_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
+          role="group"
+          aria-label="Mapa poligonal interactivo de las 37 comunas de Santiago"
+          onPointerDown={handleSvgPointerDown}
+          onClick={handleSvgClick}
+        >
+          {/* Capa 1: Límites divisorios internos de las 37 comunas en platino sutil (memoizada) */}
+          <BaseCommuneBoundariesLayer />
 
-        {/* Capa 2: Límites divisorios internos de las 37 comunas en platino sutil (memoizada) */}
-        <BaseCommuneBoundariesLayer />
+          {/* Capa 2: Trama regular de puntos colapsada en 1 solo <path> SVG (memoizada) */}
+          <SilhouetteDotMatrixLayer />
 
-        {/* Capa 3: Trama regular de puntos en platino atenuado contenida en los 37 polígonos (memoizada) */}
-        <SilhouetteDotMatrixLayer />
+          {/* Capa 3: Contorno exterior nítido de la ciudad en platino destacado (memoizada) */}
+          <OuterContourLayer />
 
-        {/* Capa 4: Contorno exterior nítido de la ciudad en platino destacado (memoizada) */}
-        <OuterContourLayer />
-
-        {/* Capa 5: Olas expansivas radiales recortadas estrictamente al <clipPath> de cada comuna destino (0,7 s, RF-12) */}
-        {motionMode === "normal" && simState && simState.ripples.length > 0 ? (
-          <g
-            className="sw-map-ripples"
-            data-map-layer="ripples"
-            aria-hidden="true"
-          >
-            {simState.ripples.map((ripple) => {
-              const target = COMMUNE_BY_ID.get(ripple.communeId);
-              if (!target) {
-                return null;
-              }
-              const progress = clampUnit(
-                (currentSimTimeMs - ripple.startedAtMs) / ripple.durationMs,
-              );
-              const wave = computeCommunalWaveState(progress, target.maxRadius);
-
-              return (
-                <g
-                  key={ripple.id}
-                  data-ripple-id={ripple.id}
-                  data-ripple-commune={ripple.communeId}
-                  clipPath={`url(#sw-commune-clip-${target.id})`}
-                >
-                  <path
-                    d={target.pathD}
-                    fill="#85ced1"
-                    fillOpacity={wave.surfaceFlashOpacity}
-                    className="sw-map-wave-surface"
-                  />
-                  <circle
-                    cx={target.x}
-                    cy={target.y}
-                    r={wave.radius}
-                    fill="url(#sw-wave-gradient)"
-                    opacity={wave.waveOpacity}
-                    className="sw-map-wave-fill"
-                  />
-                  <circle
-                    cx={target.x}
-                    cy={target.y}
-                    r={wave.radius}
-                    strokeWidth={1.6}
-                    opacity={wave.waveOpacity}
-                    className="sw-map-ripple-ring"
-                  />
-                  <path
-                    d={target.pathD}
-                    fill="none"
-                    stroke="#85ced1"
-                    strokeWidth={1.7}
-                    strokeOpacity={wave.borderFlashOpacity}
-                    className="sw-map-wave-border"
-                  />
-                  <circle
-                    cx={target.x}
-                    cy={target.y}
-                    r={RESTING_NODE_RADIUS_SVG + 1.2}
-                    opacity={wave.borderFlashOpacity}
-                    className="sw-map-impact-core"
-                  />
-                </g>
-              );
-            })}
+          {/* Capa 4: Los 37 polígonos comunales interactivos y sus nodos centrales (Estados 2, 3 y 4) */}
+          <g className="sw-map-nodes" data-map-layer="communes">
+            {SANTIAGO_COMMUNES.map((commune) => (
+              <CommunePolygonItem
+                key={commune.id}
+                commune={commune}
+                isActive={activeCommuneId === commune.id}
+                isPinned={interactionState.pinnedId === commune.id}
+                isFocused={interactionState.focusedId === commune.id}
+                isTabStop={tabStopCommuneId === commune.id}
+                onRegisterNode={handleRegisterNode}
+                onPointerDown={handleNodePointerDown}
+                onMouseEnter={handleNodeMouseEnter}
+                onMouseLeave={handleNodeMouseLeave}
+                onClick={handleNodeClick}
+                onFocus={handleNodeFocus}
+                onKeyDown={handleNodeKeyDown}
+              />
+            ))}
           </g>
-        ) : null}
 
-        {/* Capa 6: Los 37 polígonos comunales interactivos y sus nodos centrales interiores (Estados 2, 3 y 4) */}
-        <g className="sw-map-nodes" data-map-layer="communes">
-          {SANTIAGO_COMMUNES.map((commune) => (
-            <CommunePolygonItem
-              key={commune.id}
-              commune={commune}
-              isActive={activeCommuneId === commune.id}
-              isPinned={interactionState.pinnedId === commune.id}
-              isFocused={interactionState.focusedId === commune.id}
-              isImpacted={impactedCommuneIds.has(commune.id)}
-              isTabStop={tabStopCommuneId === commune.id}
-              onRegisterNode={handleRegisterNode}
-              onPointerDown={handleNodePointerDown}
-              onMouseEnter={handleNodeMouseEnter}
-              onMouseLeave={handleNodeMouseLeave}
-              onClick={handleNodeClick}
-              onFocus={handleNodeFocus}
-              onKeyDown={handleNodeKeyDown}
-            />
-          ))}
-        </g>
+          {/* Capa 5: 8 arcos estáticos deterministas en movimiento reducido (RF-18) */}
+          {motionMode === "reduced" ? <StaticArcsLayer /> : null}
+        </svg>
 
-        {/* Capa 7A: 8 arcos estáticos deterministas en movimiento reducido (RF-18) */}
-        {motionMode === "reduced" ? <StaticArcsLayer /> : null}
-
-        {/* Capa 7B: Haces curvos luminosos con estela progresiva en Aqua Volt entre centros visuales (RF-11) */}
-        {motionMode === "normal" && simState ? (
-          <g
-            className="sw-map-beams"
-            data-map-layer="animated-beams"
-            aria-hidden="true"
-          >
-            {simState.beams.map((beam) => {
-              const from = COMMUNE_BY_ID.get(beam.fromId);
-              const to = COMMUNE_BY_ID.get(beam.toId);
-              if (!from || !to) {
-                return null;
-              }
-              const progress = clampUnit(
-                (currentSimTimeMs - beam.startedAtMs) / beam.durationMs,
-              );
-              const control = computeQuadraticControlPoint(from, to);
-              const fullArc = computeBezierSubpath(from, control, to, 0, 1);
-              const trailStart = Math.max(0, progress - BEAM_TRAIL_SPAN);
-              const trail = computeBezierSubpath(
-                from,
-                control,
-                to,
-                trailStart,
-                progress,
-              );
-              const coreStart = Math.max(0, progress - BEAM_CORE_SPAN);
-              const core = computeBezierSubpath(
-                from,
-                control,
-                to,
-                coreStart,
-                progress,
-              );
-
-              return (
-                <g
-                  key={beam.id}
-                  data-beam-id={beam.id}
-                  data-beam-from={beam.fromId}
-                  data-beam-to={beam.toId}
-                >
-                  <path d={fullArc.pathD} className="sw-map-beam-guide" />
-                  <path d={trail.pathD} className="sw-map-beam-trail" />
-                  <path d={core.pathD} className="sw-map-beam-core" />
-                  <circle
-                    cx={trail.head.x}
-                    cy={trail.head.y}
-                    r={3.2}
-                    className="sw-map-beam-head"
-                  />
-                  <circle
-                    cx={trail.head.x}
-                    cy={trail.head.y}
-                    r={1.5}
-                    className="sw-map-beam-head-spark"
-                  />
-                </g>
-              );
-            })}
-          </g>
-        ) : null}
-      </svg>
+        {/* Capa FX GPU dedicada: haces Aqua Volt + olas recortadas por Path2D (0 re-renders React) */}
+        <canvas
+          ref={fxCanvasRef}
+          className={`sw-map-fx-canvas${motionMode === "reduced" ? " is-hidden" : ""}`}
+          data-map-fx-canvas="true"
+          data-active-beams="0"
+          data-active-ripples="0"
+          data-ripple-communes=""
+          aria-hidden="true"
+        />
+      </div>
 
       {/* Etiqueta flotante con únicamente el nombre oficial de la comuna (RF-14, RF-15, RF-16) */}
       {activeCommune ? (

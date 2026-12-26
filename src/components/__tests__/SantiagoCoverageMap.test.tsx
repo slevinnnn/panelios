@@ -251,17 +251,12 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
       // 0 elementos <text> dentro del SVG en reposo (RF-9, RF-14)
       expect(svg?.querySelectorAll("text")).toHaveLength(0);
 
-      // 37 <clipPath id="sw-commune-clip-..."> + gradiente radial en <defs> (RF-12)
-      const clipPaths = svg?.querySelectorAll("defs clipPath") ?? [];
-      expect(clipPaths).toHaveLength(SANTIAGO_COMMUNE_COUNT);
-      for (const commune of SANTIAGO_COMMUNES) {
-        const clip = svg?.querySelector(`clipPath#sw-commune-clip-${commune.id}`);
-        expect(clip).not.toBeNull();
-        expect(clip?.querySelector("path")?.getAttribute("d")).toBe(commune.pathD);
-      }
-      expect(svg?.querySelector("defs radialGradient#sw-wave-gradient")).not.toBeNull();
+      // Capa <canvas> FX dedicada para haces y olas (0 re-renders React por cuadro)
+      const fxCanvas = container.querySelector('canvas[data-map-fx-canvas="true"]');
+      expect(fxCanvas).not.toBeNull();
+      expect(fxCanvas).toHaveAttribute("aria-hidden", "true");
 
-      // Capas de límites internos, trama de puntos y contorno exterior diferenciados (RF-9)
+      // Capas de límites internos, trama de puntos (colapsada en 1 <path>) y contorno exterior (RF-9)
       const internalLayer = container.querySelector(
         '[data-map-layer="internal-boundaries"]',
       );
@@ -274,9 +269,9 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
       const dotLayer = container.querySelector('[data-map-layer="dot-matrix"]');
       expect(dotLayer).not.toBeNull();
       expect(dotLayer).toHaveAttribute("aria-hidden", "true");
-      expect(
-        dotLayer?.querySelectorAll("circle.sw-map-matrix-dot").length,
-      ).toBeGreaterThan(200);
+      const dotPath = dotLayer?.querySelector("path.sw-map-matrix-dot");
+      expect(dotPath).not.toBeNull();
+      expect(Number(dotPath?.getAttribute("data-dot-count"))).toBeGreaterThan(200);
 
       const outerLayer = container.querySelector(
         '[data-map-layer="outer-contour"]',
@@ -594,8 +589,8 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
     });
   });
 
-  describe("animación de haces desde centros visuales y ola expansiva recortada por clipPath (RF-11, RF-12)", () => {
-    it("genera 3 a 5 haces entre centros visuales y dispara olas expansivas recortadas al <clipPath> exacto de la comuna destino sin alterar la selección activa del usuario", async () => {
+  describe("animación de haces en Canvas FX dedicada y ondas de impacto sin re-renders React (RF-11, RF-12)", () => {
+    it("genera 3 a 5 haces en el canvas FX, ilumina comunas impactadas directo en DOM y conserva la selección activa sin re-renders React durante rAF", async () => {
       const user = userEvent.setup();
       let mockNow = 1000;
       vi.spyOn(performance, "now").mockImplementation(() => mockNow);
@@ -604,31 +599,14 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         <SantiagoCoverageMap rng={createSeededRng(23)} />,
       );
 
-      const beams = container.querySelectorAll("[data-beam-id]");
-      expect(beams.length).toBeGreaterThanOrEqual(3);
-      expect(beams.length).toBeLessThanOrEqual(5);
+      const fxCanvas = container.querySelector(
+        'canvas[data-map-fx-canvas="true"]',
+      ) as HTMLCanvasElement;
+      expect(fxCanvas).not.toBeNull();
+      const initialBeams = Number(fxCanvas.getAttribute("data-active-beams"));
+      expect(initialBeams).toBeGreaterThanOrEqual(3);
+      expect(initialBeams).toBeLessThanOrEqual(5);
       expect(container.querySelectorAll("[data-static-arc]")).toHaveLength(0);
-
-      // Cada haz nace y termina exactamente en el centro visual de dos comunas distintas
-      for (const beamEl of Array.from(beams)) {
-        const fromId = beamEl.getAttribute("data-beam-from") ?? "";
-        const toId = beamEl.getAttribute("data-beam-to") ?? "";
-        expect(fromId).not.toBe(toId);
-        const from = COMMUNE_BY_ID.get(fromId);
-        const to = COMMUNE_BY_ID.get(toId);
-        expect(from).toBeDefined();
-        expect(to).toBeDefined();
-
-        const guideD =
-          beamEl.querySelector("path.sw-map-beam-guide")?.getAttribute("d") ??
-          "";
-        const coords = guideD.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-        expect(coords.length).toBe(6);
-        expect(coords[0]).toBeCloseTo(from!.x, 1);
-        expect(coords[1]).toBeCloseTo(from!.y, 1);
-        expect(coords[4]).toBeCloseTo(to!.x, 1);
-        expect(coords[5]).toBeCloseTo(to!.y, 1);
-      }
 
       // Usuario fija Providencia
       const providenciaNode = screen.getByRole("button", {
@@ -640,49 +618,22 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         container.querySelector('[data-map-tooltip="true"]')?.textContent?.trim(),
       ).toBe("Providencia");
 
-      // Avanzamos frames en pasos de 120ms hasta producir impactos (olas expansivas recortadas)
+      // Avanzamos frames en pasos de 120ms hasta producir impactos (olas expansivas en Canvas + clase DOM .is-impacted)
       let sawRipple = false;
       for (let step = 0; step < 30; step += 1) {
         mockNow += 120;
         act(() => {
           rafCtrl.flushNextFrame(mockNow);
         });
-        const ripples = container.querySelectorAll("[data-ripple-commune]");
-        if (ripples.length > 0) {
+        const rippleCommunes = (
+          fxCanvas.getAttribute("data-ripple-communes") ?? ""
+        )
+          .split(",")
+          .filter(Boolean);
+        if (rippleCommunes.length > 0) {
           sawRipple = true;
-
-          // Verificar recorte estricto con <clipPath id="sw-commune-clip-..."> y ola desde centro visual
-          for (const rippleEl of Array.from(ripples)) {
-            const targetId = rippleEl.getAttribute("data-ripple-commune") ?? "";
-            const target = COMMUNE_BY_ID.get(targetId);
-            expect(target).toBeDefined();
-            expect(rippleEl.getAttribute("clip-path")).toBe(
-              `url(#sw-commune-clip-${targetId})`,
-            );
-            expect(
-              container.querySelector(`clipPath#sw-commune-clip-${targetId}`),
-            ).not.toBeNull();
-
-            const waveCircle = rippleEl.querySelector("circle.sw-map-wave-fill");
-            expect(waveCircle).not.toBeNull();
-            expect(waveCircle?.getAttribute("fill")).toBe("url(#sw-wave-gradient)");
-            expect(Number(waveCircle?.getAttribute("cx"))).toBeCloseTo(
-              target!.x,
-              2,
-            );
-            expect(Number(waveCircle?.getAttribute("cy"))).toBeCloseTo(
-              target!.y,
-              2,
-            );
-            const waveR = Number(waveCircle?.getAttribute("r"));
-            expect(waveR).toBeGreaterThanOrEqual(4);
-            expect(waveR).toBeLessThanOrEqual(target!.maxRadius + 0.01);
-
-            const surfaceFlash = rippleEl.querySelector(
-              "path.sw-map-wave-surface",
-            );
-            expect(surfaceFlash?.getAttribute("d")).toBe(target!.pathD);
-
+          for (const targetId of rippleCommunes) {
+            expect(COMMUNE_BY_ID.get(targetId)).toBeDefined();
             const targetButton = container.querySelector(
               `[data-commune-id="${targetId}"]`,
             );
@@ -695,9 +646,9 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
       expect(sawRipple).toBe(true);
 
       // Los haces permanecen acotados entre 3 y 5
-      const beamsAfter = container.querySelectorAll("[data-beam-id]");
-      expect(beamsAfter.length).toBeGreaterThanOrEqual(3);
-      expect(beamsAfter.length).toBeLessThanOrEqual(5);
+      const beamsAfter = Number(fxCanvas.getAttribute("data-active-beams"));
+      expect(beamsAfter).toBeGreaterThanOrEqual(3);
+      expect(beamsAfter).toBeLessThanOrEqual(5);
 
       // La comuna seleccionada por el usuario NO fue alterada ni cerrada (RF-12)
       expect(providenciaNode).toHaveAttribute("aria-pressed", "true");
@@ -717,11 +668,14 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         <SantiagoCoverageMap rng={createSeededRng(29)} />,
       );
 
+      const fxCanvas = container.querySelector(
+        'canvas[data-map-fx-canvas="true"]',
+      );
       const staticArcs = container.querySelectorAll("[data-static-arc]");
       expect(staticArcs).toHaveLength(REDUCED_MOTION_STATIC_ARCS.length);
       expect(staticArcs).toHaveLength(8);
-      expect(container.querySelectorAll("[data-beam-id]")).toHaveLength(0);
-      expect(container.querySelectorAll("[data-ripple-commune]")).toHaveLength(0);
+      expect(fxCanvas).toHaveAttribute("data-active-beams", "0");
+      expect(fxCanvas).toHaveAttribute("data-active-ripples", "0");
       expect(rafCtrl.pendingCount()).toBe(0);
 
       // Exploración plenamente operativa bajo movimiento reducido
@@ -738,17 +692,20 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         <SantiagoCoverageMap rng={createSeededRng(31)} />,
       );
 
+      const fxCanvas = container.querySelector(
+        'canvas[data-map-fx-canvas="true"]',
+      )!;
       expect(container.querySelectorAll("[data-static-arc]")).toHaveLength(8);
-      expect(container.querySelectorAll("[data-beam-id]")).toHaveLength(0);
+      expect(fxCanvas).toHaveAttribute("data-active-beams", "0");
 
-      // Desactivar movimiento reducido en vivo -> reanuda haces animados
+      // Desactivar movimiento reducido en vivo -> reanuda haces animados en Canvas
       act(() => {
         matchMediaCtrl.setMatches(false);
       });
       expect(container.querySelectorAll("[data-static-arc]")).toHaveLength(0);
-      const liveBeams = container.querySelectorAll("[data-beam-id]");
-      expect(liveBeams.length).toBeGreaterThanOrEqual(3);
-      expect(liveBeams.length).toBeLessThanOrEqual(5);
+      const liveBeams = Number(fxCanvas.getAttribute("data-active-beams"));
+      expect(liveBeams).toBeGreaterThanOrEqual(3);
+      expect(liveBeams).toBeLessThanOrEqual(5);
       expect(rafCtrl.pendingCount()).toBeGreaterThan(0);
 
       // Reactivar movimiento reducido en vivo -> detiene animación y restaura 8 arcos estáticos
@@ -756,7 +713,7 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         matchMediaCtrl.setMatches(true);
       });
       expect(container.querySelectorAll("[data-static-arc]")).toHaveLength(8);
-      expect(container.querySelectorAll("[data-beam-id]")).toHaveLength(0);
+      expect(fxCanvas).toHaveAttribute("data-active-beams", "0");
       expect(rafCtrl.pendingCount()).toBe(0);
     });
   });
@@ -769,6 +726,9 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
       const { container } = render(
         <SantiagoCoverageMap rng={createSeededRng(37)} />,
       );
+      const fxCanvas = container.querySelector(
+        'canvas[data-map-fx-canvas="true"]',
+      )!;
       expect(rafCtrl.pendingCount()).toBeGreaterThan(0);
 
       // Sale de pantalla -> pausa rAF
@@ -792,10 +752,10 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         rafCtrl.flushNextFrame(mockNow);
       });
 
-      expect(container.querySelectorAll("[data-ripple-commune]")).toHaveLength(0);
-      const beams = container.querySelectorAll("[data-beam-id]");
-      expect(beams.length).toBeGreaterThanOrEqual(3);
-      expect(beams.length).toBeLessThanOrEqual(5);
+      expect(fxCanvas).toHaveAttribute("data-active-ripples", "0");
+      const beams = Number(fxCanvas.getAttribute("data-active-beams"));
+      expect(beams).toBeGreaterThanOrEqual(3);
+      expect(beams).toBeLessThanOrEqual(5);
     });
 
     it("pausa el bucle cuando la pestaña queda inactiva (visibilitychange) y reanuda limpiamente al volver", () => {
@@ -805,6 +765,9 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
       const { container } = render(
         <SantiagoCoverageMap rng={createSeededRng(41)} />,
       );
+      const fxCanvas = container.querySelector(
+        'canvas[data-map-fx-canvas="true"]',
+      )!;
       expect(rafCtrl.pendingCount()).toBeGreaterThan(0);
 
       // Pestaña pasa a segundo plano
@@ -827,10 +790,10 @@ describe("SantiagoCoverageMap (37 comunas, polígonos fieles y ola expansiva rec
         rafCtrl.flushNextFrame(mockNow);
       });
 
-      expect(container.querySelectorAll("[data-ripple-commune]")).toHaveLength(0);
-      const beams = container.querySelectorAll("[data-beam-id]");
-      expect(beams.length).toBeGreaterThanOrEqual(3);
-      expect(beams.length).toBeLessThanOrEqual(5);
+      expect(fxCanvas).toHaveAttribute("data-active-ripples", "0");
+      const beams = Number(fxCanvas.getAttribute("data-active-beams"));
+      expect(beams).toBeGreaterThanOrEqual(3);
+      expect(beams).toBeLessThanOrEqual(5);
     });
   });
 

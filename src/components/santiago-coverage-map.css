@@ -12,15 +12,40 @@
   background-color: var(--bg-carbon, #0c1317);
   touch-action: manipulation;
   user-select: none;
+  contain: layout paint style;
+}
+
+.sw-coverage-map-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 820;
+  max-height: min(68svh, 660px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sw-coverage-map-svg {
   width: 100%;
-  height: auto;
-  aspect-ratio: 1000 / 820;
-  max-height: min(68svh, 660px);
+  height: 100%;
   display: block;
   overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.sw-map-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sw-map-fx-canvas.is-hidden {
+  display: none;
 }
 
 /* Estado 1A: Divisiones internas entre las 37 comunas (platino sutil, decorativo) */
@@ -33,9 +58,12 @@
   pointer-events: none;
 }
 
-/* Estado 1B: Matriz de puntos contenida en los 37 polígonos (platino atenuado, decorativo) */
+/* Estado 1B: Matriz de puntos colapsada en 1 solo <path> SVG (platino atenuado, decorativo) */
 .sw-map-matrix-dot {
-  fill: #b6c2cc;
+  fill: none;
+  stroke: #b6c2cc;
+  stroke-width: 3.1;
+  stroke-linecap: round;
   opacity: 0.24;
   pointer-events: none;
 }
@@ -251,7 +279,7 @@
     margin-top: 12px;
   }
 
-  .sw-coverage-map-svg {
+  .sw-coverage-map-stage {
     max-height: min(58svh, 540px);
   }
 }
@@ -262,7 +290,7 @@
     margin-top: 8px;
   }
 
-  .sw-coverage-map-svg {
+  .sw-coverage-map-stage {
     max-height: min(50svh, 380px);
   }
 
@@ -277,7 +305,7 @@
     min-height: 280px;
   }
 
-  .sw-coverage-map-svg {
+  .sw-coverage-map-stage {
     max-height: 460px;
   }
 }
