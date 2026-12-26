@@ -410,9 +410,26 @@ describe("HomePage (Inicio)", () => {
       const cards = within(pillars!).getAllByRole("listitem");
       expect(cards).toHaveLength(4);
 
+      const expectedHrefs = [
+        "/soluciones/on-grid",
+        "/soluciones/hibrido",
+        "/soluciones/off-grid",
+        "/tecnologias",
+      ];
+
       for (let i = 0; i < HOME_PILLARS.items.length; i += 1) {
         const expected = HOME_PILLARS.items[i];
+        expect(
+          within(cards[i]).getByRole("heading", {
+            level: 3,
+            name: expected.title,
+          }),
+        ).toBeInTheDocument();
         expect(within(cards[i]).getByText(expected.description)).toBeInTheDocument();
+
+        const link = cards[i].querySelector<HTMLAnchorElement>("a");
+        expect(link).not.toBeNull();
+        expect(link).toHaveAttribute("href", expectedHrefs[i]);
 
         const img = cards[i].querySelector<HTMLImageElement>("img");
         expect(img).not.toBeNull();
@@ -427,8 +444,8 @@ describe("HomePage (Inicio)", () => {
         expect(fs.existsSync(publicAssetPath)).toBe(true);
       }
 
-      // Las 4 tarjetas de #pilares son editoriales (sin enlaces ni botones)
-      expect(within(pillars!).queryAllByRole("link")).toHaveLength(0);
+      // Las 4 tarjetas de #pilares navegan a soluciones y tecnologías (4 enlaces, 0 botones)
+      expect(within(pillars!).queryAllByRole("link")).toHaveLength(4);
       expect(within(pillars!).queryAllByRole("button")).toHaveLength(0);
     });
 
@@ -1067,11 +1084,11 @@ describe("HomePage (Inicio)", () => {
     it("integra las revelaciones Openbrief (RevealText y ScrollReveal) en todas las secciones de Inicio y respeta prefers-reduced-motion y acceso inmediato (Spec 010: RF-1, RF-2, RF-3, CL-4, CL-7)", () => {
       const { container, unmount } = render(<HomePage />);
 
-      // RevealText presente en los titulares principales de Inicio y Footer
+      // RevealText presente en los titulares principales de Inicio y Footer (9 con RevealText + #resiliencia con coreografía sísmica)
       const revealTextNodes = Array.from(
         container.querySelectorAll<HTMLElement>(".sw-reveal-text[data-reveal-state]"),
       );
-      expect(revealTextNodes.length).toBeGreaterThanOrEqual(10);
+      expect(revealTextNodes.length).toBeGreaterThanOrEqual(9);
 
       // Portada Hero h1 usa modo immediate para no retrasar LCP y conserva .oasis-accent
       const heroH1 = container.querySelector<HTMLElement>(
@@ -1088,13 +1105,12 @@ describe("HomePage (Inicio)", () => {
         heroH1!.querySelectorAll(".sw-reveal-word[data-reveal-word-index]").length,
       ).toBeGreaterThan(0);
 
-      // Cada sección de contenido y el Footer aplican RevealText a su titular principal
+      // Cada sección de contenido y el Footer aplican RevealText a su titular principal (salvo #resiliencia h2 que usa la coreografía de pernos sísmicos)
       const expectedRevealHeadings = [
         "#pilares h2.sw-reveal-text",
         "#proposito h2.sw-reveal-text",
         "#cobertura h2.sw-reveal-text",
         "#soluciones h2.sw-reveal-text",
-        "#resiliencia h2.sw-reveal-text",
         "#resiliencia p.statement-quote.sw-reveal-text",
         "#beneficios h2.sw-reveal-text",
         "#postventa h2.sw-reveal-text",
@@ -1135,7 +1151,7 @@ describe("HomePage (Inicio)", () => {
       const reducedScrollReveals = Array.from(
         reduced.container.querySelectorAll<HTMLElement>(".sw-scroll-reveal"),
       );
-      expect(reducedRevealTexts.length).toBeGreaterThanOrEqual(10);
+      expect(reducedRevealTexts.length).toBeGreaterThanOrEqual(9);
       expect(reducedScrollReveals.length).toBeGreaterThanOrEqual(20);
       for (const node of [...reducedRevealTexts, ...reducedScrollReveals]) {
         expect(node).toHaveAttribute("data-reveal-state", "visible");
@@ -1173,7 +1189,7 @@ describe("HomePage (Inicio)", () => {
         /\p{Extended_Pictographic}/u,
       );
 
-      // Solo cifras verificadas en el copy editorial de <main> (+5, +100, 37 y 24/7), excluyendo el respaldo técnico JSDOM de <canvas>
+      // Solo cifras verificadas en el copy editorial de <main> (+5, +100, 37), excluyendo el respaldo técnico JSDOM de <canvas>
       const mainClone = main!.cloneNode(true) as HTMLElement;
       mainClone
         .querySelectorAll(".sw-canvas-fallback")
@@ -1182,9 +1198,8 @@ describe("HomePage (Inicio)", () => {
       expect(editorialMainText).toContain("+5");
       expect(editorialMainText).toContain("+100");
       expect(editorialMainText).toContain("37");
-      expect(editorialMainText).toContain("24/7");
       const mainNumbers = editorialMainText.match(/\d+/g) ?? [];
-      expect(mainNumbers.length).toBeGreaterThanOrEqual(5);
+      expect(mainNumbers.length).toBeGreaterThanOrEqual(4);
       for (const num of mainNumbers) {
         expect(VERIFIED_HOME_NUMBERS.has(num)).toBe(true);
       }
@@ -1228,12 +1243,16 @@ describe("HomePage (Inicio)", () => {
       expect(container.querySelector("#cierre")).toBeNull();
 
       const mainInteractiveLinks = within(main!).getAllByRole("link");
-      // Hero CTA Cotizar (1) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) + Postventa (1) = 7 enlaces enfocables en main
-      expect(mainInteractiveLinks).toHaveLength(7);
+      // Hero CTA Cotizar (1) + Pilares (4) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) + Postventa (1) = 11 enlaces enfocables en main
+      expect(mainInteractiveLinks).toHaveLength(11);
       expect(
         mainInteractiveLinks.map((link) => link.getAttribute("href")),
       ).toEqual([
         "/cotizador",
+        "/soluciones/on-grid",
+        "/soluciones/hibrido",
+        "/soluciones/off-grid",
+        "/tecnologias",
         "/cotizador",
         "/soluciones/on-grid",
         "/soluciones/hibrido",

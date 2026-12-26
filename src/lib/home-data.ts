@@ -30,6 +30,12 @@ export type HomePillarIconId =
 export interface HomePillarItem {
   readonly id: HomePillarId;
   readonly iconId: HomePillarIconId;
+  readonly title: string;
+  readonly href:
+    | "/soluciones/on-grid"
+    | "/soluciones/hibrido"
+    | "/soluciones/off-grid"
+    | "/tecnologias";
   readonly imageSrc: string;
   readonly description: string;
 }
@@ -161,30 +167,38 @@ export const HOME_PILLARS: HomePillarsContent = {
     {
       id: "ahorro",
       iconId: "ahorro",
+      title: "Genera y ahorra",
+      href: "/soluciones/on-grid",
       imageSrc: "/assets/plates/pillar-1-ahorro.jpg",
       description:
-        "Reduce tu cuenta eléctrica mes a mes y aumenta el valor de tu propiedad con energía limpia.",
+        "Reduce tu cuenta eléctrica cada mes generando energía solar limpia desde tu techo.",
     },
     {
       id: "resiliencia",
       iconId: "resiliencia",
+      title: "Anclaje antisísmico",
+      href: "/soluciones/hibrido",
       imageSrc: "/assets/plates/pillar-2-resiliencia.jpg",
       description:
-        "Resiste sismos con el anclaje antisísmico Panelios y convierte tu hogar en un oasis de luz.",
+        "Estructura reforzada contra sismos y respaldo híbrido para un hogar siempre con luz.",
     },
     {
       id: "respaldo",
       iconId: "respaldo",
+      title: "Almacenamiento y respaldo",
+      href: "/soluciones/off-grid",
       imageSrc: "/assets/plates/pillar-3-respaldo.jpg",
       description:
-        "Almacena energía de día, monitorea tu consumo en tiempo real y controla tu respaldo 24/7.",
+        "Guarda energía solar de día y disfruta autonomía total con monitoreo continuo.",
     },
     {
       id: "movilidad",
       iconId: "movilidad",
+      title: "Energía limpia",
+      href: "/tecnologias",
       imageSrc: "/assets/plates/pillar-4-movilidad.jpg",
       description:
-        "Alimenta climatización, electrodomésticos y hasta tu auto eléctrico con tu propia energía solar.",
+        "Alimenta tu hogar, climatización y auto eléctrico con tecnología solar eficiente.",
     },
   ],
 };
@@ -379,7 +393,7 @@ export function collectHomeCopyStrings(): string[] {
     HERO_COPY.cta.label,
     ...HERO_SLIDES.map((slide) => slide.alt),
     HOME_PILLARS.heading,
-    ...HOME_PILLARS.items.map((item) => item.description),
+    ...HOME_PILLARS.items.flatMap((item) => [item.title, item.description]),
     HOME_PURPOSE.label,
     HOME_PURPOSE.primaryStatement,
     HOME_PURPOSE.secondaryStatement,

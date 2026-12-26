@@ -141,46 +141,54 @@ describe("home-data", () => {
     });
   });
 
-  describe("pilares de valor en Inicio (Spec 005: RF-5, RF-7, RF-20)", () => {
-    it("expone HOME_PILLARS con el titular exacto sin kicker y las 4 tarjetas con placas locales e íconos acordes", () => {
+  describe("pilares de valor en Inicio (ClearPath + enlaces a soluciones y tecnologías)", () => {
+    it("expone HOME_PILLARS con el titular exacto sin kicker y las 4 tarjetas con títulos, enlaces y textos cortos", () => {
       expect(HOME_PILLARS.heading).toBe("Transforma la energía de tu hogar");
       expect("eyebrow" in HOME_PILLARS).toBe(false);
       expect(HOME_PILLARS.items).toEqual([
         {
           id: "ahorro",
           iconId: "ahorro",
+          title: "Genera y ahorra",
+          href: "/soluciones/on-grid",
           imageSrc: "/assets/plates/pillar-1-ahorro.jpg",
           description:
-            "Reduce tu cuenta eléctrica mes a mes y aumenta el valor de tu propiedad con energía limpia.",
+            "Reduce tu cuenta eléctrica cada mes generando energía solar limpia desde tu techo.",
         },
         {
           id: "resiliencia",
           iconId: "resiliencia",
+          title: "Anclaje antisísmico",
+          href: "/soluciones/hibrido",
           imageSrc: "/assets/plates/pillar-2-resiliencia.jpg",
           description:
-            "Resiste sismos con el anclaje antisísmico Panelios y convierte tu hogar en un oasis de luz.",
+            "Estructura reforzada contra sismos y respaldo híbrido para un hogar siempre con luz.",
         },
         {
           id: "respaldo",
           iconId: "respaldo",
+          title: "Almacenamiento y respaldo",
+          href: "/soluciones/off-grid",
           imageSrc: "/assets/plates/pillar-3-respaldo.jpg",
           description:
-            "Almacena energía de día, monitorea tu consumo en tiempo real y controla tu respaldo 24/7.",
+            "Guarda energía solar de día y disfruta autonomía total con monitoreo continuo.",
         },
         {
           id: "movilidad",
           iconId: "movilidad",
+          title: "Energía limpia",
+          href: "/tecnologias",
           imageSrc: "/assets/plates/pillar-4-movilidad.jpg",
           description:
-            "Alimenta climatización, electrodomésticos y hasta tu auto eléctrico con tu propia energía solar.",
+            "Alimenta tu hogar, climatización y auto eléctrico con tecnología solar eficiente.",
         },
       ]);
     });
 
-    it("integra HOME_PILLARS en collectHomeCopyStrings() admitiendo solo 24 y 7 de 24/7 sin términos prohibidos, % ni emojis", () => {
+    it("integra HOME_PILLARS en collectHomeCopyStrings() sin términos prohibidos, %, emojis ni cifras no verificadas", () => {
       const pillarTexts = [
         HOME_PILLARS.heading,
-        ...HOME_PILLARS.items.map((item) => item.description),
+        ...HOME_PILLARS.items.flatMap((item) => [item.title, item.description]),
       ];
 
       expect(findForbiddenHomeTerms(pillarTexts)).toEqual([]);
@@ -190,10 +198,7 @@ describe("home-data", () => {
       expect(joinedPillars).not.toMatch(/\p{Extended_Pictographic}/u);
 
       const pillarNumbers = joinedPillars.match(/\d+/g) ?? [];
-      expect(pillarNumbers).toEqual(["24", "7"]);
-      for (const num of pillarNumbers) {
-        expect(VERIFIED_HOME_NUMBERS.has(num)).toBe(true);
-      }
+      expect(pillarNumbers).toEqual([]);
 
       const allCopy = collectHomeCopyStrings();
       for (const text of pillarTexts) {

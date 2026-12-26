@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-1)", () => {
+describe("HomePillarsSection (#pilares — diseño editorial ClearPath + enlaces)", () => {
   it("renderiza la sección raíz #pilares sobre superficie clara sin data-navbar-dark-section ni kicker", () => {
     const { container } = render(<HomePillarsSection />);
     const section = container.querySelector("section#pilares");
@@ -33,18 +33,27 @@ describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-
     expect(heading.previousElementSibling).toBeNull();
   });
 
-  it("muestra exactamente 4 tarjetas editoriales con sus imágenes locales alt='', íconos decorativos y textos verbatim", () => {
+  it("muestra exactamente 4 tarjetas interactivas con títulos, textos cortos, fotos locales alt='', indicador Ver más y enlaces correctos", () => {
     const { container } = render(<HomePillarsSection />);
     const cards = container.querySelectorAll<HTMLElement>(".sw-pillar-card");
 
     expect(cards).toHaveLength(4);
-    // Tarjetas editoriales puras: sin enlaces ni botones interactivos dentro de #pilares
-    expect(container.querySelectorAll("a")).toHaveLength(0);
     expect(container.querySelectorAll("button")).toHaveLength(0);
+
+    const expectedRoutes = [
+      { title: "Genera y ahorra", href: "/soluciones/on-grid" },
+      { title: "Anclaje antisísmico", href: "/soluciones/hibrido" },
+      { title: "Almacenamiento y respaldo", href: "/soluciones/off-grid" },
+      { title: "Energía limpia", href: "/tecnologias" },
+    ];
 
     HOME_PILLARS.items.forEach((item, index) => {
       const card = cards[index];
       expect(card).toHaveAttribute("data-pillar-id", item.id);
+
+      const link = card.querySelector<HTMLAnchorElement>("a.sw-pillar-link");
+      expect(link).not.toBeNull();
+      expect(link).toHaveAttribute("href", expectedRoutes[index].href);
 
       const media = card.querySelector<HTMLElement>(".sw-pillar-media");
       expect(media).not.toBeNull();
@@ -56,19 +65,22 @@ describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-
       expect(img).toHaveAttribute("alt", "");
       expect(img).toHaveAttribute("loading", "lazy");
 
-      const iconWrap = card.querySelector<HTMLElement>(".sw-pillar-icon");
-      expect(iconWrap).not.toBeNull();
-      expect(iconWrap).toHaveAttribute("aria-hidden", "true");
-
-      const svg = iconWrap?.querySelector("svg");
-      expect(svg).not.toBeNull();
-      expect(svg).toHaveAttribute("aria-hidden", "true");
+      const titleEl = within(card).getByRole("heading", {
+        level: 3,
+        name: expectedRoutes[index].title,
+      });
+      expect(titleEl).toHaveClass("sw-pillar-title");
 
       expect(within(card).getByText(item.description)).toBeInTheDocument();
+
+      const moreWrap = card.querySelector<HTMLElement>(".sw-pillar-more");
+      expect(moreWrap).not.toBeNull();
+      expect(moreWrap).toHaveAttribute("aria-hidden", "true");
+      expect(moreWrap?.textContent).toContain("Ver más");
     });
   });
 
-  it("oculta la imagen rota al dispararse onError y mantiene el respaldo oscuro, el ícono blanco y la descripción (CL-1)", () => {
+  it("oculta la imagen rota al dispararse onError y mantiene el respaldo oscuro, título, descripción y enlace intactos", () => {
     const { container } = render(<HomePillarsSection />);
     const cards = container.querySelectorAll<HTMLElement>(".sw-pillar-card");
     const secondCard = cards[1];
@@ -77,22 +89,27 @@ describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-
     expect(secondImg).not.toBeNull();
     fireEvent.error(secondImg!);
 
-    // La tarjeta afectada pasa a modo respaldo sin <img> roto
     const secondMedia = secondCard.querySelector<HTMLElement>(".sw-pillar-media");
     expect(secondMedia).toHaveAttribute("data-image-fallback", "true");
     expect(secondCard.querySelector("img.sw-pillar-image")).toBeNull();
 
-    // Conserva ícono centrado y descripción intacta
-    expect(secondCard.querySelector(".sw-pillar-icon svg")).not.toBeNull();
+    expect(
+      within(secondCard).getByRole("heading", {
+        level: 3,
+        name: HOME_PILLARS.items[1].title,
+      }),
+    ).toBeInTheDocument();
     expect(
       within(secondCard).getByText(HOME_PILLARS.items[1].description),
     ).toBeInTheDocument();
+    expect(
+      secondCard.querySelector<HTMLAnchorElement>("a.sw-pillar-link"),
+    ).toHaveAttribute("href", "/soluciones/hibrido");
 
-    // Las otras 3 tarjetas siguen intactas con sus imágenes
     expect(container.querySelectorAll("img.sw-pillar-image")).toHaveLength(3);
   });
 
-  it("cumple paleta oficial Platino & Aqua Volt, grilla 4/2x2/1, despeje superior, zoom hover 1.06 y prefers-reduced-motion", () => {
+  it("cumple paleta oficial Platino & Aqua Volt, grilla 4/2x2/1, esquinas 12px, hover suave y prefers-reduced-motion", () => {
     const cssPath = path.resolve(__dirname, "../home-pillars-section.css");
     const tsxPath = path.resolve(__dirname, "../HomePillarsSection.tsx");
     const css = readFileSync(cssPath, "utf8");
@@ -101,30 +118,25 @@ describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-
     expect(findRetiredPaletteMatches(css)).toEqual([]);
     expect(findRetiredPaletteMatches(tsx)).toEqual([]);
 
-    // Reglas prohibidas de estilo
     expect(css).not.toMatch(/background-clip\s*:\s*text/i);
     expect(css).not.toMatch(/text-transform\s*:\s*uppercase/i);
     expect(css).not.toMatch(/border-(?:left|right)\s*:\s*(?:[2-9]|\d{2,})px/i);
 
-    // Despeje superior >= 112px en escritorio y >= 96px en tableta/móvil
     expect(css).toMatch(/padding-top\s*:\s*112px/i);
     expect(css).toMatch(/padding-top\s*:\s*96px/i);
 
-    // Grilla responsiva 4 / 2x2 / 1
     expect(css).toMatch(/repeat\(\s*4\s*,\s*minmax\(0,\s*1fr\)\s*\)/);
     expect(css).toMatch(/repeat\(\s*2\s*,\s*minmax\(0,\s*1fr\)\s*\)/);
     expect(css).toMatch(/@media\s*\(\s*max-width\s*:\s*1023px\s*\)/);
     expect(css).toMatch(/@media\s*\(\s*max-width\s*:\s*767px\s*\)/);
 
-    // Proporción 3:4, borde redondeado 16px, zoom hover 1.06 y reduced-motion
-    expect(css).toMatch(/aspect-ratio\s*:\s*3\s*\/\s*4/);
-    expect(css).toMatch(/border-radius\s*:\s*16px/);
+    expect(css).toMatch(/border-radius\s*:\s*12px/);
     expect(css).toMatch(/overflow\s*:\s*hidden/);
-    expect(css).toMatch(/scale\(\s*1\.06\s*\)/);
+    expect(css).toMatch(/scale\(\s*1\.05\s*\)/);
     expect(css).toMatch(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
   });
 
-  it("orquesta la cascada descendente Openbrief: H2 en 0ms seguido por las 4 tarjetas desde 480ms escalonadas cada 140ms (Spec 015: RF-5, RF-6)", () => {
+  it("orquesta la cascada descendente Openbrief: H2 en 0ms seguido por las 4 tarjetas desde 480ms escalonadas cada 140ms", () => {
     const { container } = render(<HomePillarsSection />);
     const heading = container.querySelector<HTMLElement>("#pilares-heading");
     expect(heading).not.toBeNull();
@@ -146,14 +158,6 @@ describe("HomePillarsSection (#pilares — RF-2, RF-4 a RF-9, RNF-1 a RNF-3, CL-
       );
       expect(mediaReveal).not.toBeNull();
       expect(mediaReveal!.style.getPropertyValue("--sw-reveal-delay")).toBe(
-        expectedDelays[index],
-      );
-
-      const descReveal = card.querySelector<HTMLElement>(
-        'p.sw-pillar-description.sw-scroll-reveal[data-reveal-variant="text"]',
-      );
-      expect(descReveal).not.toBeNull();
-      expect(descReveal!.style.getPropertyValue("--sw-reveal-delay")).toBe(
         expectedDelays[index],
       );
     });
