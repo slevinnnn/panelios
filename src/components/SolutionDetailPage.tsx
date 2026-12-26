@@ -100,17 +100,17 @@ export function SolutionDetailPage({ solutionKey }: SolutionDetailPageProps) {
               <SolutionBrandStory story={spec.brandStory} />
             ) : null}
 
-            {/* 4. Tu casa solar en 4 pasos — Patrón Rebuild foto + acordeón + rotación 10 s */}
+            {/* 4. Qué incluye tu instalación — Bento 5 bloques con count-up desde 0 */}
+            <SolutionIncludesBento includes={spec.includes} />
+
+            {/* 5. Sección amplia Sistema de Anclaje Antisísmico Grado 9+ estilo Rebuild */}
+            <SolutionSeismicShowcaseSection showcase={spec.seismicShowcase} />
+
+            {/* 6. Tu casa solar en 4 pasos — Patrón Rebuild foto + acordeón + rotación 10 s */}
             <SolutionInstallSteps
               solutionKey={spec.id}
               steps={spec.installSteps}
             />
-
-            {/* 5. Qué incluye tu instalación — Bento 5 bloques con count-up desde 0 */}
-            <SolutionIncludesBento includes={spec.includes} />
-
-            {/* 6. Sección amplia Sistema de Anclaje Antisísmico Grado 9+ estilo Rebuild */}
-            <SolutionSeismicShowcaseSection showcase={spec.seismicShowcase} />
 
             {/* 7. Preguntas frecuentes editoriales */}
             <SolutionFaqAccordion

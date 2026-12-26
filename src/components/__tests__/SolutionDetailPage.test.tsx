@@ -865,7 +865,7 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
   });
 
   describe("Sección editorial reutilizable SolutionBrandStory (Oasis de luz en /soluciones/hibrido)", () => {
-    it("renderiza Oasis de luz con 4 tarjetas orgánicas entre stage e install-steps solo en Híbrido, sin botones ni ScrollReveal anidados", () => {
+    it("renderiza Oasis de luz con 4 tarjetas orgánicas entre stage e includes solo en Híbrido, sin botones ni ScrollReveal anidados", () => {
       mockPathname.mockReturnValue("/soluciones/hibrido");
       const { container } = render(<HibridoSolutionPage />);
       const main = container.querySelector("main")!;
@@ -876,15 +876,19 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
       expect(brandStory).not.toBeNull();
       expect(brandStory!.closest(".sw-scroll-reveal")).toBeNull();
 
-      // Orden exacto: inmediatamente después de stage y antes de install-steps
+      // Orden exacto: stage -> brand-story -> includes -> seismic -> install-steps
       const orderedSections = Array.from(
         main.querySelectorAll<HTMLElement>("section[data-solution-section]"),
       ).map((section) => section.getAttribute("data-solution-section"));
       const stageIdx = orderedSections.indexOf("stage");
       const brandIdx = orderedSections.indexOf("brand-story");
+      const includesIdx = orderedSections.indexOf("includes");
+      const seismicIdx = orderedSections.indexOf("seismic");
       const stepsIdx = orderedSections.indexOf("install-steps");
       expect(brandIdx).toBe(stageIdx + 1);
-      expect(stepsIdx).toBe(brandIdx + 1);
+      expect(includesIdx).toBe(brandIdx + 1);
+      expect(seismicIdx).toBe(includesIdx + 1);
+      expect(stepsIdx).toBe(seismicIdx + 1);
 
       expect(brandStory!.id).toBe("oasis-de-luz");
       expect(brandStory!.textContent).toContain("Un oasis");
@@ -901,6 +905,31 @@ describe("SolutionDetailPage y rutas Server Component /soluciones/* (RF-6, RF-7,
         brandStory!.querySelectorAll("img.solution-brand-story-photo"),
       ).toHaveLength(4);
       expect(brandStory!.querySelectorAll("button, a")).toHaveLength(0);
+    });
+
+    it("en las 3 rutas de soluciones renderiza Qué incluye tu instalación (includes) -> Anclaje antisísmico (seismic) -> Tu casa solar en 4 pasos (install-steps)", () => {
+      const cases = [
+        { route: "/soluciones/on-grid", Component: OnGridSolutionPage },
+        { route: "/soluciones/off-grid", Component: OffGridSolutionPage },
+        { route: "/soluciones/hibrido", Component: HibridoSolutionPage },
+      ] as const;
+
+      for (const { route, Component } of cases) {
+        mockPathname.mockReturnValue(route);
+        const { container, unmount } = render(<Component />);
+        const orderedSections = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            "main section[data-solution-section]",
+          ),
+        ).map((section) => section.getAttribute("data-solution-section"));
+        const includesIdx = orderedSections.indexOf("includes");
+        const seismicIdx = orderedSections.indexOf("seismic");
+        const stepsIdx = orderedSections.indexOf("install-steps");
+        expect(includesIdx).toBeGreaterThan(-1);
+        expect(seismicIdx).toBe(includesIdx + 1);
+        expect(stepsIdx).toBe(seismicIdx + 1);
+        unmount();
+      }
     });
 
     it("no renderiza brand-story en On-Grid ni Off-Grid mientras no tengan brandStory configurado", () => {
