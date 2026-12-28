@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import Lightfall from "@/components/Lightfall";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
 import { validateLoginCredentialsInput } from "@/lib/admin-auth-logic";
 import "./admin-login.css";
@@ -81,6 +82,27 @@ export function AdminLoginForm() {
 
   return (
     <main className="pnl-login-shell" data-admin-login="true">
+      <div className="pnl-login-bg" aria-hidden="true">
+        <Lightfall
+          colors={["#a7f0f3"]}
+          backgroundColor="#a7f0f3"
+          lightMode
+          zoom={1.6}
+          speed={0.35}
+          streakCount={2}
+          streakWidth={0.75}
+          streakLength={1.1}
+          glow={1.1}
+          density={0.65}
+          bloom={0.4}
+          opacity={0.95}
+          mouseInteraction
+          mouseStrength={0.4}
+          holdToWarp={false}
+          intro
+        />
+      </div>
+
       <section
         className="pnl-login-card"
         aria-labelledby="pnl-login-heading"
