@@ -332,10 +332,11 @@ export const HOME_SEISMIC_RESILIENCE: HomeSeismicResilienceContent = {
 };
 
 export const HOME_AESTHETIC: HomeAestheticContent = {
-  splitHeadline: "Estética que genera energía.",
+  splitHeadline:
+    "Una fachada que inspira. Energía limpia que cuida tu entorno.",
   splitImage: {
     src: "/assets/aesthetic/split-cover.jpg",
-    alt: "Paneles solares coplanares integrados sobre techo oscuro bajo luz dorada de atardecer",
+    alt: "Residencia contemporánea con paneles solares full-black integrados al techo, jardines de hortensias y la cordillera de los Andes bajo cielo despejado",
   },
   leadLabel: "Estética e ingeniería solar",
   heading: "Ingeniería solar que respeta tu techo.",

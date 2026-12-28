@@ -15,6 +15,16 @@ import "./home-aesthetic-section.css";
 const DESKTOP_SPLIT_MEDIA_QUERY = "(min-width: 1024px)";
 const MIN_STAGE_HEIGHT_PX = 660;
 
+const SPLIT_COVER_PRIMARY_WORDS = ["Una", "fachada", "que", "inspira."] as const;
+const SPLIT_COVER_SECONDARY_WORDS = [
+  "Energía",
+  "limpia",
+  "que",
+  "cuida",
+  "tu",
+  "entorno.",
+] as const;
+
 export function HomeAestheticSection() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const leftDoorRef = useRef<HTMLDivElement | null>(null);
@@ -392,107 +402,69 @@ export function HomeAestheticSection() {
           {/* Puertas 3D Split Reveal (solo en desktop con movimiento activo) */}
           {isDesktopSplit && (
             <>
-              <div
-                ref={leftDoorRef}
-                className="sw-split-door sw-split-door--left"
-                data-split-door="left"
-              >
-                <img
-                  src={HOME_AESTHETIC.splitImage.src}
-                  alt={HOME_AESTHETIC.splitImage.alt}
-                  className="sw-split-cover-img"
-                />
-                <span className="sw-split-sky-scrim" aria-hidden="true" />
-                <p
-                  className={`sw-split-cover-title${isCoverRevealed ? " is-revealed" : ""}`}
-                  aria-label={HOME_AESTHETIC.splitHeadline}
-                >
-                  <span className="sw-split-cover-line-top">
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "0ms" } as React.CSSProperties}
+              {(["left", "right"] as const).map((side) => {
+                const isLeft = side === "left";
+                return (
+                  <div
+                    key={side}
+                    ref={isLeft ? leftDoorRef : rightDoorRef}
+                    className={`sw-split-door sw-split-door--${side}`}
+                    data-split-door={side}
+                    aria-hidden={isLeft ? undefined : "true"}
+                  >
+                    <img
+                      src={HOME_AESTHETIC.splitImage.src}
+                      alt={isLeft ? HOME_AESTHETIC.splitImage.alt : ""}
+                      className="sw-split-cover-img"
+                    />
+                    <span className="sw-split-sky-scrim" aria-hidden="true" />
+                    <p
+                      className={`sw-split-cover-title${isCoverRevealed ? " is-revealed" : ""}`}
+                      aria-label={isLeft ? HOME_AESTHETIC.splitHeadline : undefined}
                     >
-                      Estética
-                    </span>{" "}
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "90ms" } as React.CSSProperties}
-                    >
-                      que
-                    </span>
-                  </span>
-                  <span className="sw-split-cover-line-main">
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "180ms" } as React.CSSProperties}
-                    >
-                      genera
-                    </span>{" "}
-                    <span
-                      className="sw-split-cover-word sw-split-cover-accent"
-                      style={{ "--sw-cover-delay": "280ms" } as React.CSSProperties}
-                    >
-                      energía.
-                    </span>
-                  </span>
-                </p>
-                <div
-                  ref={leftShadeRef}
-                  className="sw-split-shade"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div
-                ref={rightDoorRef}
-                className="sw-split-door sw-split-door--right"
-                data-split-door="right"
-                aria-hidden="true"
-              >
-                <img
-                  src={HOME_AESTHETIC.splitImage.src}
-                  alt=""
-                  className="sw-split-cover-img"
-                />
-                <span className="sw-split-sky-scrim" aria-hidden="true" />
-                <p
-                  className={`sw-split-cover-title${isCoverRevealed ? " is-revealed" : ""}`}
-                >
-                  <span className="sw-split-cover-line-top">
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "0ms" } as React.CSSProperties}
-                    >
-                      Estética
-                    </span>{" "}
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "90ms" } as React.CSSProperties}
-                    >
-                      que
-                    </span>
-                  </span>
-                  <span className="sw-split-cover-line-main">
-                    <span
-                      className="sw-split-cover-word"
-                      style={{ "--sw-cover-delay": "180ms" } as React.CSSProperties}
-                    >
-                      genera
-                    </span>{" "}
-                    <span
-                      className="sw-split-cover-word sw-split-cover-accent"
-                      style={{ "--sw-cover-delay": "280ms" } as React.CSSProperties}
-                    >
-                      energía.
-                    </span>
-                  </span>
-                </p>
-                <div
-                  ref={rightShadeRef}
-                  className="sw-split-shade"
-                  aria-hidden="true"
-                />
-              </div>
+                      <span className="sw-split-cover-part sw-split-cover-part--primary">
+                        {SPLIT_COVER_PRIMARY_WORDS.map((word, idx) => (
+                          <span key={word}>
+                            <span
+                              className="sw-split-cover-word"
+                              style={
+                                {
+                                  "--sw-cover-delay": `${idx * 75}ms`,
+                                } as React.CSSProperties
+                              }
+                            >
+                              {word}
+                            </span>
+                            {idx < SPLIT_COVER_PRIMARY_WORDS.length - 1 ? " " : ""}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="sw-split-cover-part sw-split-cover-part--secondary">
+                        {SPLIT_COVER_SECONDARY_WORDS.map((word, idx) => (
+                          <span key={word}>
+                            <span
+                              className="sw-split-cover-word"
+                              style={
+                                {
+                                  "--sw-cover-delay": `${320 + idx * 70}ms`,
+                                } as React.CSSProperties
+                              }
+                            >
+                              {word}
+                            </span>
+                            {idx < SPLIT_COVER_SECONDARY_WORDS.length - 1 ? " " : ""}
+                          </span>
+                        ))}
+                      </span>
+                    </p>
+                    <div
+                      ref={isLeft ? leftShadeRef : rightShadeRef}
+                      className="sw-split-shade"
+                      aria-hidden="true"
+                    />
+                  </div>
+                );
+              })}
             </>
           )}
         </div>
