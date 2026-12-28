@@ -249,12 +249,12 @@ export function SeismicResilienceSection({
         lockBarRef.current.style.transform = `scaleX(${frame.railLockT.toFixed(4)})`;
       }
 
-      // 5. Pantalla blanca sola (scale 1.18) -> elevación al tope superior (scale 1.0) + fade de maqueta 2.5D alta
+      // 5. Pantalla blanca sola (scale 1.22) -> elevación al tope superior (scale 1.0) + maqueta 2.5D formato original 16:9.4
       if (heroGroupRef.current) {
         const vh = Math.max(window.innerHeight, MIN_STICKY_FRAME_PX);
         const soloOffsetPx = Math.min(vh * 0.34, 290);
         const yPx = (1 - frame.headerLiftT) * soloOffsetPx;
-        const scale = 1 + (1 - frame.headerLiftT) * 0.18;
+        const scale = 1 + (1 - frame.headerLiftT) * 0.22;
         heroGroupRef.current.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       }
 

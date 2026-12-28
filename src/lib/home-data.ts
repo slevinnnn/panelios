@@ -122,6 +122,23 @@ export interface HomeBenefitsContent {
   items: readonly HomeBenefitCard[];
 }
 
+export interface HomeAestheticImage {
+  readonly src: string;
+  readonly alt: string;
+}
+
+export interface HomeAestheticContent {
+  readonly splitHeadline: string;
+  readonly splitImage: HomeAestheticImage;
+  readonly leadLabel: string;
+  readonly heading: string;
+  readonly headingLines: readonly [string, string];
+  readonly description: string;
+  readonly cta: HomeCta;
+  readonly primaryImage: HomeAestheticImage;
+  readonly secondaryImage: HomeAestheticImage;
+}
+
 export type HomePostventaPillarId =
   | "soporte-dudas"
   | "monitoreo-uso"
@@ -314,6 +331,31 @@ export const HOME_SEISMIC_RESILIENCE: HomeSeismicResilienceContent = {
   },
 };
 
+export const HOME_AESTHETIC: HomeAestheticContent = {
+  splitHeadline: "Estética que genera energía.",
+  splitImage: {
+    src: "/assets/aesthetic/split-cover.jpg",
+    alt: "Paneles solares coplanares integrados sobre techo oscuro bajo luz dorada de atardecer",
+  },
+  leadLabel: "Estética e ingeniería solar",
+  heading: "Ingeniería solar que respeta tu techo.",
+  headingLines: ["Ingeniería solar", "que respeta tu techo."],
+  description:
+    "Dimensionamos cada sistema según la orientación y pendiente real de tu vivienda en Santiago. Mediante montaje coplanar de perfil discreto y canalizaciones ordenadas, cuidamos la arquitectura de tu fachada mientras generas energía limpia con ahorro real en pesos chilenos (CLP).",
+  cta: {
+    label: "Conoce nuestra visión",
+    href: "/nosotros",
+  },
+  primaryImage: {
+    src: "/assets/aesthetic/roof-tiles.jpg",
+    alt: "Paneles solares coplanares integrados con armonía sobre un techo de tejas chilenas",
+  },
+  secondaryImage: {
+    src: "/assets/aesthetic/sunlight-hand.jpg",
+    alt: "Luz solar atravesando vidrio texturizado sobre una mano como reflejo de energía limpia en el hogar",
+  },
+};
+
 export const HOME_BENEFITS: HomeBenefitsContent = {
   eyebrow: "Tecnología y beneficios",
   heading: "Ingeniería solar que se nota en tu cuenta y pasa inadvertida en tu techo",
@@ -417,6 +459,14 @@ export function collectHomeCopyStrings(): string[] {
     HOME_SEISMIC_RESILIENCE.closing.phrase,
     HOME_SEISMIC_RESILIENCE.closing.cta.label,
     HOME_SEISMIC_RESILIENCE.closing.note,
+    HOME_AESTHETIC.splitHeadline,
+    HOME_AESTHETIC.splitImage.alt,
+    HOME_AESTHETIC.leadLabel,
+    HOME_AESTHETIC.heading,
+    HOME_AESTHETIC.description,
+    HOME_AESTHETIC.cta.label,
+    HOME_AESTHETIC.primaryImage.alt,
+    HOME_AESTHETIC.secondaryImage.alt,
     HOME_BENEFITS.eyebrow,
     HOME_BENEFITS.heading,
     HOME_BENEFITS.intro,

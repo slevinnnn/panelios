@@ -75,15 +75,15 @@ export interface SeismicAnchorFrame {
  * alternado (centro-izq -> derecha -> izquierda -> centro-der) estilo cotizador.
  */
 export const SEISMIC_SCREWS: readonly SeismicScrewSpec[] = [
-  { id: "screw-left", xFraction: 0.11, dropStartP: 0.36, dropEndP: 0.52 },
-  { id: "screw-mid-left", xFraction: 0.37, dropStartP: 0.25, dropEndP: 0.41 },
-  { id: "screw-mid-right", xFraction: 0.63, dropStartP: 0.44, dropEndP: 0.6 },
-  { id: "screw-right", xFraction: 0.89, dropStartP: 0.31, dropEndP: 0.47 },
+  { id: "screw-left", xFraction: 0.11, dropStartP: 0.31, dropEndP: 0.45 },
+  { id: "screw-mid-left", xFraction: 0.37, dropStartP: 0.215, dropEndP: 0.355 },
+  { id: "screw-mid-right", xFraction: 0.63, dropStartP: 0.38, dropEndP: 0.52 },
+  { id: "screw-right", xFraction: 0.89, dropStartP: 0.265, dropEndP: 0.405 },
 ];
 
 export const SCREW_DROP_HEIGHT_PX = 205;
-export const SCREWS_LOCKED_P = 0.6;
-export const CONTENT_REVEAL_START_P = 0.68;
+export const SCREWS_LOCKED_P = 0.52;
+export const CONTENT_REVEAL_START_P = 0.585;
 
 export function clamp01(value: number): number {
   if (value <= 0) return 0;
@@ -104,17 +104,17 @@ export function easeInOutCubic(t: number): number {
 export function computeSeismicAnchorFrame(rawProgress: number): SeismicAnchorFrame {
   const p = clamp01(rawProgress);
 
-  // 1. Trazo sismógrafo irregular: sincronizado 1:1 con el temblor (0.06..0.60) y recto al final (0.60..0.68)
-  const dividerPathLength = clamp01(p / 0.68);
-  const dividerAnchorT = easeOutCubic(clamp01((p - 0.58) / (0.66 - 0.58)));
+  // 1. Trazo sismógrafo irregular: sincronizado 1:1 con el temblor (0.05..0.52) y recto al final (0.52..0.585)
+  const dividerPathLength = clamp01(p / 0.585);
+  const dividerAnchorT = easeOutCubic(clamp01((p - 0.5) / (0.57 - 0.5)));
 
-  // Desaparece suavemente justo al iniciar la elevación del titular para liberar todo su alto
-  const dividerFadeT = easeOutCubic(clamp01((p - 0.65) / (0.76 - 0.65)));
+  // Desaparece suavemente al iniciar la elevación del titular
+  const dividerFadeT = easeOutCubic(clamp01((p - 0.56) / (0.68 - 0.56)));
   const dividerOpacity = 1 - dividerFadeT;
   const dividerY = -18 * dividerFadeT;
 
   // 2. Riel estructural de 1px bajo "antisísmica" aparece cuando empieza la caída de pernos
-  const railLockT = easeOutCubic(clamp01((p - 0.24) / (0.36 - 0.24)));
+  const railLockT = easeOutCubic(clamp01((p - 0.205) / (0.31 - 0.205)));
 
   // 3. Caída escalonada de los 4 pernos hexagonales sobre el riel inferior
   const screws: SeismicScrewFrame[] = SEISMIC_SCREWS.map((spec) => {
@@ -181,9 +181,9 @@ export function computeSeismicAnchorFrame(rawProgress: number): SeismicAnchorFra
     };
   });
 
-  // 4. Envolvente del temblor vertical: arranca junto con la irregularidad del sismógrafo (p=0.06)
-  //    y llega a 0 exacto cuando el 4º perno hace tope (SCREWS_LOCKED_P = 0.60)
-  const quakeRampIn = easeOutCubic(clamp01((p - 0.055) / (0.14 - 0.055)));
+  // 4. Envolvente del temblor vertical: arranca junto con la irregularidad del sismógrafo (p=0.05)
+  //    y llega a 0 exacto cuando el 4º perno hace tope (SCREWS_LOCKED_P = 0.52)
+  const quakeRampIn = easeOutCubic(clamp01((p - 0.048) / (0.12 - 0.048)));
   const landedFraction =
     screws.reduce(
       (acc, s) => acc + (s.progress >= 0.96 ? 1 : s.progress * 0.55),
@@ -195,12 +195,12 @@ export function computeSeismicAnchorFrame(rawProgress: number): SeismicAnchorFra
       : Math.max(0, 1 - Math.pow(landedFraction, 1.35));
   const tremorEnvelope = quakeRampIn * globalDamp;
 
-  // 5. Elevación limpia del titular hacia el tope superior + fade del subtítulo y maqueta 2.5D agrandada
+  // 5. Fase de subida del titular + aparición de subtítulo y maqueta 2.5D (+50% más larga y suave)
   const headerLiftT = easeInOutCubic(
-    clamp01((p - CONTENT_REVEAL_START_P) / (0.87 - CONTENT_REVEAL_START_P)),
+    clamp01((p - CONTENT_REVEAL_START_P) / (0.855 - CONTENT_REVEAL_START_P)),
   );
-  const subtitleRevealT = easeOutCubic(clamp01((p - 0.74) / (0.88 - 0.74)));
-  const stageRevealT = easeOutCubic(clamp01((p - 0.79) / (0.94 - 0.79)));
+  const subtitleRevealT = easeOutCubic(clamp01((p - 0.67) / (0.88 - 0.67)));
+  const stageRevealT = easeOutCubic(clamp01((p - 0.74) / (0.96 - 0.74)));
 
   return {
     dividerPathLength,

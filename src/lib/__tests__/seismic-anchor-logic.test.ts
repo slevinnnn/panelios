@@ -31,7 +31,7 @@ describe("seismic-anchor-logic (sismo irregular + 4 pernos hexagonales + ripple 
     const dy = computeCharSpringOffsetY(2, 11, 0.35, earlyQuake);
     expect(Math.abs(dy)).toBeGreaterThan(0.5);
 
-    const midDrop = computeSeismicAnchorFrame(0.39);
+    const midDrop = computeSeismicAnchorFrame(0.34);
     const progresses = midDrop.screws.map((s) => s.progress);
     expect(
       new Set(progresses.map((v) => v.toFixed(2))).size,
@@ -44,8 +44,8 @@ describe("seismic-anchor-logic (sismo irregular + 4 pernos hexagonales + ripple 
   });
 
   it("enciende el micro-LED cian y dispara pulso ripple al hacer tope cada perno, frenando el temblor a 0px tras el 4º perno", () => {
-    // Justo después de aterrizar el 1er perno (dropEndP = 0.41) debe existir ripple activo y LED encendido
-    const firstBoltImpact = computeSeismicAnchorFrame(0.435);
+    // Justo después de aterrizar el 1er perno (dropEndP = 0.355) debe existir ripple activo y LED encendido
+    const firstBoltImpact = computeSeismicAnchorFrame(0.38);
     const firstBolt = firstBoltImpact.screws[1];
     expect(firstBolt.ledOpacity).toBeGreaterThan(0.7);
     expect(firstBolt.rippleOpacity).toBeGreaterThan(0.2);
@@ -68,7 +68,7 @@ describe("seismic-anchor-logic (sismo irregular + 4 pernos hexagonales + ripple 
 
   it("hace desaparecer la línea del sismógrafo al elevar el titular y revela subtítulo y maqueta 2.5D", () => {
     const beforeReveal = computeSeismicAnchorFrame(CONTENT_REVEAL_START_P - 0.04);
-    const settled = computeSeismicAnchorFrame(0.96);
+    const settled = computeSeismicAnchorFrame(0.97);
 
     expect(beforeReveal.dividerOpacity).toBe(1);
     expect(beforeReveal.subtitleOpacity).toBe(0);

@@ -13,6 +13,7 @@ import {
 } from "@/lib/footer-data";
 import { HERO_COPY, HERO_SLIDES } from "@/lib/hero-data";
 import {
+  HOME_AESTHETIC,
   HOME_BENEFITS,
   HOME_COVERAGE,
   HOME_METRICS,
@@ -803,7 +804,7 @@ describe("HomePage (Inicio)", () => {
       ).toBeNull();
     });
 
-    it("muestra Tecnología y beneficios con 3 tarjetas editoriales sin etiquetas kicker en mayúsculas", () => {
+    it("muestra Estética e ingeniería solar (#beneficios) con Split Reveal, titular en 2 líneas, CTA Conoce nuestra visión hacia /nosotros y 2 fotografías locales", () => {
       const { container } = render(<HomePage />);
       const benefits = container.querySelector<HTMLElement>(
         '[data-home-section="benefits"]',
@@ -813,20 +814,24 @@ describe("HomePage (Inicio)", () => {
       expect(
         within(benefits!).getByRole("heading", {
           level: 2,
-          name: HOME_BENEFITS.heading,
+          name: HOME_AESTHETIC.heading,
         }),
       ).toBeInTheDocument();
+      expect(
+        within(benefits!).getByText(HOME_AESTHETIC.description),
+      ).toBeInTheDocument();
 
-      const cards = benefits!.querySelectorAll("article");
-      expect(cards).toHaveLength(3);
+      const cta = within(benefits!).getByRole("link", {
+        name: HOME_AESTHETIC.cta.label,
+      });
+      expect(cta).toHaveAttribute("href", "/nosotros");
 
-      for (let i = 0; i < HOME_BENEFITS.items.length; i += 1) {
-        const item = HOME_BENEFITS.items[i];
-        expect(
-          within(cards[i]).getByRole("heading", { level: 3, name: item.title }),
-        ).toBeInTheDocument();
-        expect(within(cards[i]).getByText(item.description)).toBeInTheDocument();
-      }
+      const imgs = benefits!.querySelectorAll<HTMLImageElement>(
+        "img.sw-aesthetic-img",
+      );
+      expect(imgs).toHaveLength(2);
+      expect(imgs[0]).toHaveAttribute("src", HOME_AESTHETIC.primaryImage.src);
+      expect(imgs[1]).toHaveAttribute("src", HOME_AESTHETIC.secondaryImage.src);
     });
 
     it("muestra Servicio de Postventa (#postventa) con textos exactos de RF-21, 3 pilares interactivos desplegables + 3 fotografías /assets/postventa/*.jpg y elimina #ahorro/#cierre (Spec 010: RF-20, RF-21, RF-24, CL-3)", () => {
@@ -1084,11 +1089,11 @@ describe("HomePage (Inicio)", () => {
     it("integra las revelaciones Openbrief (RevealText y ScrollReveal) en todas las secciones de Inicio y respeta prefers-reduced-motion y acceso inmediato (Spec 010: RF-1, RF-2, RF-3, CL-4, CL-7)", () => {
       const { container, unmount } = render(<HomePage />);
 
-      // RevealText presente en los titulares principales de Inicio y Footer (9 con RevealText + #resiliencia con coreografía sísmica)
+      // RevealText presente en los titulares principales de Inicio y Footer (8 con RevealText + #resiliencia y #beneficios con coreografía propia)
       const revealTextNodes = Array.from(
         container.querySelectorAll<HTMLElement>(".sw-reveal-text[data-reveal-state]"),
       );
-      expect(revealTextNodes.length).toBeGreaterThanOrEqual(9);
+      expect(revealTextNodes.length).toBeGreaterThanOrEqual(8);
 
       // Portada Hero h1 usa modo immediate para no retrasar LCP y conserva .oasis-accent
       const heroH1 = container.querySelector<HTMLElement>(
@@ -1105,14 +1110,13 @@ describe("HomePage (Inicio)", () => {
         heroH1!.querySelectorAll(".sw-reveal-word[data-reveal-word-index]").length,
       ).toBeGreaterThan(0);
 
-      // Cada sección de contenido y el Footer aplican RevealText a su titular principal (salvo #resiliencia h2 que usa la coreografía de pernos sísmicos)
+      // Cada sección de contenido y el Footer aplican RevealText a su titular principal (salvo #resiliencia y #beneficios con animaciones dedicadas)
       const expectedRevealHeadings = [
         "#pilares h2.sw-reveal-text",
         "#proposito h2.sw-reveal-text",
         "#cobertura h2.sw-reveal-text",
         "#soluciones h2.sw-reveal-text",
         "#resiliencia p.statement-quote.sw-reveal-text",
-        "#beneficios h2.sw-reveal-text",
         "#postventa h2.sw-reveal-text",
         "footer.sw-footer h2.sw-reveal-text",
       ];
@@ -1151,8 +1155,8 @@ describe("HomePage (Inicio)", () => {
       const reducedScrollReveals = Array.from(
         reduced.container.querySelectorAll<HTMLElement>(".sw-scroll-reveal"),
       );
-      expect(reducedRevealTexts.length).toBeGreaterThanOrEqual(9);
-      expect(reducedScrollReveals.length).toBeGreaterThanOrEqual(20);
+      expect(reducedRevealTexts.length).toBeGreaterThanOrEqual(8);
+      expect(reducedScrollReveals.length).toBeGreaterThanOrEqual(16);
       for (const node of [...reducedRevealTexts, ...reducedScrollReveals]) {
         expect(node).toHaveAttribute("data-reveal-state", "visible");
         expect(node).not.toHaveClass("sw-reveal-text--hidden");
@@ -1243,8 +1247,8 @@ describe("HomePage (Inicio)", () => {
       expect(container.querySelector("#cierre")).toBeNull();
 
       const mainInteractiveLinks = within(main!).getAllByRole("link");
-      // Hero CTA Cotizar (1) + Pilares (4) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) + Postventa (1) = 11 enlaces enfocables en main
-      expect(mainInteractiveLinks).toHaveLength(11);
+      // Hero CTA Cotizar (1) + Pilares (4) + Cobertura CTA (1) + Soluciones (3) + Resiliencia Solicitar cotización (1) + Estética Conoce nuestra visión (1) + Postventa (1) = 12 enlaces enfocables en main
+      expect(mainInteractiveLinks).toHaveLength(12);
       expect(
         mainInteractiveLinks.map((link) => link.getAttribute("href")),
       ).toEqual([
@@ -1258,6 +1262,7 @@ describe("HomePage (Inicio)", () => {
         "/soluciones/hibrido",
         "/soluciones/off-grid",
         "/cotizador",
+        "/nosotros",
         "/postventa",
       ]);
       expect(
@@ -1799,7 +1804,7 @@ describe("HomePage (Inicio)", () => {
         solutionsGalleryReveal!.style.getPropertyValue("--sw-reveal-delay"),
       ).toBe("480ms");
 
-      // #beneficios
+      // #beneficios (Split Reveal + sección estética ClearPath)
       const benefits = container.querySelector<HTMLElement>("#beneficios")!;
       expect(
         benefits
@@ -1809,20 +1814,9 @@ describe("HomePage (Inicio)", () => {
           .style.getPropertyValue("--sw-reveal-delay"),
       ).toBe("0ms");
       expect(benefits.querySelector(".home-lead")).toBeNull();
-      const benefitCards = benefits.querySelectorAll<HTMLElement>(
-        "article.home-benefit-card",
-      );
-      expect(benefitCards).toHaveLength(3);
       expect(
-        Array.from(benefitCards).map((el) => ({
-          variant: el.getAttribute("data-reveal-variant"),
-          delay: el.style.getPropertyValue("--sw-reveal-delay"),
-        })),
-      ).toEqual([
-        { variant: "card", delay: "480ms" },
-        { variant: "card", delay: "620ms" },
-        { variant: "card", delay: "760ms" },
-      ]);
+        benefits.querySelectorAll<HTMLElement>(".sw-split-line"),
+      ).toHaveLength(2);
     });
   });
 

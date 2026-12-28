@@ -18,7 +18,7 @@
   padding-top: 0;
 }
 
-/* Riel sticky extendido (+50%: ~285vh en desktop) para pantalla blanca -> sismo -> 4 pernos -> fade */
+/* Riel sticky extendido (330vh en desktop: +50% duración en fase de subida y revelado) */
 .sw-resilience-runway {
   position: relative;
   width: 100%;
@@ -26,7 +26,7 @@
 
 .sw-resilience-runway.is-active {
   --seismic-frame-h: max(100vh, 660px);
-  height: calc(var(--seismic-frame-h) + 285vh);
+  height: calc(var(--seismic-frame-h) + 330vh);
 }
 
 .sw-resilience-sticky {
@@ -65,9 +65,9 @@
 }
 
 .sw-resilience-sticky.is-active .sw-resilience-sticky-inner {
-  padding-top: 84px;
-  padding-bottom: 20px;
-  gap: 14px;
+  padding-top: 78px;
+  padding-bottom: 16px;
+  gap: 10px;
 }
 
 .sw-resilience-hero-group {
@@ -131,7 +131,7 @@
   padding-top: 20px;
 }
 
-/* Todo el alto recuperado al retirar la línea del sismo pasa directo a la maqueta 2.5D */
+/* Maqueta 2.5D en su proporción original 16 / 9.4 (hasta 640px) idéntica al resto de animaciones 2.5D */
 .sw-resilience-sticky.is-active .sw-resilience-sticky-stage {
   flex: 1 1 auto;
   display: flex;
@@ -140,14 +140,16 @@
 }
 
 .sw-resilience-sticky.is-active .sw-resilience-sticky-stage .sw-canvas-stage {
-  width: 100%;
-  max-height: min(64vh, 620px);
-  height: min(62vh, 600px);
-  aspect-ratio: auto;
+  width: min(100%, calc((var(--seismic-frame-h) - 216px) * 16 / 9.4));
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9.4;
+  max-height: 640px;
+  margin: 0 auto;
 }
 
 .sw-resilience-header {
-  max-width: 780px;
+  max-width: 980px;
   margin: 0 auto;
   text-align: center;
   display: flex;
@@ -159,7 +161,7 @@
   margin: 0;
   font-family: var(--font-host-grotesk), "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 600;
-  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  font-size: clamp(2.1rem, 3.6vw, 3.15rem);
   line-height: 1.14;
   letter-spacing: -0.025em;
   color: #0f172a;

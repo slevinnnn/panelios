@@ -12,6 +12,7 @@ import {
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { Footer } from "@/components/Footer";
+import { HomeAestheticSection } from "@/components/HomeAestheticSection";
 import { HomePillarsSection } from "@/components/HomePillarsSection";
 import { HomePostventaSection } from "@/components/HomePostventaSection";
 import { usePageTransition } from "@/components/PageTransitionProvider";
@@ -34,12 +35,10 @@ import {
   matchesReducedMotionPreference,
 } from "@/lib/reveal-runtime";
 import {
-  HOME_BENEFITS,
   HOME_COVERAGE,
   HOME_METRICS,
   HOME_PURPOSE,
   HOME_SOLUTIONS,
-  type HomeBenefitCard,
   type HomeMetric,
 } from "@/lib/home-data";
 import "./home.css";
@@ -111,62 +110,6 @@ function HomeMetricCountUp({ metric }: { readonly metric: HomeMetric }) {
       {displayText}
     </span>
   );
-}
-
-function renderBenefitIcon(id: HomeBenefitCard["id"]) {
-  switch (id) {
-    case "rendimiento":
-      return (
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" />
-        </svg>
-      );
-    case "estetica":
-      return (
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 10.5L12 4l9 6.5" />
-          <path d="M5.5 9.5V20h13V9.5" />
-          <path d="M9.5 14h5v6h-5z" />
-        </svg>
-      );
-    case "ahorro-clp":
-      return (
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12L13 2z" />
-        </svg>
-      );
-  }
 }
 
 const DEFAULT_EXPANDED_SOLUTION_INDEX = Math.max(
@@ -487,44 +430,8 @@ export default function HomePage() {
         {/* 6. Resiliencia sísmica (#resiliencia) — maqueta isométrica 2.5D sobre #ffffff */}
         <SeismicResilienceSection />
 
-        {/* 7. Tecnología y beneficios — 3 tarjetas */}
-        <section
-          id="beneficios"
-          className="home-section home-section--tinted"
-          data-home-section="benefits"
-          aria-labelledby="home-benefits-heading"
-        >
-          <div className="home-container">
-            <div className="home-section-header">
-              <RevealText
-                as="h2"
-                id="home-benefits-heading"
-                className="home-heading"
-                text={HOME_BENEFITS.heading}
-                baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-              />
-            </div>
-
-            <div className="home-benefits-grid">
-              {HOME_BENEFITS.items.map((item, index) => (
-                <ScrollReveal
-                  key={item.id}
-                  as="article"
-                  className="home-benefit-card"
-                  variant="card"
-                  delayMs={SECTION_CASCADE_DELAYS_MS.cards}
-                  staggerIndex={index}
-                >
-                  <div className="home-benefit-icon">
-                    {renderBenefitIcon(item.id)}
-                  </div>
-                  <h3 className="home-benefit-title">{item.title}</h3>
-                  <p className="home-benefit-desc">{item.description}</p>
-                </ScrollReveal>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* 7. Estética e ingeniería solar (#beneficios) — Split Reveal 3D + editorial ClearPath */}
+        <HomeAestheticSection />
 
         {/* 8. Servicio de Postventa (#postventa) sobre #ffffff (RF-20, RF-21) */}
         <HomePostventaSection />
