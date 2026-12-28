@@ -27,6 +27,7 @@ import {
   type FinalProposalFormPayload,
   type FinalProposalSaveResult,
 } from "@/components/AdminFinalProposalModal";
+import { AdminInstallationDocsModal } from "@/components/AdminInstallationDocsModal";
 import { AdminInstallationsView } from "@/components/AdminInstallationsView";
 import {
   formatDateTimeLocal,
@@ -255,6 +256,9 @@ export function AdminPanelApp({
   >(null);
   const [installTimelineSeenAtOnOpen, setInstallTimelineSeenAtOnOpen] =
     useState<string | null>(null);
+  const [installDocsQuoteId, setInstallDocsQuoteId] = useState<string | null>(
+    null,
+  );
   const [config, setConfig] = useState<PlatformConfig>(initialConfig);
   const [accounts, setAccounts] = useState<PublicAdminAccount[]>(
     isSuperAdmin ? initialAccounts : [],
@@ -341,6 +345,13 @@ export function AdminPanelApp({
         ? (quotes.find((item) => item.id === installTimelineQuoteId) ?? null)
         : null,
     [quotes, installTimelineQuoteId],
+  );
+  const installDocsQuote = useMemo(
+    () =>
+      installDocsQuoteId
+        ? (quotes.find((item) => item.id === installDocsQuoteId) ?? null)
+        : null,
+    [quotes, installDocsQuoteId],
   );
   const isPeriodActive = isPeriodFilterActive(periodFilter);
   const periodLabel = isPeriodActive ? formatPeriodLabel(periodFilter) : null;
@@ -1500,6 +1511,17 @@ export function AdminPanelApp({
     }
   }
 
+  function handleOpenInstallDocuments(quoteId: string) {
+    setInstallDocsQuoteId(quoteId);
+  }
+
+  function handleInstallDocumentsQuoteUpdated(updated: NormalizedQuote) {
+    setQuotes((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    void refreshAudit();
+  }
+
   async function handleCreateAccount(
     input: CreateAdminAccountInput,
   ): Promise<AccountActionResult> {
@@ -2442,6 +2464,7 @@ export function AdminPanelApp({
               onUpdateStage={handleUpdateInstallationStage}
               onExportPdf={handleExportInstallationPdf}
               onOpenTimeline={handleOpenInstallTimeline}
+              onOpenDocuments={handleOpenInstallDocuments}
             />
           )}
 
@@ -2510,6 +2533,13 @@ export function AdminPanelApp({
         onAddNote={handleAddQuoteNote}
         onDeleteNote={handleDeleteQuoteNote}
         onEditFinalProposal={handleOpenEditProposalModal}
+      />
+      <AdminInstallationDocsModal
+        quote={installDocsQuote}
+        currentUserName={user.name}
+        formatDateTime={formatDateTimeLocal}
+        onClose={() => setInstallDocsQuoteId(null)}
+        onQuoteUpdated={handleInstallDocumentsQuoteUpdated}
       />
     </div>
   );

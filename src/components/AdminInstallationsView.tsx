@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import {
   FileDown,
   FilePenLine,
+  FolderCheck,
   Plus,
   ScrollText,
   Search,
@@ -19,6 +20,7 @@ import {
   isFinalInstallationRecord,
   sortQuotesNewestFirst,
 } from "@/lib/admin-quotes-logic";
+import { summarizeInstallationDocuments } from "@/lib/installation-documents-logic";
 import {
   INSTALLATION_STAGES,
   type InstallationStage,
@@ -38,6 +40,7 @@ export interface AdminInstallationsViewProps {
   ) => Promise<void>;
   onExportPdf: (quoteId: string) => Promise<void>;
   onOpenTimeline: (quoteId: string) => void;
+  onOpenDocuments?: (quoteId: string) => void;
 }
 
 function getStageModifierClass(stage: InstallationStage): string {
@@ -61,6 +64,7 @@ export function AdminInstallationsView({
   onUpdateStage,
   onExportPdf,
   onOpenTimeline,
+  onOpenDocuments,
 }: AdminInstallationsViewProps) {
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState<InstallationStage | "Todas">(
@@ -280,6 +284,9 @@ export function AdminInstallationsView({
                     doc,
                     currentUserId,
                   );
+                  const docSummary = summarizeInstallationDocuments(
+                    doc.installationDocuments,
+                  );
 
                   return (
                     <tr key={doc.id} data-installation-id={doc.id}>
@@ -394,6 +401,45 @@ export function AdminInstallationsView({
                           >
                             <FileDown size={17} aria-hidden="true" />
                           </button>
+
+                          {onOpenDocuments && (
+                            <button
+                              type="button"
+                              className={`pnl-table-docs-btn pnl-table-icon-btn${
+                                docSummary.needsResubmissionCount > 0
+                                  ? " is-resubmit"
+                                  : docSummary.uploadedCount ===
+                                      docSummary.total
+                                    ? " is-complete"
+                                    : ""
+                              }`}
+                              aria-label={
+                                docSummary.needsResubmissionCount > 0
+                                  ? `Documentos (${docSummary.uploadedCount}/${docSummary.total}, ${docSummary.needsResubmissionCount} por reenviar)`
+                                  : `Documentos (${docSummary.uploadedCount}/${docSummary.total})`
+                              }
+                              data-tooltip={
+                                docSummary.needsResubmissionCount > 0
+                                  ? `Documentos (${docSummary.needsResubmissionCount} por reenviar)`
+                                  : `Documentos (${docSummary.uploadedCount}/${docSummary.total})`
+                              }
+                              onClick={() => onOpenDocuments(doc.id)}
+                            >
+                              <FolderCheck size={17} aria-hidden="true" />
+                              <span
+                                className={`pnl-table-doc-badge tabular-num${
+                                  docSummary.needsResubmissionCount > 0
+                                    ? " is-resubmit"
+                                    : docSummary.uploadedCount ===
+                                        docSummary.total
+                                      ? " is-complete"
+                                      : ""
+                                }`}
+                              >
+                                {docSummary.uploadedCount}/{docSummary.total}
+                              </span>
+                            </button>
+                          )}
 
                           <button
                             type="button"

@@ -6,7 +6,7 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
-import type { NormalizedQuote } from "@/lib/admin-types";
+import type { NormalizedQuote, PaymentMethodOption } from "@/lib/admin-types";
 import { formatDateCL, formatPostventaClp } from "@/lib/postventa-logic";
 
 const PAGE_WIDTH = 612; // Letter width (pt)
@@ -25,6 +25,88 @@ const COLOR_TINT = rgb(0.933, 0.973, 0.976); // #eef8f9
 const COLOR_SURFACE = rgb(0.973, 0.98, 0.988); // #f8fafc
 const COLOR_BORDER = rgb(0.796, 0.835, 0.882); // #cbd5e1
 const COLOR_WHITE = rgb(1, 1, 1);
+
+/**
+ * Geometría vectorial oficial del logotipo de Panelios (idéntica a PaneliosLogo.tsx, viewBox 0 0 120 74):
+ * - 7 rayos facetados de la corona solar Helios
+ * - 4 segmentos horizontales del panel solar
+ */
+const PANELIOS_LOGO_VIEWBOX_W = 120;
+const PANELIOS_LOGO_VIEWBOX_H = 74;
+
+const PANELIOS_LOGO_POLYGONS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  // 7 Geometric Faceted Helios Crown Rays
+  [[56, 36], [53, 12], [60, 2], [67, 12], [64, 36]],
+  [[48, 38], [34, 19], [37, 8], [48, 14], [53, 36]],
+  [[72, 38], [86, 19], [83, 8], [72, 14], [67, 36]],
+  [[42, 43], [20, 31], [19, 21], [31, 22], [46, 39]],
+  [[78, 43], [100, 31], [101, 21], [89, 22], [74, 39]],
+  [[39, 50], [11, 48], [18, 40], [40, 45]],
+  [[81, 50], [109, 48], [102, 40], [80, 45]],
+  // 4 Horizontal Solar Panel Bar Segments
+  [[8, 55], [34, 55], [30, 70], [2, 70]],
+  [[38, 55], [58, 55], [58, 70], [34, 70]],
+  [[62, 55], [82, 55], [86, 70], [62, 70]],
+  [[86, 55], [112, 55], [118, 70], [90, 70]],
+];
+
+export type ProposalPaymentKind =
+  | "transfer"
+  | "credit_48"
+  | "credit_24"
+  | "undefined";
+
+export function resolveProposalPaymentKind(
+  method?: PaymentMethodOption | string | null,
+): ProposalPaymentKind {
+  const normalized = (method ?? "").trim().toLowerCase();
+  if (!normalized || normalized === "por definir") return "undefined";
+  if (normalized.includes("transferencia")) return "transfer";
+  if (
+    normalized.includes("48 cuotas") ||
+    normalized.includes("itaú") ||
+    normalized.includes("itau") ||
+    normalized.includes("santander")
+  ) {
+    return "credit_48";
+  }
+  if (normalized.includes("24 cuotas") || normalized.includes("otros bancos")) {
+    return "credit_24";
+  }
+  return "undefined";
+}
+
+/**
+ * Construye el path SVG unificado del logotipo oficial de Panelios, con rotación opcional
+ * (en grados antihorario visual en PDF) alrededor del centro del viewBox (60, 37).
+ */
+export function buildPaneliosLogoSvgPath(rotateCcwDeg = 0): string {
+  const cx = PANELIOS_LOGO_VIEWBOX_W / 2;
+  const cy = PANELIOS_LOGO_VIEWBOX_H / 2;
+  const rad = (rotateCcwDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  return PANELIOS_LOGO_POLYGONS.map((poly) => {
+    const cmds = poly.map(([px, py], idx) => {
+      let x = px;
+      let y = py;
+      if (rotateCcwDeg !== 0) {
+        const dx = px - cx;
+        const dy = py - cy;
+        // En coordenadas SVG (Y hacia abajo), girar CCW visualmente en ángulo theta equivale a -theta
+        x = cx + dx * cos + dy * sin;
+        y = cy - dx * sin + dy * cos;
+      }
+      const prefix = idx === 0 ? "M" : "L";
+      return `${prefix} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    });
+    return `${cmds.join(" ")} Z`;
+  }).join(" ");
+}
+
+const OFFICIAL_LOGO_PATH_UPRIGHT = buildPaneliosLogoSvgPath(0);
+const OFFICIAL_LOGO_PATH_WATERMARK = buildPaneliosLogoSvgPath(34);
 
 /**
  * Sanitiza texto para WinAnsi (Helvetica/HelveticaBold en pdf-lib) manteniendo
@@ -74,79 +156,65 @@ function wrapTextLines(
   return lines;
 }
 
-function drawPaneliosEmblem(
+function drawOfficialPaneliosLogo(
   page: PDFPage,
-  centerX: number,
-  baseY: number,
+  topLeftX: number,
+  topY: number,
   scale: number,
   color: ReturnType<typeof rgb>,
   opacity = 1,
+  svgPath = OFFICIAL_LOGO_PATH_UPRIGHT,
 ): void {
-  // Base horizontal + rayos solares geométricos (estilo logotipo oficial Panelios)
-  const rayCount = 7;
-  const innerR = 7 * scale;
-  const outerR = 16 * scale;
-
-  page.drawLine({
-    start: { x: centerX - 18 * scale, y: baseY },
-    end: { x: centerX + 18 * scale, y: baseY },
-    thickness: 1.8 * scale,
+  page.drawSvgPath(svgPath, {
+    x: topLeftX,
+    y: topY,
+    scale,
     color,
     opacity,
   });
-
-  page.drawCircle({
-    x: centerX,
-    y: baseY + 2 * scale,
-    size: 4.5 * scale,
-    color,
-    opacity,
-  });
-
-  for (let i = 0; i < rayCount; i += 1) {
-    const angleDeg = 15 + (i * 150) / (rayCount - 1);
-    const rad = (angleDeg * Math.PI) / 180;
-    const x1 = centerX + Math.cos(rad) * innerR;
-    const y1 = baseY + 2 * scale + Math.sin(rad) * innerR;
-    const x2 = centerX + Math.cos(rad) * outerR;
-    const y2 = baseY + 2 * scale + Math.sin(rad) * outerR;
-    page.drawLine({
-      start: { x: x1, y: y1 },
-      end: { x: x2, y: y2 },
-      thickness: 1.6 * scale,
-      color,
-      opacity,
-    });
-  }
 }
 
 function drawPaneliosWatermark(page: PDFPage, fontBold: PDFFont): void {
-  // Sello de agua diagonal translúcido de Panelios en el fondo de cada hoja
-  drawPaneliosEmblem(page, PAGE_WIDTH / 2, PAGE_HEIGHT / 2 + 54, 4.2, COLOR_AQUA_ELECTRIC, 0.06);
+  // Marca de agua diagonal oficial con el logotipo vectorial Panelios + marca denominativa
+  const logoScale = 2.4;
+  const logoW = PANELIOS_LOGO_VIEWBOX_W * logoScale;
+  const logoH = PANELIOS_LOGO_VIEWBOX_H * logoScale;
+  const logoTopLeftX = PAGE_WIDTH / 2 - logoW / 2 - 20;
+  const logoTopY = PAGE_HEIGHT / 2 + logoH / 2 + 54;
+
+  drawOfficialPaneliosLogo(
+    page,
+    logoTopLeftX,
+    logoTopY,
+    logoScale,
+    COLOR_AQUA_ELECTRIC,
+    0.058,
+    OFFICIAL_LOGO_PATH_WATERMARK,
+  );
 
   const mainText = "PANELIOS";
-  const mainSize = 72;
+  const mainSize = 66;
   const mainWidth = fontBold.widthOfTextAtSize(mainText, mainSize);
   page.drawText(mainText, {
-    x: (PAGE_WIDTH - mainWidth * 0.82) / 2 + 12,
-    y: PAGE_HEIGHT / 2 - 110,
+    x: (PAGE_WIDTH - mainWidth * 0.82) / 2 + 16,
+    y: PAGE_HEIGHT / 2 - 122,
     size: mainSize,
     font: fontBold,
     color: COLOR_CARBON,
-    opacity: 0.055,
+    opacity: 0.048,
     rotate: degrees(34),
   });
 
   const subText = "ENERGIA SOLAR RESIDENCIAL · CHILE";
-  const subSize = 14;
+  const subSize = 13;
   const subWidth = fontBold.widthOfTextAtSize(subText, subSize);
   page.drawText(subText, {
-    x: (PAGE_WIDTH - subWidth * 0.82) / 2 + 34,
-    y: PAGE_HEIGHT / 2 - 134,
+    x: (PAGE_WIDTH - subWidth * 0.82) / 2 + 36,
+    y: PAGE_HEIGHT / 2 - 144,
     size: subSize,
     font: fontBold,
     color: COLOR_AQUA_ELECTRIC,
-    opacity: 0.07,
+    opacity: 0.06,
     rotate: degrees(34),
   });
 }
@@ -206,11 +274,11 @@ function drawSectionHeading(
   page.drawText(sanitizePdfText(title), {
     x: MARGIN_X + 10,
     y,
-    size: 11.5,
+    size: 11.2,
     font: fontBold,
     color: COLOR_INK,
   });
-  return y - 16;
+  return y - 15;
 }
 
 export async function generateFinalProposalPdf(
@@ -226,23 +294,28 @@ export async function generateFinalProposalPdf(
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
   const proposal = quote.finalProposal;
-  const finalCostClp = proposal?.finalCostClp ?? quote.totalCostClp ?? null;
+  const listCostClp = proposal?.finalCostClp ?? quote.totalCostClp ?? null;
   const transferPriceClp =
-    finalCostClp !== null ? Math.round(finalCostClp * 0.9) : null;
+    listCostClp !== null ? Math.round(listCostClp * 0.9) : null;
+  const paymentKind = resolveProposalPaymentKind(proposal?.paymentMethod);
+  const isTransferSelected = paymentKind === "transfer";
+  const displayedFinalCostClp =
+    isTransferSelected && transferPriceClp !== null
+      ? transferPriceClp
+      : listCostClp;
+
   const issuedDate = formatDateCL(proposal?.updatedAt ?? quote.createdAt);
   const validityDays = proposal?.validityDays ?? 15;
-  const stageLabel = proposal?.stage ?? "Por instalar";
 
   const pages: PDFPage[] = [];
 
   function createPage(isFirst: boolean): { page: PDFPage; cursorY: number } {
     const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
     pages.push(page);
-    drawPaneliosWatermark(page, fontBold);
 
     if (isFirst) {
-      // Cabecera principal carbono
-      const headerHeight = 96;
+      // Cabecera principal carbono con logotipo oficial Panelios
+      const headerHeight = 90;
       page.drawRectangle({
         x: 0,
         y: PAGE_HEIGHT - headerHeight,
@@ -258,11 +331,19 @@ export async function generateFinalProposalPdf(
         color: COLOR_AQUA_VOLT,
       });
 
-      drawPaneliosEmblem(page, MARGIN_X + 20, PAGE_HEIGHT - 44, 0.95, COLOR_WHITE);
+      // Logotipo oficial vectorial Panelios (120x74 escalado a ~45x28 pt)
+      drawOfficialPaneliosLogo(
+        page,
+        MARGIN_X,
+        PAGE_HEIGHT - 27,
+        0.38,
+        COLOR_WHITE,
+      );
 
+      const brandTextX = MARGIN_X + 55;
       page.drawText("PANELIOS", {
-        x: MARGIN_X + 46,
-        y: PAGE_HEIGHT - 42,
+        x: brandTextX,
+        y: PAGE_HEIGHT - 38,
         size: 17,
         font: fontBold,
         color: COLOR_WHITE,
@@ -270,38 +351,40 @@ export async function generateFinalProposalPdf(
       page.drawText(
         sanitizePdfText("Propuesta Técnica y Comercial Final"),
         {
-          x: MARGIN_X + 46,
-          y: PAGE_HEIGHT - 60,
+          x: brandTextX,
+          y: PAGE_HEIGHT - 55,
           size: 10.5,
           font: fontRegular,
           color: COLOR_AQUA_VOLT,
         },
       );
       page.drawText(
-        sanitizePdfText("Energía Solar Residencial · Ingeniería Antisísmica Grado 9+"),
+        sanitizePdfText(
+          "Energía Solar Residencial · Ingeniería Antisísmica Grado 9+",
+        ),
         {
-          x: MARGIN_X + 46,
-          y: PAGE_HEIGHT - 76,
+          x: brandTextX,
+          y: PAGE_HEIGHT - 70,
           size: 8.5,
           font: fontRegular,
           color: rgb(0.796, 0.835, 0.882),
         },
       );
 
-      // Pill N° de venta a la derecha
+      // Pill N° de venta + emisión y vigencia (sin etapa interna)
       const salePillText = sanitizePdfText(`N° Venta: ${quote.id}`);
       const pillWidth = fontBold.widthOfTextAtSize(salePillText, 9.5) + 22;
       const pillX = PAGE_WIDTH - MARGIN_X - pillWidth;
       page.drawRectangle({
         x: pillX,
-        y: PAGE_HEIGHT - 48,
+        y: PAGE_HEIGHT - 49,
         width: pillWidth,
         height: 22,
         color: COLOR_AQUA_VOLT,
       });
       page.drawText(salePillText, {
         x: pillX + 11,
-        y: PAGE_HEIGHT - 40,
+        y: PAGE_HEIGHT - 41,
         size: 9.5,
         font: fontBold,
         color: COLOR_INK_ON_AQUA,
@@ -319,20 +402,10 @@ export async function generateFinalProposalPdf(
         color: rgb(0.796, 0.835, 0.882),
       });
 
-      const stageLine = sanitizePdfText(`Etapa: ${stageLabel}`);
-      const stageWidth = fontRegular.widthOfTextAtSize(stageLine, 8.5);
-      page.drawText(stageLine, {
-        x: PAGE_WIDTH - MARGIN_X - stageWidth,
-        y: PAGE_HEIGHT - 81,
-        size: 8.5,
-        font: fontRegular,
-        color: COLOR_AQUA_VOLT,
-      });
-
-      return { page, cursorY: PAGE_HEIGHT - headerHeight - 24 };
+      return { page, cursorY: PAGE_HEIGHT - headerHeight - 18 };
     }
 
-    // Cabecera compacta para páginas siguientes
+    // Cabecera compacta para páginas siguientes con logotipo oficial en miniatura
     page.drawRectangle({
       x: 0,
       y: PAGE_HEIGHT - 42,
@@ -340,17 +413,31 @@ export async function generateFinalProposalPdf(
       height: 42,
       color: COLOR_CARBON,
     });
+    page.drawRectangle({
+      x: 0,
+      y: PAGE_HEIGHT - 42,
+      width: PAGE_WIDTH,
+      height: 2,
+      color: COLOR_AQUA_VOLT,
+    });
+    drawOfficialPaneliosLogo(
+      page,
+      MARGIN_X,
+      PAGE_HEIGHT - 13,
+      0.21,
+      COLOR_WHITE,
+    );
     page.drawText(
       sanitizePdfText(`PANELIOS · Propuesta Final · ${quote.id}`),
       {
-        x: MARGIN_X,
-        y: PAGE_HEIGHT - 26,
+        x: MARGIN_X + 32,
+        y: PAGE_HEIGHT - 25,
         size: 10,
         font: fontBold,
         color: COLOR_WHITE,
       },
     );
-    return { page, cursorY: PAGE_HEIGHT - 66 };
+    return { page, cursorY: PAGE_HEIGHT - 62 };
   }
 
   let { page, cursorY } = createPage(true);
@@ -371,7 +458,7 @@ export async function generateFinalProposalPdf(
     fontBold,
   );
 
-  const clientCardHeight = 86;
+  const clientCardHeight = 80;
   page.drawRectangle({
     x: MARGIN_X,
     y: cursorY - clientCardHeight,
@@ -400,21 +487,21 @@ export async function generateFinalProposalPdf(
 
   const colMid = MARGIN_X + CONTENT_WIDTH / 2 + 6;
   for (let i = 0; i < leftPairs.length; i += 1) {
-    const rowY = cursorY - 18 - i * 19;
+    const rowY = cursorY - 17 - i * 18;
     const [lk, lv] = leftPairs[i];
     const [rk, rv] = rightPairs[i];
 
     page.drawText(sanitizePdfText(`${lk}:`), {
       x: MARGIN_X + 12,
       y: rowY,
-      size: 8.5,
+      size: 8.4,
       font: fontBold,
       color: COLOR_SECONDARY,
     });
     page.drawText(sanitizePdfText(lv).slice(0, 38), {
-      x: MARGIN_X + 76,
+      x: MARGIN_X + 74,
       y: rowY,
-      size: 8.8,
+      size: 8.6,
       font: fontRegular,
       color: COLOR_INK,
     });
@@ -422,20 +509,20 @@ export async function generateFinalProposalPdf(
     page.drawText(sanitizePdfText(`${rk}:`), {
       x: colMid,
       y: rowY,
-      size: 8.5,
+      size: 8.4,
       font: fontBold,
       color: COLOR_SECONDARY,
     });
     page.drawText(sanitizePdfText(rv).slice(0, 34), {
       x: colMid + 84,
       y: rowY,
-      size: 8.8,
+      size: 8.6,
       font: fontRegular,
       color: COLOR_INK,
     });
   }
 
-  cursorY -= clientCardHeight + 20;
+  cursorY -= clientCardHeight + 16;
 
   // ── 2. Especificación técnica definitiva ─────────────────────────────────
   cursorY = drawSectionHeading(
@@ -445,10 +532,13 @@ export async function generateFinalProposalPdf(
     fontBold,
   );
 
+  const rawPanelType = (quote.panelType || "Monocristalino").trim();
+  const wattsSuffix = quote.panelWatts ? `${quote.panelWatts}W` : "585W";
+  const panelTypeWithWatts = rawPanelType.toLowerCase().includes(wattsSuffix.toLowerCase())
+    ? rawPanelType
+    : `${rawPanelType} (${wattsSuffix}+)`;
   const panelsDesc = quote.panels
-    ? `${quote.panels} ${quote.panels === 1 ? "panel" : "paneles"} · ${
-        quote.panelType || "Monocristalino"
-      } (${quote.panelWatts ? `${quote.panelWatts}W+` : "585W+"})`
+    ? `${quote.panels} ${quote.panels === 1 ? "panel" : "paneles"} · ${panelTypeWithWatts}`
     : "Según ingeniería definitiva";
 
   const batteriesDesc =
@@ -466,7 +556,9 @@ export async function generateFinalProposalPdf(
       `${
         quote.kwp ? `${quote.kwp.toFixed(2).replace(".", ",")} kWp` : "Por definir"
       } · ${
-        quote.estKwhMonth ? `${quote.estKwhMonth} kWh/mes aprox.` : "Según radiación"
+        quote.estKwhMonth
+          ? `${quote.estKwhMonth} kWh/mes aprox.`
+          : "Según radiación"
       }`,
     ],
     ["Inversor", quote.inverterLabel || `Inversor ${quote.sistema}`],
@@ -477,7 +569,7 @@ export async function generateFinalProposalPdf(
     ],
   ];
 
-  const rowHeight = 22;
+  const rowHeight = 20;
   const tableHeight = techRows.length * rowHeight;
   page.drawRectangle({
     x: MARGIN_X,
@@ -502,24 +594,24 @@ export async function generateFinalProposalPdf(
     const [label, val] = techRows[i];
     page.drawText(sanitizePdfText(label), {
       x: MARGIN_X + 12,
-      y: rowTop - 15,
-      size: 8.8,
+      y: rowTop - 13.5,
+      size: 8.6,
       font: fontBold,
       color: COLOR_SECONDARY,
     });
     page.drawText(sanitizePdfText(val).slice(0, 68), {
       x: MARGIN_X + 196,
-      y: rowTop - 15,
-      size: 8.8,
+      y: rowTop - 13.5,
+      size: 8.6,
       font: fontRegular,
       color: COLOR_INK,
     });
   }
 
-  cursorY -= tableHeight + 20;
+  cursorY -= tableHeight + 16;
 
-  // ── 3. Resumen económico (Valor final) ───────────────────────────────────
-  ensureSpace(120);
+  // ── 3. Resumen económico (Valor final + ahorro estimado) ─────────────────
+  ensureSpace(112);
   cursorY = drawSectionHeading(
     page,
     "3. Resumen económico y ahorro estimado",
@@ -527,11 +619,11 @@ export async function generateFinalProposalPdf(
     fontBold,
   );
 
-  const econHeight = 88;
-  const leftBoxW = CONTENT_WIDTH * 0.48;
+  const econHeight = 82;
+  const leftBoxW = CONTENT_WIDTH * 0.5;
   const rightBoxW = CONTENT_WIDTH - leftBoxW - 12;
 
-  // Caja izquierda oscura: VALOR FINAL
+  // Caja izquierda oscura: VALOR FINAL (con 10% ya aplicado si eligió transferencia)
   page.drawRectangle({
     x: MARGIN_X,
     y: cursorY - econHeight,
@@ -539,41 +631,57 @@ export async function generateFinalProposalPdf(
     height: econHeight,
     color: COLOR_CARBON,
   });
-  page.drawText("VALOR FINAL DEL PROYECTO", {
-    x: MARGIN_X + 14,
-    y: cursorY - 20,
-    size: 8.5,
-    font: fontBold,
-    color: COLOR_AQUA_VOLT,
-  });
   page.drawText(
     sanitizePdfText(
-      finalCostClp !== null ? `${formatPostventaClp(finalCostClp)} CLP` : "Por definir",
+      isTransferSelected
+        ? "VALOR FINAL DEL PROYECTO (10 % DCTO. APLICADO)"
+        : "VALOR FINAL DEL PROYECTO",
     ),
     {
       x: MARGIN_X + 14,
-      y: cursorY - 46,
+      y: cursorY - 19,
+      size: 8.1,
+      font: fontBold,
+      color: COLOR_AQUA_VOLT,
+    },
+  );
+  page.drawText(
+    sanitizePdfText(
+      displayedFinalCostClp !== null
+        ? `${formatPostventaClp(displayedFinalCostClp)} CLP`
+        : "Por definir",
+    ),
+    {
+      x: MARGIN_X + 14,
+      y: cursorY - 45,
       size: 20,
       font: fontBold,
       color: COLOR_WHITE,
     },
   );
-  if (transferPriceClp !== null) {
-    page.drawText(
-      sanitizePdfText(
-        `Con transferencia (10 % dcto.): ${formatPostventaClp(transferPriceClp)} CLP`,
-      ),
-      {
-        x: MARGIN_X + 14,
-        y: cursorY - 68,
-        size: 8.5,
-        font: fontRegular,
-        color: COLOR_AQUA_VOLT,
-      },
-    );
+
+  let subPriceLine: string | null = null;
+  if (isTransferSelected && listCostClp !== null) {
+    subPriceLine = `Valor antes de 10 % dcto.: ${formatPostventaClp(listCostClp)} CLP`;
+  } else if (paymentKind === "credit_48" || paymentKind === "credit_24") {
+    subPriceLine = "IVA incluido · Instalación llave en mano";
+  } else if (transferPriceClp !== null) {
+    subPriceLine = `Con transferencia (10 % dcto.): ${formatPostventaClp(transferPriceClp)} CLP`;
   }
 
-  // Caja derecha clara: Ahorro + Forma de pago
+  if (subPriceLine) {
+    page.drawText(sanitizePdfText(subPriceLine), {
+      x: MARGIN_X + 14,
+      y: cursorY - 65,
+      size: 8.2,
+      font: fontRegular,
+      color: isTransferSelected
+        ? rgb(0.796, 0.835, 0.882)
+        : COLOR_AQUA_VOLT,
+    });
+  }
+
+  // Caja derecha clara: Solo ahorro mensual y anual (forma de pago va destacada en sección 4)
   const rightX = MARGIN_X + leftBoxW + 12;
   page.drawRectangle({
     x: rightX,
@@ -593,60 +701,48 @@ export async function generateFinalProposalPdf(
     : quote.monthlyBenefitClp
       ? `${formatPostventaClp(quote.monthlyBenefitClp * 12)} / año`
       : "Según perfil de consumo";
-  const paymentText = proposal?.paymentMethod ?? "Por definir";
 
-  page.drawText("Ahorro mensual estimado:", {
-    x: rightX + 12,
+  page.drawText("Ahorro mensual estimado", {
+    x: rightX + 14,
     y: cursorY - 21,
-    size: 8.5,
-    font: fontBold,
-    color: COLOR_SECONDARY,
-  });
-  page.drawText(sanitizePdfText(monthlyText), {
-    x: rightX + 126,
-    y: cursorY - 21,
-    size: 9,
-    font: fontBold,
-    color: COLOR_AQUA_ELECTRIC,
-  });
-
-  page.drawText("Ahorro anual estimado:", {
-    x: rightX + 12,
-    y: cursorY - 41,
-    size: 8.5,
-    font: fontBold,
-    color: COLOR_SECONDARY,
-  });
-  page.drawText(sanitizePdfText(annualText), {
-    x: rightX + 126,
-    y: cursorY - 41,
-    size: 9,
-    font: fontBold,
-    color: COLOR_INK,
-  });
-
-  page.drawText("Forma de pago acordada:", {
-    x: rightX + 12,
-    y: cursorY - 60,
     size: 8.2,
     font: fontBold,
     color: COLOR_SECONDARY,
   });
-  const paymentLines = wrapTextLines(paymentText, fontRegular, 8.2, rightBoxW - 24);
-  paymentLines.slice(0, 2).forEach((line, idx) => {
-    page.drawText(line, {
-      x: rightX + 12,
-      y: cursorY - 73 - idx * 10,
-      size: 8.2,
-      font: fontRegular,
-      color: COLOR_INK,
-    });
+  page.drawText(sanitizePdfText(monthlyText), {
+    x: rightX + 14,
+    y: cursorY - 36,
+    size: 11.5,
+    font: fontBold,
+    color: COLOR_AQUA_ELECTRIC,
   });
 
-  cursorY -= econHeight + 20;
+  page.drawLine({
+    start: { x: rightX + 14, y: cursorY - 45 },
+    end: { x: rightX + rightBoxW - 14, y: cursorY - 45 },
+    thickness: 0.6,
+    color: COLOR_AQUA_VOLT,
+  });
 
-  // ── 4. Opciones de financiamiento y pago ─────────────────────────────────
-  ensureSpace(90);
+  page.drawText("Ahorro anual estimado", {
+    x: rightX + 14,
+    y: cursorY - 58,
+    size: 8.2,
+    font: fontBold,
+    color: COLOR_SECONDARY,
+  });
+  page.drawText(sanitizePdfText(annualText), {
+    x: rightX + 14,
+    y: cursorY - 73,
+    size: 11,
+    font: fontBold,
+    color: COLOR_INK,
+  });
+
+  cursorY -= econHeight + 16;
+
+  // ── 4. Opciones de financiamiento y pago (con selección destacada) ───────
+  ensureSpace(96);
   cursorY = drawSectionHeading(
     page,
     "4. Opciones de pago y financiamiento Panelios",
@@ -655,96 +751,169 @@ export async function generateFinalProposalPdf(
   );
 
   const payCardW = (CONTENT_WIDTH - 16) / 3;
-  const payCardH = 58;
-  const payCards = [
+  const payCardH = 72;
+  const payCards: ReadonlyArray<{
+    readonly kind: Exclude<ProposalPaymentKind, "undefined">;
+    readonly title: string;
+    readonly body: string;
+  }> = [
     {
+      kind: "transfer",
       title: "Transferencia · 10 % dcto.",
       body: "75 % al iniciar la instalación y 25 % al finalizar la obra en tu casa.",
     },
     {
+      kind: "credit_48",
       title: "Hasta 48 cuotas sin interés",
-      body: "Con tarjeta de crédito Banco Itaú o Santander. Ahorro apoya tu cuota.",
+      body: "Con tarjeta de crédito Banco Itaú o Santander. Tu ahorro apoya la cuota.",
     },
     {
+      kind: "credit_24",
       title: "Hasta 24 cuotas otros bancos",
       body: "Tarjeta de crédito otros bancos, con opción de pie inicial flexible.",
     },
   ];
 
+  const hasSelectedPayment = paymentKind !== "undefined";
+
   payCards.forEach((card, idx) => {
     const cx = MARGIN_X + idx * (payCardW + 8);
+    const isSelected = paymentKind === card.kind;
+
     page.drawRectangle({
       x: cx,
       y: cursorY - payCardH,
       width: payCardW,
       height: payCardH,
-      color: COLOR_SURFACE,
-      borderColor: COLOR_BORDER,
-      borderWidth: 0.7,
+      color: isSelected ? COLOR_TINT : COLOR_SURFACE,
+      borderColor: isSelected ? COLOR_AQUA_ELECTRIC : COLOR_BORDER,
+      borderWidth: isSelected ? 1.8 : 0.7,
     });
+
+    if (isSelected) {
+      // Franja superior de énfasis y pill "SELECCIONADA"
+      page.drawRectangle({
+        x: cx,
+        y: cursorY - 4,
+        width: payCardW,
+        height: 4,
+        color: COLOR_AQUA_ELECTRIC,
+      });
+
+      const badgeLabel = "SELECCIONADA";
+      const badgeW = fontBold.widthOfTextAtSize(badgeLabel, 6.8) + 12;
+      page.drawRectangle({
+        x: cx + 9,
+        y: cursorY - 21,
+        width: badgeW,
+        height: 12.5,
+        color: COLOR_AQUA_ELECTRIC,
+      });
+      page.drawText(badgeLabel, {
+        x: cx + 15,
+        y: cursorY - 17.2,
+        size: 6.8,
+        font: fontBold,
+        color: COLOR_WHITE,
+      });
+    }
+
+    const titleY = isSelected ? cursorY - 33 : cursorY - 18;
     page.drawText(sanitizePdfText(card.title), {
       x: cx + 9,
-      y: cursorY - 17,
-      size: 8.5,
+      y: titleY,
+      size: 8.4,
       font: fontBold,
-      color: COLOR_AQUA_ELECTRIC,
+      color: isSelected
+        ? COLOR_INK_ON_AQUA
+        : hasSelectedPayment
+          ? COLOR_SECONDARY
+          : COLOR_AQUA_ELECTRIC,
     });
-    const lines = wrapTextLines(card.body, fontRegular, 7.8, payCardW - 18);
+
+    const lines = wrapTextLines(card.body, fontRegular, 7.6, payCardW - 18);
+    const bodyStartY = isSelected ? cursorY - 45 : cursorY - 31;
     lines.slice(0, 3).forEach((line, li) => {
       page.drawText(line, {
         x: cx + 9,
-        y: cursorY - 30 - li * 10.5,
-        size: 7.8,
+        y: bodyStartY - li * 9.8,
+        size: 7.6,
         font: fontRegular,
-        color: COLOR_SECONDARY,
+        color: isSelected ? COLOR_INK : COLOR_SECONDARY,
       });
     });
   });
 
-  cursorY -= payCardH + 20;
+  cursorY -= payCardH + 16;
 
-  // ── 5. Garantías, observaciones y Postventa ──────────────────────────────
+  // ── 5. Garantías, vida útil, observaciones y Postventa ───────────────────
   const scopeText = proposal?.scopeNotes?.trim() || "";
   const scopeLines = scopeText
-    ? wrapTextLines(scopeText, fontRegular, 8.8, CONTENT_WIDTH - 24)
+    ? wrapTextLines(scopeText, fontRegular, 8.6, CONTENT_WIDTH - 24)
     : [];
-  const warrantiesHeight = 76 + (scopeLines.length > 0 ? scopeLines.length * 12 + 28 : 0) + 52;
-  ensureSpace(Math.min(warrantiesHeight, 210));
+  const warrantiesHeight =
+    92 + (scopeLines.length > 0 ? scopeLines.length * 11.5 + 26 : 0) + 46;
+  ensureSpace(Math.min(warrantiesHeight, 150));
 
   cursorY = drawSectionHeading(
     page,
-    "5. Garantías, alcance y acceso a Postventa",
+    "5. Garantías, vida útil y acceso a Postventa",
     cursorY,
     fontBold,
   );
 
-  const warrantyItems = [
-    "- Paneles solares monocristalinos Tier-1: 25 años de vida útil proyectada y garantía de desempeño.",
-    "- Inversor solar certificado: 10 años de garantía oficial de fábrica y monitoreo en app móvil 24/7.",
+  // Franja destacada: Garantía directa Panelios de 5 años
+  const warrantyBannerH = 22;
+  page.drawRectangle({
+    x: MARGIN_X,
+    y: cursorY - warrantyBannerH,
+    width: CONTENT_WIDTH,
+    height: warrantyBannerH,
+    color: COLOR_TINT,
+    borderColor: COLOR_AQUA_VOLT,
+    borderWidth: 0.8,
+  });
+  page.drawText(
+    sanitizePdfText(
+      "Garantía Panelios: 5 años de garantía directa de nuestra empresa sobre la instalación y respaldo del sistema.",
+    ),
+    {
+      x: MARGIN_X + 10,
+      y: cursorY - 14.5,
+      size: 8.4,
+      font: fontBold,
+      color: COLOR_INK_ON_AQUA,
+    },
+  );
+  cursorY -= warrantyBannerH + 10;
+
+  const lifecycleItems = [
+    "- Paneles solares monocristalinos Tier-1: 25 años de vida útil proyectada.",
+    "- Inversor solar certificado: 10 años de vida útil proyectada y monitoreo en app móvil 24/7.",
     ...(quote.batteryCount && quote.batteryCount > 0
       ? [
-          "- Banco de baterías LiFePO4: 6.000 ciclos de vida útil, operación silenciosa y libre de mantención.",
+          "- Banco de baterías LiFePO4: 6.000 ciclos de vida útil y operación silenciosa.",
         ]
       : []),
     "- Anclaje antisísmico grado 9+: fijación estructural a cerchas con sellado hermético multipunto.",
   ];
 
-  for (const item of warrantyItems) {
-    ensureSpace(18);
+  for (const item of lifecycleItems) {
+    ensureSpace(16);
     page.drawText(sanitizePdfText(item), {
       x: MARGIN_X + 6,
       y: cursorY,
-      size: 8.6,
+      size: 8.4,
       font: fontRegular,
       color: COLOR_INK,
     });
-    cursorY -= 14;
+    cursorY -= 13;
   }
 
   if (scopeLines.length > 0) {
-    cursorY -= 6;
-    ensureSpace(scopeLines.length * 12 + 32);
-    const notesBoxH = scopeLines.length * 12 + 24;
+    cursorY -= 4;
+    ensureSpace(scopeLines.length * 11.5 + 30);
+    const notesBoxH = scopeLines.length * 11.5 + 22;
     page.drawRectangle({
       x: MARGIN_X,
       y: cursorY - notesBoxH,
@@ -756,28 +925,28 @@ export async function generateFinalProposalPdf(
     });
     page.drawText("Observaciones y alcance particular del proyecto:", {
       x: MARGIN_X + 12,
-      y: cursorY - 14,
-      size: 8.6,
+      y: cursorY - 13,
+      size: 8.4,
       font: fontBold,
       color: COLOR_INK,
     });
     scopeLines.forEach((line, idx) => {
       page.drawText(line, {
         x: MARGIN_X + 12,
-        y: cursorY - 27 - idx * 12,
-        size: 8.5,
+        y: cursorY - 25 - idx * 11.5,
+        size: 8.3,
         font: fontRegular,
         color: COLOR_SECONDARY,
       });
     });
-    cursorY -= notesBoxH + 10;
+    cursorY -= notesBoxH + 8;
   } else {
-    cursorY -= 6;
+    cursorY -= 4;
   }
 
   // Caja recordatorio de Postventa
-  ensureSpace(46);
-  const pvH = 38;
+  ensureSpace(44);
+  const pvH = 36;
   page.drawRectangle({
     x: MARGIN_X,
     y: cursorY - pvH,
@@ -793,8 +962,8 @@ export async function generateFinalProposalPdf(
     ),
     {
       x: MARGIN_X + 12,
-      y: cursorY - 15,
-      size: 8.8,
+      y: cursorY - 14,
+      size: 8.6,
       font: fontBold,
       color: COLOR_AQUA_ELECTRIC,
     },
@@ -805,15 +974,16 @@ export async function generateFinalProposalPdf(
     ),
     {
       x: MARGIN_X + 12,
-      y: cursorY - 28,
-      size: 8.1,
+      y: cursorY - 26,
+      size: 7.9,
       font: fontRegular,
       color: COLOR_INK,
     },
   );
 
-  // Pie de página en todas las hojas
+  // Sello de agua oficial translúcido + pie de página en todas las hojas
   pages.forEach((p, idx) => {
+    drawPaneliosWatermark(p, fontBold);
     drawFooter(p, quote, idx, pages.length, fontRegular);
   });
 

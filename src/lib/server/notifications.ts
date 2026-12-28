@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { NormalizedQuote } from "@/lib/admin-types";
+import { formatDocumentResubmissionSender } from "@/lib/installation-documents-logic";
 import {
   formatPostventaClp,
   type MaintenanceRecord,
@@ -525,5 +526,83 @@ export async function sendSaleIdRecoveryEmail(
     env,
   );
   logNotificationFailure("postventa_sale_id_recovery", result, env);
+  return result;
+}
+
+export async function sendDocumentResubmissionEmail(
+  params: {
+    readonly quote: NormalizedQuote;
+    readonly docLabel: string;
+    readonly reason?: string | null;
+    readonly workerName: string;
+  },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<NotificationDeliveryResult> {
+  const recipientEmail = (params.quote.email ?? "").trim();
+  if (!recipientEmail || !recipientEmail.includes("@")) {
+    return {
+      channel: "email",
+      provider: "unconfigured",
+      delivered: false,
+      skipped: true,
+      error: "El cliente no tiene correo electrónico registrado.",
+    };
+  }
+
+  const rawFirstName = params.quote.nombre.trim().split(/\s+/)[0] || "";
+  const firstName = rawFirstName
+    ? `${rawFirstName.charAt(0).toLocaleUpperCase("es-CL")}${rawFirstName.slice(1)}`
+    : "cliente";
+  const cleanReason = (params.reason ?? "").trim();
+  const sender = formatDocumentResubmissionSender(params.workerName);
+
+  const rows: Array<[string, string]> = [
+    ["Documento solicitado", params.docLabel],
+    [
+      "Observación",
+      cleanReason ||
+        "El archivo enviado no cumple con los requisitos solicitados y debe volver a enviarse.",
+    ],
+    ["Proyecto", `Sistema ${params.quote.sistema} · ${params.quote.comuna || "Santiago"}`],
+    ["Contacto", sender.displayLabel],
+  ];
+
+  const text = [
+    `Hola ${firstName},`,
+    "",
+    `${sender.introClause.charAt(0).toUpperCase()}${sender.introClause.slice(1)}. Para continuar con la tramitación de tu instalación solar, necesitamos que nos vuelvas a enviar el siguiente documento:`,
+    "",
+    ...rows.map(([k, v]) => `- ${k}: ${v}`),
+    "",
+    "Puedes responder directamente a este correo adjuntando el archivo corregido o enviarlo por WhatsApp.",
+    "",
+    "¡Muchas gracias!",
+    "Equipo Panelios",
+  ].join("\n");
+
+  const html = renderBrandedHtmlEmail({
+    preheader: `Solicitud de reenvío de documento: ${params.docLabel}`,
+    title: "Necesitamos reenviar un documento",
+    intro: `Hola ${firstName}, ${sender.introClause}. Para continuar sin retrasos con los trámites de tu instalación solar, necesitamos que nos vuelvas a enviar el siguiente documento:`,
+    rows,
+    footerNote:
+      "Puedes responder directamente a este correo adjuntando el archivo corregido (PDF o foto legible) o enviarlo por WhatsApp.",
+  });
+
+  const result = await sendEmailNotification(
+    {
+      to: [recipientEmail],
+      subject: `Reenvío de documento requerido · ${params.docLabel} — Panelios`,
+      html,
+      text,
+      replyTo: getCompanyQuoteEmails(env)[0],
+    },
+    env,
+  );
+  logNotificationFailure(
+    `client_document_resubmission:${params.quote.id}`,
+    result,
+    env,
+  );
   return result;
 }

@@ -1,4 +1,5 @@
 import { normalizeStr, type SystemType } from "@/lib/cotizador-logic";
+import { normalizeInstallationDocuments } from "@/lib/installation-documents-logic";
 import {
   INSTALLATION_STAGES,
   OFFICIAL_ROOF_LABELS,
@@ -1013,6 +1014,9 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   const timelineSeenBy = normalizeTimelineSeenBy(rec.timelineSeenBy);
   const finalProposal = normalizeFinalProposal(rec.finalProposal, createdAt);
   const initialSnapshot = normalizeInitialSnapshot(rec.initialSnapshot);
+  const installationDocuments = normalizeInstallationDocuments(
+    rec.installationDocuments,
+  );
   const effectiveTotalCostClp =
     finalProposal?.finalCostClp ?? totalCostClp;
 
@@ -1027,6 +1031,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     timelineSeenBy,
     finalProposal,
     initialSnapshot,
+    installationDocuments,
     source,
     nombre,
     telefono,

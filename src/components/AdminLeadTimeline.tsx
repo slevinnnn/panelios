@@ -8,6 +8,7 @@ import {
   FileCheck2,
   FilePenLine,
   FilePlus2,
+  FolderCheck,
   MessageCircle,
   Save,
   StickyNote,
@@ -70,6 +71,8 @@ function renderActivityIcon(type: QuoteActivityType) {
       return <Trash2 size={14} aria-hidden="true" />;
     case "final_proposal_updated":
       return <FileCheck2 size={14} aria-hidden="true" />;
+    case "documents_updated":
+      return <FolderCheck size={14} aria-hidden="true" />;
     case "created":
     default:
       return <FilePlus2 size={14} aria-hidden="true" />;

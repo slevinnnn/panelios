@@ -79,8 +79,48 @@ export const QUOTE_ACTIVITY_TYPES = [
   "whatsapp_contact",
   "maintenance_logged",
   "final_proposal_updated",
+  "documents_updated",
 ] as const;
 export type QuoteActivityType = (typeof QUOTE_ACTIVITY_TYPES)[number];
+
+export const INSTALLATION_DOCUMENT_KEYS = [
+  "cedula_identidad",
+  "boleta_electrica",
+  "dominio_propiedad",
+  "poder_mandato",
+  "contrato_netbilling",
+] as const;
+export type InstallationDocumentKey =
+  (typeof INSTALLATION_DOCUMENT_KEYS)[number];
+
+export type InstallationDocumentStatus =
+  | "pending"
+  | "uploaded"
+  | "needs_resubmission";
+
+export interface InstallationDocumentFile {
+  id: string;
+  fileName: string;
+  storagePath: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedByName: string;
+}
+
+export interface InstallationDocumentRecord {
+  key: InstallationDocumentKey;
+  status: InstallationDocumentStatus;
+  files: InstallationDocumentFile[];
+  rejectionReason?: string | null;
+  updatedAt?: string | null;
+  updatedByName?: string | null;
+}
+
+export type InstallationDocumentsMap = Record<
+  InstallationDocumentKey,
+  InstallationDocumentRecord
+>;
 
 export const INSTALLATION_STAGES = [
   "Por instalar",
@@ -164,6 +204,7 @@ export interface NormalizedQuote {
   timelineSeenBy?: Record<string, string>;
   finalProposal?: FinalProposalSpec | null;
   initialSnapshot?: QuoteInitialSnapshot | null;
+  installationDocuments?: InstallationDocumentsMap;
   source: string | null;
   nombre: string;
   telefono: string;
