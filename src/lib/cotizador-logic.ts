@@ -263,9 +263,9 @@ export const ROOF_OPTIONS: readonly RoofOption[] = [
   {
     id: "teja-cemento",
     title: "Teja de cemento",
-    swatch: "#57534e",
+    swatch: "#c65d3b",
     imageSrc: "/assets/cotizador/techos/teja-cemento.webp",
-    desc: "Compatible con acabado negro",
+    desc: "Teja de hormigón ondulado",
   },
   {
     id: "losa-cemento",

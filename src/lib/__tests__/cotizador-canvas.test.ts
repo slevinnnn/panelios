@@ -474,7 +474,7 @@ describe("cotizador-canvas — renderHouseOn (RF-5, RNF-4, CL-6)", () => {
     {
       roof: "teja-cemento",
       blackRoofApplied: false,
-      expectedFront: "#57534e",
+      expectedFront: "#c65d3b",
     },
     {
       roof: "teja-cemento",

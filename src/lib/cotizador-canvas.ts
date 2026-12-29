@@ -497,8 +497,8 @@ export function renderHouseOn(
     roofFront = "#6b7280";
     roofBack = "#4b5563";
   } else if (config.roof === "teja-cemento") {
-    roofFront = config.blackRoofApplied ? "#1c1f26" : "#57534e";
-    roofBack = config.blackRoofApplied ? "#111318" : "#44403c";
+    roofFront = config.blackRoofApplied ? "#1c1f26" : "#c65d3b";
+    roofBack = config.blackRoofApplied ? "#111318" : "#a3492c";
   } else if (config.roof === "losa-cemento") {
     roofFront = "#cbd5e1";
     roofBack = "#b8c4d4";
@@ -683,7 +683,7 @@ export function renderHouseOn(
         ctx.stroke();
       });
     } else if (config.roof === "teja-cemento") {
-      // Sculpted interlocking concrete tiles (crisp rectangular courses + bold vertical grooves)
+      // Sculpted interlocking terracotta concrete tiles (crisp horizontal courses + bold matte wave grooves)
       const rowsC = 7;
       const colsC = 11;
       for (let r = 1; r < rowsC; r++) {
@@ -692,7 +692,7 @@ export function renderHouseOn(
         const tz = roofZ + peakH * (1 - f);
         const a = iso(rx0, ty, tz);
         const b = iso(rx1, ty, tz);
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.34)";
+        ctx.strokeStyle = "rgba(88, 30, 14, 0.36)";
         ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -703,11 +703,19 @@ export function renderHouseOn(
         const tx = rx0 + ((rx1 - rx0) * c) / colsC;
         const a = iso(tx, rym, roofZ + peakH);
         const b = iso(tx, ry1, roofZ);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = "rgba(255, 224, 198, 0.28)";
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        const a2 = iso(tx + 1.5, rym, roofZ + peakH);
+        const b2 = iso(tx + 1.5, ry1, roofZ);
+        ctx.strokeStyle = "rgba(88, 30, 14, 0.26)";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(a2.x, a2.y);
+        ctx.lineTo(b2.x, b2.y);
         ctx.stroke();
       }
     }

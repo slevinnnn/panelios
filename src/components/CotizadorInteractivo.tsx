@@ -1432,7 +1432,7 @@ export function CotizadorInteractivo({
                   id="billSlider"
                   type="range"
                   min={0}
-                  max={state.billMode === "clp" ? 260000 : 1600}
+                  max={state.billMode === "clp" ? 350000 : 1600}
                   step={state.billMode === "clp" ? 5000 : 25}
                   value={state.billMode === "clp" ? state.billClp : state.kwhMonth}
                   onChange={handleSliderChange}

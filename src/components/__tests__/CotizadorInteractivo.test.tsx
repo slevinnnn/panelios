@@ -562,6 +562,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     expect(stageStatus.textContent).toBe(
       "Mueve la barra de gasto mensual para instalar paneles"
     );
+    expect(slider.max).toBe("350000");
     expect(nextBtn.disabled).toBe(true);
 
     // Arrastre con puntero: mientras está presionado no dispara la caída; al soltar cuenta 500 ms
