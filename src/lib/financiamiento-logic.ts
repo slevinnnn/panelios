@@ -1,4 +1,8 @@
-import type { SystemType } from "@/lib/cotizador-logic";
+import {
+  computeQuote,
+  type CotizadorRuntimePricing,
+  type SystemType,
+} from "@/lib/cotizador-logic";
 
 export type FinancingBankId = "santander" | "itau" | "otros-bancos";
 export type FinancingPaymentMode = "cuotas" | "transferencia";
@@ -8,7 +12,7 @@ export const TRANSFER_DISCOUNT_RATE = 0.1;
 export const TRANSFER_DISCOUNT_PCT = 10;
 
 export const PROJECT_AMOUNT_MIN_CLP = 2_500_000;
-export const PROJECT_AMOUNT_MAX_CLP = 14_000_000;
+export const PROJECT_AMOUNT_MAX_CLP = 25_000_000;
 export const PROJECT_AMOUNT_STEP_CLP = 100_000;
 
 export const DOWN_PAYMENT_MIN_PCT = 0;
@@ -132,6 +136,45 @@ export const FINANCING_SYSTEM_PRESETS: readonly FinancingSystemPreset[] = [
     monthlyBillClp: 150_000,
   },
 ] as const;
+
+/**
+ * Calcula los montos de referencia de los 3 presets de financiamiento usando
+ * exactamente los precios y tarifas vigentes configurados en el Super Admin.
+ */
+export function buildDynamicFinancingPresets(
+  runtimePricing?: CotizadorRuntimePricing,
+): readonly FinancingSystemPreset[] {
+  if (!runtimePricing) return FINANCING_SYSTEM_PRESETS;
+
+  return FINANCING_SYSTEM_PRESETS.map((preset) => {
+    const quote = computeQuote(
+      {
+        billClp: preset.monthlyBillClp,
+        aesthetics: 5,
+        system: preset.label,
+        roof: "teja-chilena",
+        comuna: "La Florida",
+        utility: preset.label === "Off-Grid" ? "Sin conexión" : "Enel",
+      },
+      runtimePricing,
+    );
+
+    const roundedProjectClp =
+      quote.totalCostClp > 0
+        ? clampNumber(
+            Math.round(quote.totalCostClp / PROJECT_AMOUNT_STEP_CLP) *
+              PROJECT_AMOUNT_STEP_CLP,
+            PROJECT_AMOUNT_MIN_CLP,
+            PROJECT_AMOUNT_MAX_CLP,
+          )
+        : preset.projectAmountClp;
+
+    return {
+      ...preset,
+      projectAmountClp: roundedProjectClp,
+    };
+  });
+}
 
 export const DEFAULT_FINANCING_STATE: FinancingSimulationInput = {
   paymentMode: "cuotas",

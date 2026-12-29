@@ -20,6 +20,7 @@ describe("admin-config-logic — valores base oficiales Nov 2026 (RF-26)", () =>
       hybridOffGridPricePerKwp: 920000,
       batteryPriceClp: 1300000,
       clpPerWatt: 17.6,
+      kwhPerKwpMonth: 130,
       panelWatts: 585,
     });
 
@@ -177,7 +178,6 @@ describe("admin-config-logic — validación numérica estricta de precios y tar
       "onGridPricePerKwp",
       "hybridOffGridPricePerKwp",
       "batteryPriceClp",
-      "clpPerWatt",
     ] as const;
 
     for (const field of pricingFields) {
@@ -193,6 +193,21 @@ describe("admin-config-logic — validación numérica estricta de precios y tar
         if (!res.valid) {
           expect(res.errors[`pricing.${field}`]).toBeTruthy();
         }
+      }
+    }
+
+    // kwhPerKwpMonth fuera de rango [50..300] es rechazado
+    for (const badKwh of [0, 49, 301, -10, Number.NaN, "130"]) {
+      const res = validatePricingAndTariffs({
+        pricing: {
+          ...DEFAULT_PRICING_CONFIG,
+          kwhPerKwpMonth: badKwh,
+        },
+        tariffs: createDefaultPlatformConfig().tariffs,
+      });
+      expect(res.valid).toBe(false);
+      if (!res.valid) {
+        expect(res.errors["pricing.kwhPerKwpMonth"]).toBeTruthy();
       }
     }
   });
@@ -292,6 +307,7 @@ describe("admin-config-logic — normalizePlatformConfig", () => {
       hybridOffGridPricePerKwp: 920000,
       batteryPriceClp: 1300000,
       clpPerWatt: 17.6,
+      kwhPerKwpMonth: 130,
       panelWatts: 585,
     });
     expect(partial.tariffs.Enel).toEqual({

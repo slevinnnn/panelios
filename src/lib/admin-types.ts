@@ -297,6 +297,7 @@ export interface PricingConfig {
   hybridOffGridPricePerKwp: number;
   batteryPriceClp: number;
   clpPerWatt: number;
+  kwhPerKwpMonth: number;
   panelWatts: number;
 }
 

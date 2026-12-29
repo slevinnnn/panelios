@@ -4,6 +4,7 @@ import {
   FINANCING_BANK_OPTIONS,
   TRANSFER_DISCOUNT_RATE,
   buildCotizadorPlanHref,
+  buildDynamicFinancingPresets,
   clampInstallmentsForBank,
   computeFinancingSimulation,
   formatClp,
@@ -156,5 +157,27 @@ describe("financiamiento-logic", () => {
 
     expect(parseCotizadorPlanFromSearch("")).toBeNull();
     expect(parseCotizadorPlanFromSearch("?foo=bar")).toBeNull();
+  });
+
+  it("buildDynamicFinancingPresets recalcula los 3 montos referenciales según precios y potencia configurados en Super Admin", () => {
+    const customPresets = buildDynamicFinancingPresets({
+      onGridPricePerKwp: 950000,
+      hybridOffGridPricePerKwp: 1010000,
+      batteryPriceClp: 1500000,
+      kwhPerKwpMonth: 130,
+      panelWatts: 625,
+    });
+
+    expect(customPresets).toHaveLength(3);
+    const onGrid = customPresets.find((p) => p.id === "on-grid")!;
+    const hybrid = customPresets.find((p) => p.id === "hibrido")!;
+    const offGrid = customPresets.find((p) => p.id === "off-grid")!;
+
+    // On-Grid ($110.000 Enel -> 446.2 kWh / 81.25 = 6 paneles * 950.000 = $5.700.000)
+    expect(onGrid.projectAmountClp).toBe(5_700_000);
+    // Híbrido ($135.000 Enel -> 547.6 kWh / 81.25 = 7 paneles * 1.010.000 + 1.500.000 = $8.570.000 -> paso $100k = $8.600.000)
+    expect(hybrid.projectAmountClp).toBe(8_600_000);
+    // Off-Grid ($160.000 Enel -> 649.1 kWh / 81.25 = 8 paneles * 1.010.000 + 1.500.000 = $9.580.000 -> paso $100k = $9.600.000)
+    expect(offGrid.projectAmountClp).toBe(9_600_000);
   });
 });

@@ -231,13 +231,13 @@ describe("API /api/cotizaciones — protección, estado Nuevo y configuración e
         whatsapp: "+569 65919089",
       });
 
-      // Recalculado en vivo en servidor: billClp=100000 / 17.6 = 5681.82W; 585W -> 10 paneles = 5.85 kWp
-      // Base: Math.round(5.85 * 1_000_000) = 5_850_000; 1 batería (ceil(5.85/6)=1) = 1_500_000 => 7_350_000
-      expect(data.quote.calculo.panels).toBe(10);
+      // Recalculado en vivo en servidor: billClp=100000 / 246.51 = 405.66 kWh; 585W (76.05 kWh/panel) -> 6 paneles = 3.51 kWp
+      // Base: 6 * 1_000_000 = 6_000_000; 1 batería (ceil(3.51/6)=1) = 1_500_000 => 7_500_000
+      expect(data.quote.calculo.panels).toBe(6);
       expect(data.quote.calculo.panelWatts).toBe(585);
-      expect(data.quote.calculo.kwp).toBeCloseTo(5.85, 3);
+      expect(data.quote.calculo.kwp).toBeCloseTo(3.51, 3);
       expect(data.quote.calculo.batteryCount).toBe(1);
-      expect(data.quote.calculo.totalCostClp).toBe(7350000);
+      expect(data.quote.calculo.totalCostClp).toBe(7500000);
       expect(data.quote.calculo.monthlyBenefitClp).toBeGreaterThan(100000);
 
       const persisted = await readRawQuotes();

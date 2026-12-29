@@ -121,14 +121,15 @@ describe("FinanciamientoPage (/financiamiento)", () => {
   it("muestra valor neto a pagar en grande, elimina Pie inicial e Interés total del resumen, actualiza cuota, % cubierto y modo transferencia 75/25", () => {
     const { container } = render(<FinanciamientoPage />);
 
-    // Por defecto: On-Grid $5.200.000, Santander, 48 cuotas, pie 0 %, cuenta de luz $110.000
-    // Cuota = $108.333 -> Valor neto = $0 / mes y +$1.667 a favor / mes · 100 % cubierto
+    // Por defecto (calculado en vivo desde precios Super Admin):
+    // On-Grid ($110.000 Enel -> 6 paneles * $850.000 = $5.100.000), Santander, 48 cuotas, pie 0 %, cuenta $110.000
+    // Cuota = $106.250 -> Valor neto = $0 / mes y +$3.750 a favor / mes · 100 % cubierto
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("$0");
     expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
-      "+$1.667 a favor / mes · 100 % cubierto por tus paneles",
+      "+$3.750 a favor / mes · 100 % cubierto por tus paneles",
     );
     expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
-      "$108.333 / mes",
+      "$106.250 / mes",
     );
     expect(screen.getByTestId("financing-coverage-pct")).toHaveTextContent(
       "100 %",
@@ -145,20 +146,20 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     fireEvent.change(downPaymentSlider, { target: { value: "25" } });
     expect(
       screen.getByTestId("financing-down-payment-readout"),
-    ).toHaveTextContent("25 % ($1.300.000)");
+    ).toHaveTextContent("25 % ($1.275.000)");
 
     fireEvent.click(
       screen.getByRole("button", { name: /Otros bancos\s*Hasta 24 cuotas/i }),
     );
-    // Cuota = ($5.200.000 - $1.300.000) / 24 = $162.500 -> Neto = $162.500 - $110.000 = $52.500
+    // Cuota = ($5.100.000 - $1.275.000) / 24 = $159.375 -> Neto = $159.375 - $110.000 = $49.375
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent(
-      "$52.500",
+      "$49.375",
     );
     expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
-      "$162.500 / mes",
+      "$159.375 / mes",
     );
     expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
-      "68 % cubierto por tus paneles",
+      "69 % cubierto por tus paneles",
     );
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
       "href",
@@ -169,9 +170,9 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Itaú\s*Hasta 48 cuotas/i }),
     );
-    // Cuota = ($5.200.000 - $1.300.000) / 48 = $81.250 -> Neto = $0 / mes (+$28.750 a favor)
+    // Cuota = ($5.100.000 - $1.275.000) / 48 = $79.688 -> Neto = $0 / mes (+$30.312 a favor)
     expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
-      "$81.250 / mes",
+      "$79.688 / mes",
     );
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("$0");
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
@@ -184,7 +185,7 @@ describe("FinanciamientoPage (/financiamiento)", () => {
       screen.getByRole("tab", { name: /Transferencia 75\/25/i }),
     );
     expect(screen.getByTestId("financing-transfer-total")).toHaveTextContent(
-      "$4.680.000",
+      "$4.590.000",
     );
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
       "href",

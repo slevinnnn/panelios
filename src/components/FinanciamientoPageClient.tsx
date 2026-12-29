@@ -13,8 +13,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { usePlatformConfig } from "@/components/PanelWattsContext";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { buildCotizadorRuntimePricing } from "@/lib/admin-config-logic";
 import {
   FINANCIAMIENTO_FAQS,
   FINANCIAMIENTO_HERO,
@@ -31,7 +33,6 @@ import {
   DOWN_PAYMENT_MIN_PCT,
   DOWN_PAYMENT_STEP_PCT,
   FINANCING_BANK_OPTIONS,
-  FINANCING_SYSTEM_PRESETS,
   MONTHLY_BILL_MAX_CLP,
   MONTHLY_BILL_MIN_CLP,
   MONTHLY_BILL_STEP_CLP,
@@ -40,6 +41,7 @@ import {
   PROJECT_AMOUNT_STEP_CLP,
   TRANSFER_DISCOUNT_PCT,
   buildCotizadorPlanHref,
+  buildDynamicFinancingPresets,
   clampInstallmentsForBank,
   computeFinancingSimulation,
   formatClp,
@@ -108,6 +110,15 @@ function HeroMetricCountUp({
 export function FinanciamientoPageClient() {
   const baseId = useId();
   const prefersReducedMotion = useReducedMotion();
+  const platformConfig = usePlatformConfig();
+
+  const systemPresets = useMemo(
+    () =>
+      buildDynamicFinancingPresets(
+        buildCotizadorRuntimePricing(platformConfig),
+      ),
+    [platformConfig],
+  );
 
   const [heroImgError, setHeroImgError] = useState(false);
   const [aboutImgError, setAboutImgError] = useState(false);
@@ -124,7 +135,7 @@ export function FinanciamientoPageClient() {
     DEFAULT_FINANCING_STATE.installments,
   );
   const [projectAmountClp, setProjectAmountClp] = useState<number>(
-    DEFAULT_FINANCING_STATE.projectAmountClp,
+    () => systemPresets[0].projectAmountClp,
   );
   const [downPaymentPct, setDownPaymentPct] = useState<number>(
     DEFAULT_FINANCING_STATE.downPaymentPct,
@@ -135,6 +146,15 @@ export function FinanciamientoPageClient() {
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     FINANCIAMIENTO_FAQS[0].id,
   );
+  const hasManualAmountEditRef = useRef(false);
+
+  useEffect(() => {
+    if (hasManualAmountEditRef.current) return;
+    const active = systemPresets.find((item) => item.id === systemPresetId);
+    if (active) {
+      setProjectAmountClp(active.projectAmountClp);
+    }
+  }, [systemPresets, systemPresetId]);
 
   const simulation = useMemo(
     () =>
@@ -174,8 +194,9 @@ export function FinanciamientoPageClient() {
   };
 
   const handleSelectPreset = (presetId: FinancingSystemPresetId) => {
-    const preset = FINANCING_SYSTEM_PRESETS.find((item) => item.id === presetId);
+    const preset = systemPresets.find((item) => item.id === presetId);
     if (!preset) return;
+    hasManualAmountEditRef.current = false;
     setSystemPresetId(preset.id);
     setProjectAmountClp(preset.projectAmountClp);
     setMonthlyBillClp(preset.monthlyBillClp);
@@ -571,7 +592,7 @@ export function FinanciamientoPageClient() {
                   role="group"
                   aria-label="Tipo de sistema referencial"
                 >
-                  {FINANCING_SYSTEM_PRESETS.map((preset) => {
+                  {systemPresets.map((preset) => {
                     const isActive = systemPresetId === preset.id;
                     return (
                       <button
@@ -694,7 +715,10 @@ export function FinanciamientoPageClient() {
                   max={PROJECT_AMOUNT_MAX_CLP}
                   step={PROJECT_AMOUNT_STEP_CLP}
                   value={projectAmountClp}
-                  onChange={(e) => setProjectAmountClp(Number(e.target.value))}
+                  onChange={(e) => {
+                    hasManualAmountEditRef.current = true;
+                    setProjectAmountClp(Number(e.target.value));
+                  }}
                 />
                 <div className="sw-fin-range-bounds">
                   <span>{formatClp(PROJECT_AMOUNT_MIN_CLP)}</span>

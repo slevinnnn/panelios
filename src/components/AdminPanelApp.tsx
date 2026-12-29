@@ -516,6 +516,7 @@ export function AdminPanelApp({
   function notifyPlatformConfigUpdated(
     nextSwitches: PlatformSwitches,
     panelWatts?: number,
+    fullConfig?: PlatformConfig,
   ) {
     if (typeof window === "undefined") return;
     window.dispatchEvent(
@@ -525,9 +526,18 @@ export function AdminPanelApp({
           cotizadorActive: nextSwitches.cotizadorActive,
           showPricesToClient: nextSwitches.showPricesToClient,
           ...(panelWatts !== undefined ? { panelWatts } : {}),
+          ...(fullConfig ? { config: fullConfig } : {}),
         },
       }),
     );
+    try {
+      window.localStorage.setItem(
+        "panelios:platform-config-sync",
+        String(Date.now()),
+      );
+    } catch {
+      // Ignorar si storage está bloqueado
+    }
   }
 
   async function refreshAudit() {
@@ -1774,6 +1784,7 @@ export function AdminPanelApp({
       notifyPlatformConfigUpdated(
         body.config.switches,
         body.config.pricing.panelWatts,
+        body.config,
       );
       void refreshAudit();
       return { ok: true, config: body.config };
@@ -1832,6 +1843,7 @@ export function AdminPanelApp({
       notifyPlatformConfigUpdated(
         body.config.switches,
         body.config.pricing.panelWatts,
+        body.config,
       );
       void refreshAudit();
       return { ok: true, config: body.config };

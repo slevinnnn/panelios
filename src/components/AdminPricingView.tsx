@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -8,7 +8,10 @@ import {
   RotateCcw,
   Save,
 } from "lucide-react";
-import { validatePricingAndTariffs } from "@/lib/admin-config-logic";
+import {
+  buildEffectiveUtilityTariffs,
+  validatePricingAndTariffs,
+} from "@/lib/admin-config-logic";
 import {
   EDITABLE_UTILITY_KEYS,
   type EditableUtilityKey,
@@ -16,6 +19,7 @@ import {
   type PlatformConfig,
   type PricingConfig,
 } from "@/lib/admin-types";
+import { computeQuote } from "@/lib/cotizador-logic";
 
 export interface PricingSaveResult {
   ok: boolean;
@@ -37,7 +41,7 @@ interface PricingFormStrings {
   onGridPricePerKwp: string;
   hybridOffGridPricePerKwp: string;
   batteryPriceClp: string;
-  clpPerWatt: string;
+  kwhPerKwpMonth: string;
   panelWatts: string;
 }
 
@@ -57,7 +61,7 @@ function toPricingStrings(pricing: PricingConfig): PricingFormStrings {
     onGridPricePerKwp: String(pricing.onGridPricePerKwp),
     hybridOffGridPricePerKwp: String(pricing.hybridOffGridPricePerKwp),
     batteryPriceClp: String(pricing.batteryPriceClp),
-    clpPerWatt: String(pricing.clpPerWatt),
+    kwhPerKwpMonth: String(pricing.kwhPerKwpMonth),
     panelWatts: String(pricing.panelWatts),
   };
 }
@@ -174,7 +178,8 @@ export function AdminPricingView({
           pricingFields.hybridOffGridPricePerKwp,
         ),
         batteryPriceClp: parseStrictDecimal(pricingFields.batteryPriceClp),
-        clpPerWatt: parseStrictDecimal(pricingFields.clpPerWatt),
+        clpPerWatt: config.pricing.clpPerWatt,
+        kwhPerKwpMonth: parseStrictDecimal(pricingFields.kwhPerKwpMonth),
         panelWatts: parseStrictDecimal(pricingFields.panelWatts),
       },
       tariffs: {
@@ -276,6 +281,46 @@ export function AdminPricingView({
 
   const isBusy = isSaving || isRestoring;
 
+  const livePreview = useMemo(() => {
+    const enelBuy = parseStrictDecimal(tariffFields.Enel.buyRate);
+    const enelInject = parseStrictDecimal(tariffFields.Enel.injectRate);
+    const previewTariffs = buildEffectiveUtilityTariffs({
+      ...config.tariffs,
+      Enel: {
+        name: config.tariffs.Enel.name,
+        buyRate:
+          Number.isFinite(enelBuy) && enelBuy > 0
+            ? enelBuy
+            : config.tariffs.Enel.buyRate,
+        injectRate:
+          Number.isFinite(enelInject) && enelInject >= 0
+            ? enelInject
+            : config.tariffs.Enel.injectRate,
+      },
+    });
+    const runtime = {
+      onGridPricePerKwp: parseStrictDecimal(pricingFields.onGridPricePerKwp),
+      hybridOffGridPricePerKwp: parseStrictDecimal(
+        pricingFields.hybridOffGridPricePerKwp,
+      ),
+      batteryPriceClp: parseStrictDecimal(pricingFields.batteryPriceClp),
+      kwhPerKwpMonth: parseStrictDecimal(pricingFields.kwhPerKwpMonth),
+      panelWatts: parseStrictDecimal(pricingFields.panelWatts),
+      tariffs: previewTariffs,
+    };
+    const sampleBase = {
+      billClp: 90000,
+      aesthetics: 5,
+      roof: "teja-chilena" as const,
+      comuna: "La Florida",
+      utility: "Enel" as const,
+    };
+    return {
+      onGrid: computeQuote({ ...sampleBase, system: "On-Grid" }, runtime),
+      hybrid: computeQuote({ ...sampleBase, system: "Híbrido" }, runtime),
+    };
+  }, [config.tariffs, pricingFields, tariffFields.Enel.buyRate, tariffFields.Enel.injectRate]);
+
   return (
     <form
       className="pnl-super-stack"
@@ -320,15 +365,15 @@ export function AdminPricingView({
           </h2>
           <p className="pnl-super-card-desc">
             Valores base en pesos chilenos (CLP) aplicados en vivo al calcular
-            nuevas cotizaciones en /cotizador. Todos los parámetros deben ser
-            mayores que 0.
+            cotizaciones en /cotizador, /financiamiento y todo el sitio. Todos
+            los parámetros deben ser mayores que 0.
           </p>
         </div>
 
         <div className="pnl-pricing-grid">
           <div className="pnl-form-field">
             <label htmlFor="pnl-pricing-ongrid" className="pnl-filter-label">
-              On-Grid (CLP / kWp)
+              On-Grid (CLP / panel)
             </label>
             <input
               id="pnl-pricing-ongrid"
@@ -357,7 +402,7 @@ export function AdminPricingView({
 
           <div className="pnl-form-field">
             <label htmlFor="pnl-pricing-hybrid" className="pnl-filter-label">
-              Híbrido / Off-Grid (CLP / kWp)
+              Híbrido / Off-Grid (CLP / panel)
             </label>
             <input
               id="pnl-pricing-hybrid"
@@ -419,30 +464,38 @@ export function AdminPricingView({
           </div>
 
           <div className="pnl-form-field">
-            <label htmlFor="pnl-pricing-clpwatt" className="pnl-filter-label">
-              Factor CLP por Watt
+            <label htmlFor="pnl-pricing-kwhperkwp" className="pnl-filter-label">
+              Generación mensual por kWp (kWh/kWp·mes)
             </label>
             <input
-              id="pnl-pricing-clpwatt"
-              name="clpPerWatt"
+              id="pnl-pricing-kwhperkwp"
+              name="kwhPerKwpMonth"
               type="text"
               inputMode="decimal"
               className="pnl-text-input tabular-num"
-              value={pricingFields.clpPerWatt}
+              value={pricingFields.kwhPerKwpMonth}
               disabled={isBusy}
-              aria-invalid={Boolean(fieldErrors["pricing.clpPerWatt"])}
+              aria-invalid={Boolean(fieldErrors["pricing.kwhPerKwpMonth"])}
               aria-describedby={
-                fieldErrors["pricing.clpPerWatt"]
-                  ? "pnl-pricing-clpwatt-error"
-                  : undefined
+                fieldErrors["pricing.kwhPerKwpMonth"]
+                  ? "pnl-pricing-kwhperkwp-error"
+                  : "pnl-pricing-kwhperkwp-hint"
               }
               onChange={(event) =>
-                handlePricingChange("clpPerWatt", event.target.value)
+                handlePricingChange("kwhPerKwpMonth", event.target.value)
               }
             />
-            {fieldErrors["pricing.clpPerWatt"] && (
-              <p id="pnl-pricing-clpwatt-error" className="pnl-field-error">
-                {fieldErrors["pricing.clpPerWatt"]}
+            <p
+              id="pnl-pricing-kwhperkwp-hint"
+              className="pnl-super-card-desc"
+              style={{ marginTop: 4, fontSize: "0.78rem" }}
+            >
+              Entre 50 y 300 (estándar Santiago: 130). Define cuántos paneles se
+              requieren según los kWh mensuales de la boleta.
+            </p>
+            {fieldErrors["pricing.kwhPerKwpMonth"] && (
+              <p id="pnl-pricing-kwhperkwp-error" className="pnl-field-error">
+                {fieldErrors["pricing.kwhPerKwpMonth"]}
               </p>
             )}
           </div>
@@ -482,13 +535,40 @@ export function AdminPricingView({
                   ? `${parseStrictDecimal(pricingFields.panelWatts)}W+`
                   : "585W+"}
               </strong>{" "}
-              en Soluciones, Tecnologías y Cotizador.
+              en Soluciones, Tecnologías, Financiamiento y Cotizador.
             </p>
             {fieldErrors["pricing.panelWatts"] && (
               <p id="pnl-pricing-panelwatts-error" className="pnl-field-error">
                 {fieldErrors["pricing.panelWatts"]}
               </p>
             )}
+          </div>
+        </div>
+
+        <div className="pnl-pricing-note-wrap" style={{ marginTop: 14 }}>
+          <div className="pnl-pricing-note" data-testid="pricing-live-preview">
+            <Info
+              size={18}
+              className="pnl-pricing-note-icon"
+              aria-hidden="true"
+            />
+            <p className="pnl-pricing-note-text tabular-num">
+              <strong>Ejemplo en vivo (Enel · boleta $90.000/mes):</strong>{" "}
+              {Math.round(livePreview.hybrid.kwhNeededMonth)} kWh/mes →{" "}
+              <strong>
+                {livePreview.hybrid.panels} paneles ({livePreview.hybrid.panelWatts}W+)
+              </strong>{" "}
+              · On-Grid{" "}
+              <strong>
+                ${livePreview.onGrid.totalCostClp.toLocaleString("es-CL")} CLP
+              </strong>{" "}
+              · Híbrido{" "}
+              <strong>
+                ${livePreview.hybrid.totalCostClp.toLocaleString("es-CL")} CLP
+              </strong>{" "}
+              (incl. {livePreview.hybrid.batteryCount}{" "}
+              {livePreview.hybrid.batteryCount === 1 ? "batería" : "baterías"}).
+            </p>
           </div>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import {
   createDefaultPlatformConfig,
@@ -15,6 +16,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+function revalidatePublicPlatformRoutes() {
+  try {
+    revalidatePath("/", "layout");
+    revalidatePath("/cotizador");
+    revalidatePath("/financiamiento");
+  } catch {
+    // En entornos de test unitario fuera del runtime de Next.js puede no existir request store
+  }
+}
 
 const SWITCH_LABELS: Readonly<Record<keyof PlatformSwitches, string>> = {
   cotizadorActive: "Cotizador público activo",
@@ -144,6 +155,7 @@ export async function PUT(request: Request) {
       updatedAt: now.toISOString(),
     };
     const saved = await writePlatformConfig(nextConfig);
+    revalidatePublicPlatformRoutes();
     await appendAuditEntry(
       actor,
       "Restauró precios comerciales y tarifas eléctricas a los valores por defecto",
@@ -205,6 +217,7 @@ export async function PUT(request: Request) {
     switches: nextSwitches,
     updatedAt: now.toISOString(),
   });
+  revalidatePublicPlatformRoutes();
 
   if (hasPricingOrTariffs && hasSwitches) {
     await appendAuditEntry(

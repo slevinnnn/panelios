@@ -2,8 +2,11 @@ import {
   DEFAULT_BATTERY_PRICE_CLP,
   DEFAULT_CLP_PER_WATT,
   DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP,
+  DEFAULT_KWH_PER_KWP_MONTH,
   DEFAULT_ON_GRID_PRICE_PER_KWP,
   DEFAULT_PANEL_WATTS,
+  KWH_PER_KWP_MAX,
+  KWH_PER_KWP_MIN,
   PANEL_WATTS_MAX,
   PANEL_WATTS_MIN,
   UTILITY_TARIFFS,
@@ -26,6 +29,7 @@ export const DEFAULT_PRICING_CONFIG: Readonly<PricingConfig> = Object.freeze({
   hybridOffGridPricePerKwp: DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP,
   batteryPriceClp: DEFAULT_BATTERY_PRICE_CLP,
   clpPerWatt: DEFAULT_CLP_PER_WATT,
+  kwhPerKwpMonth: DEFAULT_KWH_PER_KWP_MONTH,
   panelWatts: DEFAULT_PANEL_WATTS,
 });
 
@@ -143,19 +147,21 @@ export function validatePricingAndTariffs(
   }
 
   const pricingLabels: Readonly<
-    Record<Exclude<keyof PricingConfig, "panelWatts">, string>
+    Record<
+      "onGridPricePerKwp" | "hybridOffGridPricePerKwp" | "batteryPriceClp",
+      string
+    >
   > = {
-    onGridPricePerKwp: "On-Grid (CLP / kWp)",
-    hybridOffGridPricePerKwp: "Híbrido / Off-Grid (CLP / kWp)",
+    onGridPricePerKwp: "On-Grid (CLP / panel)",
+    hybridOffGridPricePerKwp: "Híbrido / Off-Grid (CLP / panel)",
     batteryPriceClp: "Precio batería 6 kWp (CLP)",
-    clpPerWatt: "Factor CLP por Watt",
   };
 
   const validatedPricing: PricingConfig = { ...DEFAULT_PRICING_CONFIG };
 
   if (rawPricing) {
     for (const field of Object.keys(pricingLabels) as Array<
-      Exclude<keyof PricingConfig, "panelWatts">
+      "onGridPricePerKwp" | "hybridOffGridPricePerKwp" | "batteryPriceClp"
     >) {
       const value = rawPricing[field];
       if (!isStrictPositiveNumber(value)) {
@@ -163,6 +169,30 @@ export function validatePricingAndTariffs(
           `${pricingLabels[field]} debe ser un número mayor que 0.`;
       } else {
         validatedPricing[field] = value;
+      }
+    }
+
+    if (rawPricing.clpPerWatt !== undefined) {
+      if (!isStrictPositiveNumber(rawPricing.clpPerWatt)) {
+        errors["pricing.clpPerWatt"] =
+          "Factor CLP por Watt debe ser un número mayor que 0.";
+      } else {
+        validatedPricing.clpPerWatt = rawPricing.clpPerWatt;
+      }
+    }
+
+    if (rawPricing.kwhPerKwpMonth !== undefined) {
+      const kwhFactor = rawPricing.kwhPerKwpMonth;
+      if (
+        typeof kwhFactor !== "number" ||
+        !Number.isFinite(kwhFactor) ||
+        kwhFactor < KWH_PER_KWP_MIN ||
+        kwhFactor > KWH_PER_KWP_MAX
+      ) {
+        errors["pricing.kwhPerKwpMonth"] =
+          `Generación mensual por kWp (kWh/kWp·mes) debe estar entre ${KWH_PER_KWP_MIN} y ${KWH_PER_KWP_MAX}.`;
+      } else {
+        validatedPricing.kwhPerKwpMonth = kwhFactor;
       }
     }
 
@@ -277,6 +307,7 @@ export function buildCotizadorRuntimePricing(
     hybridOffGridPricePerKwp: config.pricing.hybridOffGridPricePerKwp,
     batteryPriceClp: config.pricing.batteryPriceClp,
     clpPerWatt: config.pricing.clpPerWatt,
+    kwhPerKwpMonth: config.pricing.kwhPerKwpMonth,
     panelWatts: config.pricing.panelWatts,
     tariffs: buildEffectiveUtilityTariffs(config.tariffs),
   };
@@ -299,6 +330,14 @@ export function normalizePlatformConfig(raw: unknown): PlatformConfig {
     }
     if (isStrictPositiveNumber(raw.pricing.clpPerWatt)) {
       base.pricing.clpPerWatt = raw.pricing.clpPerWatt;
+    }
+    if (
+      typeof raw.pricing.kwhPerKwpMonth === "number" &&
+      Number.isFinite(raw.pricing.kwhPerKwpMonth) &&
+      raw.pricing.kwhPerKwpMonth >= KWH_PER_KWP_MIN &&
+      raw.pricing.kwhPerKwpMonth <= KWH_PER_KWP_MAX
+    ) {
+      base.pricing.kwhPerKwpMonth = raw.pricing.kwhPerKwpMonth;
     }
     if (
       typeof raw.pricing.panelWatts === "number" &&

@@ -6,6 +6,7 @@ import Script from "next/script";
 import "@/app/cotizador/cotizador.css";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
+import { useOptionalPlatformConfig } from "@/components/PanelWattsContext";
 import {
   DEFAULT_PLATFORM_CONFIG,
   buildCotizadorRuntimePricing,
@@ -121,7 +122,18 @@ export interface CotizadorInteractivoProps {
 export function CotizadorInteractivo({
   initialConfig,
 }: CotizadorInteractivoProps = {}) {
-  const platformConfig = initialConfig ?? DEFAULT_PLATFORM_CONFIG;
+  const contextConfig = useOptionalPlatformConfig();
+  const platformConfig = useMemo(() => {
+    if (!contextConfig) return initialConfig ?? DEFAULT_PLATFORM_CONFIG;
+    if (!initialConfig) return contextConfig;
+    const initTs = initialConfig.updatedAt
+      ? Date.parse(initialConfig.updatedAt)
+      : 0;
+    const ctxTs = contextConfig.updatedAt
+      ? Date.parse(contextConfig.updatedAt)
+      : 0;
+    return ctxTs > initTs ? contextConfig : initialConfig;
+  }, [contextConfig, initialConfig]);
   const siteAccess = resolvePublicSiteAccess("/cotizador", platformConfig);
   const showPricesToClient = platformConfig.switches.showPricesToClient;
   const runtimePricing = useMemo(
@@ -794,7 +806,7 @@ export function CotizadorInteractivo({
     state.billClp <= 0
       ? "Mueve la barra para calcular tus paneles"
       : state.billMode === "clp"
-        ? `${(quote.wattsNeeded / 1000).toFixed(2)} kWp req. · ${quote.panels} paneles (${quote.panelWatts}W+)`
+        ? `≈ ${Math.round(quote.kwhNeededMonth)} kWh/mes · ${quote.panels} paneles (${quote.panelWatts}W+)`
         : `≈ $${state.billClp.toLocaleString("es-CL")}/mes · ${quote.panels} paneles (${quote.panelWatts}W+)`;
 
   const mobileMiniSummaryText =

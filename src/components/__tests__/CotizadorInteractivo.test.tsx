@@ -2,6 +2,10 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CotizadorInteractivo } from "@/components/CotizadorInteractivo";
+import {
+  PLATFORM_CONFIG_UPDATED_EVENT,
+  PanelWattsProvider,
+} from "@/components/PanelWattsContext";
 import { createDefaultPlatformConfig } from "@/lib/admin-config-logic";
 import { COMUNAS_SANTIAGO } from "@/lib/cotizador-logic";
 
@@ -570,47 +574,45 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       "Mueve la barra de gasto mensual para instalar paneles"
     );
     fireEvent.pointerUp(slider);
-    expect(stageStatus.textContent).toBe("Calculando 5 paneles...");
+    expect(stageStatus.textContent).toBe("Calculando 3 paneles...");
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(stageStatus.textContent).toBe("5 paneles (585W+) en tu techo");
+    expect(stageStatus.textContent).toBe("3 paneles (585W+) en tu techo");
 
-    // Primer movimiento a $60.000 -> 6 paneles (580W)
+    // Primer movimiento a $60.000 -> 4 paneles (585W, Enel BT1 246.51)
     fireEvent.change(slider, { target: { value: "60000" } });
-    expect(stageStatus.textContent).toBe("Calculando 6 paneles...");
+    expect(stageStatus.textContent).toBe("Calculando 4 paneles...");
     expect(nextBtn.disabled).toBe(false);
 
-    // Antes de 500 ms mueve de nuevo a $100.000 -> 10 paneles (cancela timer previo)
+    // Antes de 500 ms mueve de nuevo a $100.000 -> 6 paneles (cancela timer previo)
     act(() => {
       vi.advanceTimersByTime(300);
     });
     fireEvent.change(slider, { target: { value: "100000" } });
-    expect(stageStatus.textContent).toBe("Calculando 10 paneles...");
+    expect(stageStatus.textContent).toBe("Calculando 6 paneles...");
 
     act(() => {
       vi.advanceTimersByTime(499);
     });
-    expect(stageStatus.textContent).toBe("Calculando 10 paneles...");
+    expect(stageStatus.textContent).toBe("Calculando 6 paneles...");
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(stageStatus.textContent).toBe("10 paneles (585W+) en tu techo");
+    expect(stageStatus.textContent).toBe("6 paneles (585W+) en tu techo");
 
-    // Cambiar a kWh, mover a 300 kWh y volver a CLP preserva billClp redondeado a $5.000
+    // Cambiar a kWh, mover a 300 kWh y volver a CLP preserva billClp exacto (300 * 246.51 = 73953)
     fireEvent.click(container.querySelector("#modeKwhBtn")!);
     expect(slider.max).toBe("1600");
     expect(slider.step).toBe("25");
     fireEvent.change(slider, { target: { value: "300" } });
-    // 300 * 246.51 = 73953 -> redondeado a múltiplo de 5000 = 75000
     expect(container.querySelector("#billDisplay")?.textContent).toBe(
       "300 kWh / mes"
     );
     fireEvent.click(container.querySelector("#modeClpBtn")!);
-    expect(slider.value).toBe("75000");
     expect(container.querySelector("#billDisplay")?.textContent).toBe(
-      "$75.000 / mes"
+      "$73.953 / mes"
     );
 
     // Regreso a $0 deshabilita Siguiente y tras 500 ms indica Sin paneles asignados
@@ -700,7 +702,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       statusBefore
     );
     expect(container.querySelector("#specPanels")?.textContent).toBe(
-      "20 (585W+)"
+      "14 (585W+)"
     );
     expect(container.querySelector("#ttPanelPoly")?.getAttribute("fill")).toBe(
       "#12325c"
@@ -732,18 +734,19 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
     );
     expect(container.querySelector("#mobileHouseCanvas")).not.toBeNull();
 
-    // Banner + 4 tarjetas (80.000 CLP -> 8 paneles 585W = 4.68 kWp, Híbrido 5 kW + 1 batería 6 kWp)
+    // Banner + 4 tarjetas (80.000 CLP Enel -> 325 kWh -> 5 paneles 585W = 2.925 kWp, Híbrido 3 kW + 1 batería 6 kWp)
+    // Total = 5 * $920.000 + $1.300.000 = $5.900.000 CLP
     expect(container.querySelector("#sumCostDetail")?.textContent).toBe(
       "Sistema Híbrido"
     );
     expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
-      "$5.605.600 CLP"
+      "$5.900.000 CLP"
     );
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
-      "8 paneles solares (585W+)"
+      "5 paneles solares (585W+)"
     );
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
-      "Inversor Híbrido 5 kW"
+      "Inversor Híbrido 3 kW"
     );
     expect(container.querySelector("#sumTechList")?.textContent).toContain(
       "1 batería (6 kWp)"
@@ -821,12 +824,12 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       techo: "teja-asfaltica",
       estetica: 5,
       calculo: {
-        panels: 8,
+        panels: 5,
         panelWatts: 585,
         panelType: "Monocristalino Tier 1 585W+",
         batteryCount: 1,
         batteryKwh: 6,
-        totalCostClp: 5605600,
+        totalCostClp: 5900000,
         surplusClpMonth: 0,
       },
       contacto: {
@@ -937,7 +940,7 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       expect(container.querySelector("#sumTotalCost")).toBeNull();
       expect(container.querySelector("#sumPaybackBig")).toBeNull();
       expect(container.textContent).not.toContain("Retorno de inversión");
-      expect(container.textContent).not.toContain("$5.605.600");
+      expect(container.textContent).not.toContain("$5.900.000");
       expect(container.textContent).toMatch(/revisión del especialista/i);
 
       // Conserva visibles ahorro mensual CLP, ahorro anual, datos técnicos (paneles, kWp, baterías, tecnología) y formulario
@@ -948,12 +951,12 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
         /\$[\d.]+\s*\/\s*año/
       );
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
-        "8 paneles solares (585W+)"
+        "5 paneles solares (585W+)"
       );
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
         "1 batería (6 kWp)"
       );
-      expect(container.textContent).toContain("4.68 kWp");
+      expect(container.textContent).toContain("2.92 kWp");
 
       // Al enviar, el payload interno conserva totalCostClp y paybackYears completos para /administrador (CL-7)
       fireEvent.change(container.querySelector("#cName")!, {
@@ -973,45 +976,93 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       const payload = JSON.parse(String(init.body));
-      expect(payload.calculo.totalCostClp).toBe(5605600);
+      expect(payload.calculo.totalCostClp).toBe(5900000);
       expect(payload.calculo.paybackYears).toBeGreaterThan(0);
     });
 
     it("recalcula en vivo paneles, inversión CLP y ahorro Net Billing usando los precios y tarifas personalizados configurados por Super Admin (RF-28)", () => {
       const config = createDefaultPlatformConfig();
       config.pricing = {
-        onGridPricePerKwp: 1000000,
-        hybridOffGridPricePerKwp: 1100000,
+        onGridPricePerKwp: 950000,
+        hybridOffGridPricePerKwp: 1010000,
         batteryPriceClp: 1500000,
-        clpPerWatt: 20,
-        panelWatts: 585,
+        clpPerWatt: 17.6,
+        kwhPerKwpMonth: 130,
+        panelWatts: 625,
       };
       config.tariffs.Enel = {
         name: "Enel Distribución",
-        buyRate: 300,
+        buyRate: 246.51,
         injectRate: 200,
       };
 
       const { container } = render(
         <CotizadorInteractivo initialConfig={config} />
       );
-      // billClp = 80000, clpPerWatt = 20 -> 4000W -> ceil(4000 / 585) = 7 paneles = 4.095 kWp
-      // On-Grid: round(4.095 * 1.000.000) = 4.095.000 CLP
-      // Excedente: (4.095 - 4.00) * 126 * 200 = round(2394) = 2.394 CLP -> ahorro mensual 82.394 CLP
+      // billClp = 90000, Enel 246.51 -> 365.1 kWh -> ceil(365.1 / 81.25) = 5 paneles (625W+) = 3.125 kWp
+      // Híbrido: 5 * 1.010.000 + 1.500.000 = 6.550.000 CLP
+      // Excedente: (3.125 * 130 - 365.09675) * 200 = round(41.15325 * 200) = 8.231 CLP -> ahorro mensual 98.231 CLP
       advanceToStep(container, 7, {
         roof: "teja-asfaltica",
-        billClp: 80000,
-        system: "On-Grid",
+        billClp: 90000,
+        system: "Híbrido",
       });
 
       expect(container.querySelector("#sumTechList")?.textContent).toContain(
-        "7 paneles solares (585W+)"
+        "5 paneles solares (625W+)"
       );
       expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
-        "$4.095.000 CLP"
+        "$6.550.000 CLP"
       );
       expect(container.querySelector("#sumMonthlySave")?.textContent).toBe(
-        "$82.394 / mes"
+        "$98.231 / mes"
+      );
+    });
+
+    it("propaga en vivo cambios guardados en Super Admin al cotizador montado dentro de PanelWattsProvider sin recargar", () => {
+      const initial = createDefaultPlatformConfig();
+      initial.updatedAt = "2026-12-28T10:00:00.000Z";
+
+      const { container } = render(
+        <PanelWattsProvider initialConfig={initial}>
+          <CotizadorInteractivo initialConfig={initial} />
+        </PanelWattsProvider>
+      );
+
+      advanceToStep(container, 7, {
+        roof: "teja-asfaltica",
+        billClp: 90000,
+        system: "Híbrido",
+      });
+
+      // Con default (585W, 920.000/panel, batería 1.300.000): 90000 / 246.51 = 365.1 kWh -> 5 paneles -> 5*920k + 1.3M = $5.900.000
+      expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
+        "$5.900.000 CLP"
+      );
+
+      const updated = createDefaultPlatformConfig();
+      updated.pricing = {
+        ...updated.pricing,
+        hybridOffGridPricePerKwp: 1010000,
+        batteryPriceClp: 1500000,
+        panelWatts: 625,
+      };
+      updated.updatedAt = "2026-12-28T10:05:00.000Z";
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent(PLATFORM_CONFIG_UPDATED_EVENT, {
+            detail: { config: updated },
+          })
+        );
+      });
+
+      // Con nueva config (625W, 1.010.000/panel, batería 1.500.000): 5*1.01M + 1.5M = $6.550.000
+      expect(container.querySelector("#sumTotalCost")?.textContent).toBe(
+        "$6.550.000 CLP"
+      );
+      expect(container.querySelector("#sumTechList")?.textContent).toContain(
+        "5 paneles solares (625W+)"
       );
     });
 

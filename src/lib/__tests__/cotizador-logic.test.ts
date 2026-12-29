@@ -197,7 +197,7 @@ describe("cotizador-logic — búsqueda, tarifas y toggle Sin conexión", () => 
     expect(resolveUtilityOnDisableNoGrid("La Granja")).toBe("Enel");
   });
 
-  it("convertBillOnSliderInput convierte CLP <-> kWh con buyRate activo y múltiplo de $5.000", () => {
+  it("convertBillOnSliderInput convierte CLP <-> kWh con buyRate activo", () => {
     const enelBuy = UTILITY_TARIFFS["Enel"].buyRate; // 246.51
     expect(convertBillOnSliderInput("clp", 100000, enelBuy)).toEqual({
       billClp: 100000,
@@ -207,7 +207,7 @@ describe("cotizador-logic — búsqueda, tarifas y toggle Sin conexión", () => 
     const eepaBuy = UTILITY_TARIFFS["EEPA"].buyRate; // 273.44
     expect(convertBillOnSliderInput("kwh", 400, eepaBuy)).toEqual({
       kwhMonth: 400,
-      billClp: Math.round((400 * 273.44) / 5000) * 5000, // 110000
+      billClp: Math.round(400 * 273.44), // 109376
     });
 
     expect(convertBillOnSliderInput("clp", 0, enelBuy)).toEqual({ billClp: 0, kwhMonth: 0 });
@@ -240,7 +240,7 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
     expect(q.inverterLabel).toBe("Inversor On-Grid 3 kW");
   });
 
-  it("calcula exactamente On-Grid con $60.000 CLP, estética 5 (585W+) en La Florida (Enel)", () => {
+  it("calcula exactamente On-Grid con $60.000 CLP, estética 5 (585W+) en La Florida (Enel) usando BT1 y precio por panel", () => {
     const q = computeQuote({
       billClp: 60000,
       aesthetics: 5,
@@ -250,21 +250,22 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
       utility: "Enel",
     });
 
-    const wattsNeeded = 60000 / 17.6; // 3409.0909...
-    const kwpNeeded = wattsNeeded / 1000;
-    const panels = Math.ceil(wattsNeeded / 585); // 6
-    const kwp = (panels * 585) / 1000; // 3.51
-    const surplusKwp = kwp - kwpNeeded;
-    const expectedSurplusClp = Math.round(surplusKwp * 126 * 110.46);
-    const expectedBaseCost = Math.round(kwp * 850000); // 2983500
+    const kwhNeededMonth = 60000 / 246.51; // 243.3978...
+    const kwhPerPanel = 130 * 0.585; // 76.05
+    const panels = Math.ceil(kwhNeededMonth / kwhPerPanel); // 4
+    const kwp = (panels * 585) / 1000; // 2.34
+    const surplusKwh = kwp * 130 - kwhNeededMonth;
+    const expectedSurplusClp = Math.round(surplusKwh * 110.46);
+    const expectedBaseCost = panels * 850000; // 3400000
 
     expect(q.isFullBlack).toBe(false);
     expect(q.panelWatts).toBe(585);
     expect(q.panelType).toBe("Monocristalino Tier 1 585W+");
-    expect(q.panels).toBe(6);
-    expect(q.kwp).toBeCloseTo(3.51, 6);
-    expect(q.estKwhMonth).toBe(Math.round(3.51 * 126)); // 442
-    expect(q.inverterLabel).toBe("Inversor On-Grid 5 kW");
+    expect(q.panels).toBe(4);
+    expect(q.kwp).toBeCloseTo(2.34, 6);
+    expect(q.estKwhMonth).toBe(Math.round(2.34 * 130)); // 304
+    expect(q.inverterLabel).toBe("Inversor On-Grid 3 kW");
+    expect(q.pricePerPanel).toBe(850000);
     expect(q.pricePerKwp).toBe(850000);
     expect(q.batteryCount).toBe(0);
     expect(q.batteryModules).toBe(0);
@@ -291,14 +292,14 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
     expect(qHighAes.isFullBlack).toBe(false);
     expect(qHighAes.panelWatts).toBe(585);
     expect(qHighAes.panelType).toBe("Monocristalino Tier 1 585W+");
-    expect(qHighAes.panels).toBe(6);
-    expect(qHighAes.kwp).toBeCloseTo(3.51, 6);
+    expect(qHighAes.panels).toBe(4);
+    expect(qHighAes.kwp).toBeCloseTo(2.34, 6);
     expect(qHighAes.blackRoofApplied).toBe(false);
   });
 
   it("respeta el tope máximo de 20 paneles (585W) con cuentas altas", () => {
     const q = computeQuote({
-      billClp: 260000,
+      billClp: 450000,
       aesthetics: 8,
       system: "Híbrido",
       roof: "zinc",
@@ -306,41 +307,41 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
       utility: "EEPA",
     });
 
-    // 260000 / 17.6 = 14772.72W / 585W = 25.25 -> acotado a 20
+    // 450000 / 273.44 = 1645.7 kWh / 76.05 = 21.64 -> acotado a 20
     expect(q.panels).toBe(20);
     expect(q.kwp).toBeCloseTo(11.7, 6);
     expect(q.inverterLabel).toBe("Inversor Híbrido 10 kW");
     expect(q.batteryCount).toBe(2); // ceil(11.7 / 6) = 2
     expect(q.batteryKwh).toBe(12);
     expect(q.batteryModules).toBe(2);
-    expect(q.pricePerKwp).toBe(920000);
-    expect(q.baseSystemCostClp).toBe(Math.round(11.7 * 920000)); // 10764000
+    expect(q.pricePerPanel).toBe(920000);
+    expect(q.baseSystemCostClp).toBe(20 * 920000); // 18400000
     expect(q.batteriesCostClp).toBe(2 * 1300000); // 2600000
-    expect(q.totalCostClp).toBe(Math.round(11.7 * 920000) + 2600000);
-    // kwp (11.7) < kwpNeeded (14.77) => surplusKwp = 0
+    expect(q.totalCostClp).toBe(20 * 920000 + 2600000);
+    // kwp (11.7 -> 1521 kWh) < kwhNeeded (1645.7 kWh) => surplusKwp = 0
     expect(q.surplusKwp).toBe(0);
     expect(q.surplusClpMonth).toBe(0);
   });
 
   it("respeta los 4 umbrales exactos del inversor (3, 5, 8 y 10 kW)", () => {
-    // kwp <= 3.2 -> 3 kW (5 * 580W = 2.90 kWp)
+    // kwp <= 3.2 -> 3 kW (5 * 585W = 2.925 kWp)
     expect(
-      computeQuote({ billClp: 50000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
+      computeQuote({ billClp: 80000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
     ).toBe("Inversor On-Grid 3 kW");
 
-    // 3.2 < kwp <= 5.2 -> 5 kW (6 * 580W = 3.48 kWp)
-    expect(
-      computeQuote({ billClp: 60000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
-    ).toBe("Inversor On-Grid 5 kW");
-
-    // 5.2 < kwp <= 8.2 -> 8 kW (10 * 580W = 5.80 kWp)
+    // 3.2 < kwp <= 5.2 -> 5 kW (6 * 585W = 3.51 kWp)
     expect(
       computeQuote({ billClp: 100000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
+    ).toBe("Inversor On-Grid 5 kW");
+
+    // 5.2 < kwp <= 8.2 -> 8 kW (10 * 585W = 5.85 kWp)
+    expect(
+      computeQuote({ billClp: 180000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
     ).toBe("Inversor On-Grid 8 kW");
 
-    // kwp > 8.2 -> 10 kW (15 * 580W = 8.70 kWp)
+    // kwp > 8.2 -> 10 kW (15 * 585W = 8.775 kWp)
     expect(
-      computeQuote({ billClp: 150000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
+      computeQuote({ billClp: 280000, aesthetics: 5, system: "On-Grid", roof: "zinc", comuna: "La Florida", utility: "Enel" }).inverterLabel
     ).toBe("Inversor On-Grid 10 kW");
   });
 
@@ -357,9 +358,9 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
     expect(qZeroHybrid.batteryModules).toBe(1);
     expect(qZeroHybrid.totalCostClp).toBe(0);
 
-    // 20 * 580W = 11.6 kWp -> ceil(11.6 / 6) = 2 baterías
+    // 450.000 CLP -> 20 paneles * 585W = 11.7 kWp -> ceil(11.7 / 6) = 2 baterías
     const qMax580 = computeQuote({
-      billClp: 260000,
+      billClp: 450000,
       aesthetics: 5,
       system: "Off-Grid",
       roof: "zinc",
@@ -402,17 +403,30 @@ describe("cotizador-logic — motor determinista computeQuote (RF-14)", () => {
     expect(qNoGrid.monthlyBenefitClp).toBe(60000);
   });
 
-  it("usa las tasas de inyección específicas de CGE, EEPA y Luz Andes", () => {
+  it("usa las tasas de compra BT1 e inyección específicas de Enel, CGE, EEPA y Luz Andes", () => {
     const base = { billClp: 60000, aesthetics: 5, system: "On-Grid" as const, roof: "zinc" as const };
     const qEnel = computeQuote({ ...base, comuna: "La Florida", utility: "Enel" });
     const qCge = computeQuote({ ...base, comuna: "San Bernardo", utility: "CGE" });
     const qEepa = computeQuote({ ...base, comuna: "Puente Alto", utility: "EEPA" });
     const qLuzAndes = computeQuote({ ...base, comuna: "Lo Barnechea", utility: "Luz Andes" });
 
-    // Enel y Luz Andes tienen injectRate = 110.46; CGE = 107.24; EEPA = 100.05
-    expect(qEnel.surplusClpMonth).toBe(qLuzAndes.surplusClpMonth);
-    expect(qEnel.surplusClpMonth).toBeGreaterThan(qCge.surplusClpMonth);
-    expect(qCge.surplusClpMonth).toBeGreaterThan(qEepa.surplusClpMonth);
+    expect(qEnel.tariff).toEqual(UTILITY_TARIFFS.Enel);
+    expect(qCge.tariff).toEqual(UTILITY_TARIFFS.CGE);
+    expect(qEepa.tariff).toEqual(UTILITY_TARIFFS.EEPA);
+    expect(qLuzAndes.tariff).toEqual(UTILITY_TARIFFS["Luz Andes"]);
+    // Cada distribuidora valoriza excedente con su propia tasa de inyección
+    expect(qEnel.surplusClpMonth).toBe(
+      Math.round((qEnel.kwp * 130 - 60000 / UTILITY_TARIFFS.Enel.buyRate) * UTILITY_TARIFFS.Enel.injectRate)
+    );
+    expect(qCge.surplusClpMonth).toBe(
+      Math.round((qCge.kwp * 130 - 60000 / UTILITY_TARIFFS.CGE.buyRate) * UTILITY_TARIFFS.CGE.injectRate)
+    );
+    expect(qEepa.surplusClpMonth).toBe(
+      Math.round((qEepa.kwp * 130 - 60000 / UTILITY_TARIFFS.EEPA.buyRate) * UTILITY_TARIFFS.EEPA.injectRate)
+    );
+    expect(qLuzAndes.surplusClpMonth).toBe(
+      Math.round((qLuzAndes.kwp * 130 - 60000 / UTILITY_TARIFFS["Luz Andes"].buyRate) * UTILITY_TARIFFS["Luz Andes"].injectRate)
+    );
   });
 });
 
@@ -591,53 +605,72 @@ describe("cotizador-logic — cálculo en vivo con parámetros personalizados (R
     expect(withDefaultRuntime).toEqual(withoutRuntime);
   });
 
-  it("computeQuote aplica precios personalizados de On-Grid, Híbrido/Off-Grid, batería y factor CLP/W", () => {
-    const onGridRuntime: CotizadorRuntimePricing = {
-      onGridPricePerKwp: 1000000,
-      hybridOffGridPricePerKwp: 1100000,
+  it("computeQuote aplica precios personalizados por panel (On-Grid, Híbrido/Off-Grid), batería y kwhPerKwpMonth", () => {
+    const customRuntime: CotizadorRuntimePricing = {
+      onGridPricePerKwp: 950000,
+      hybridOffGridPricePerKwp: 1010000,
       batteryPriceClp: 1500000,
-      clpPerWatt: 20,
+      kwhPerKwpMonth: 130,
+      panelWatts: 625,
     };
 
+    // Caso de referencia oficial: $90.000 Enel (246.51) -> 365 kWh/mes -> ceil(365.1 / 81.25) = 5 paneles (625W+)
     const qOnGrid = computeQuote(
       {
-        billClp: 80000,
+        billClp: 90000,
         aesthetics: 5,
         system: "On-Grid",
         roof: "zinc",
         comuna: "La Florida",
         utility: "Enel",
       },
-      onGridRuntime
+      customRuntime
     );
 
-    // wattsNeeded = 80000 / 20 = 4000W -> panels = ceil(4000 / 585) = 7 -> kwp = 4.095
-    expect(qOnGrid.wattsNeeded).toBeCloseTo(4000, 6);
-    expect(qOnGrid.panels).toBe(7);
-    expect(qOnGrid.kwp).toBeCloseTo(4.095, 6);
-    expect(qOnGrid.pricePerKwp).toBe(1000000);
+    expect(Math.round(qOnGrid.kwhNeededMonth)).toBe(365);
+    expect(qOnGrid.panels).toBe(5);
+    expect(qOnGrid.kwp).toBeCloseTo(3.125, 6);
+    expect(qOnGrid.pricePerPanel).toBe(950000);
     expect(qOnGrid.batteryPriceClp).toBe(1500000);
-    expect(qOnGrid.baseSystemCostClp).toBe(Math.round(4.095 * 1000000));
+    expect(qOnGrid.baseSystemCostClp).toBe(5 * 950000); // 4.750.000
     expect(qOnGrid.batteriesCostClp).toBe(0);
-    expect(qOnGrid.totalCostClp).toBe(Math.round(4.095 * 1000000));
+    expect(qOnGrid.totalCostClp).toBe(4750000);
 
-    const qHybrid = computeQuote(
+    // Híbrido 5 paneles: 5 * $1.010.000 + 1 batería ($1.500.000) = $6.550.000 CLP
+    const qHybrid5 = computeQuote(
       {
-        billClp: 80000,
+        billClp: 90000,
         aesthetics: 5,
         system: "Híbrido",
         roof: "zinc",
         comuna: "La Florida",
         utility: "Enel",
       },
-      onGridRuntime
+      customRuntime
     );
 
-    expect(qHybrid.pricePerKwp).toBe(1100000);
-    expect(qHybrid.batteryCount).toBe(1);
-    expect(qHybrid.baseSystemCostClp).toBe(Math.round(4.095 * 1100000));
-    expect(qHybrid.batteriesCostClp).toBe(1500000);
-    expect(qHybrid.totalCostClp).toBe(Math.round(4.095 * 1100000) + 1500000);
+    expect(qHybrid5.pricePerPanel).toBe(1010000);
+    expect(qHybrid5.batteryCount).toBe(1);
+    expect(qHybrid5.baseSystemCostClp).toBe(5050000);
+    expect(qHybrid5.batteriesCostClp).toBe(1500000);
+    expect(qHybrid5.totalCostClp).toBe(6550000);
+
+    // Híbrido 9 paneles ($180.000 Enel -> 730.2 kWh / 81.25 = 8.99 -> 9 paneles, 5.625 kWp <= 6 -> 1 batería):
+    // 9 * $1.010.000 + $1.500.000 = $10.590.000 CLP
+    const qHybrid9 = computeQuote(
+      {
+        billClp: 180000,
+        aesthetics: 5,
+        system: "Híbrido",
+        roof: "zinc",
+        comuna: "La Florida",
+        utility: "Enel",
+      },
+      customRuntime
+    );
+    expect(qHybrid9.panels).toBe(9);
+    expect(qHybrid9.batteryCount).toBe(1);
+    expect(qHybrid9.totalCostClp).toBe(10590000);
   });
 
   it("computeQuote recalcula excedente Net Billing, beneficio mensual y payback con tarifas personalizadas", () => {
@@ -673,9 +706,8 @@ describe("cotizador-logic — cálculo en vivo con parámetros personalizados (R
 
     expect(qCustom.tariff).toEqual(customConfig.tariffs.Enel);
     expect(qCustom.surplusClpMonth).toBe(
-      Math.round(qCustom.surplusKwp * 126 * 200)
+      Math.round((qCustom.kwp * 130 - 60000 / 300) * 200)
     );
-    expect(qCustom.surplusClpMonth).toBeGreaterThan(qDefault.surplusClpMonth);
     expect(qCustom.monthlyBenefitClp).toBe(60000 + qCustom.surplusClpMonth);
     expect(qCustom.paybackYears).toBeLessThan(qDefault.paybackYears);
 
@@ -715,7 +747,7 @@ describe("cotizador-logic — cálculo en vivo con parámetros personalizados (R
       onGridPricePerKwp: 0,
       hybridOffGridPricePerKwp: -500,
       batteryPriceClp: Number.NaN,
-      clpPerWatt: Number.POSITIVE_INFINITY,
+      kwhPerKwpMonth: Number.POSITIVE_INFINITY,
     });
 
     expect(withInvalid).toEqual(baseline);
@@ -734,9 +766,9 @@ describe("cotizador-logic — cálculo en vivo con parámetros personalizados (R
     const q620 = computeQuote(input, { panelWatts: 620 });
     expect(q620.panelWatts).toBe(620);
     expect(q620.panelType).toBe("Monocristalino Tier 1 620W+");
-    // 110000 / 17.6 = 6250 W -> ceil(6250 / 620) = 11 paneles -> 6.82 kWp
-    expect(q620.panels).toBe(11);
-    expect(q620.kwp).toBeCloseTo(6.82, 2);
+    // 110000 / 246.51 = 446.23 kWh -> ceil(446.23 / (130 * 0.62)) = ceil(5.536) = 6 paneles -> 3.72 kWp
+    expect(q620.panels).toBe(6);
+    expect(q620.kwp).toBeCloseTo(3.72, 2);
 
     // Valores fuera de rango caen al valor estándar 585W
     const qInvalid = computeQuote(input, { panelWatts: 250 });

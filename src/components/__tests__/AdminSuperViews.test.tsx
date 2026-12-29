@@ -517,19 +517,24 @@ describe("AdminSuperViews — Vistas exclusivas de Super Admin (Spec 009 T9)", (
   // Vista 4 — Precios y tarifas (RF-26, RF-27, CL-5, CL-10)
   // =========================================================================
   describe("Vista 4 — Precios y tarifas (AdminPricingView)", () => {
-    it("muestra los 4 parámetros comerciales, las 4 distribuidoras Nov 2026 y la nota de herencia de 'Sin conexión' (RF-26)", async () => {
+    it("muestra los parámetros comerciales por panel, kWh/kWp·mes, las 4 distribuidoras Nov 2026 y la nota de herencia de 'Sin conexión' (RF-26)", async () => {
       await openSuperView(/Precios y tarifas/i);
 
-      expect(screen.getByLabelText(/On-Grid \(CLP \/ kWp\)/i)).toHaveValue(
+      expect(screen.getByLabelText(/On-Grid \(CLP \/ panel\)/i)).toHaveValue(
         "850000",
       );
       expect(
-        screen.getByLabelText(/H[ií]brido \/ Off-Grid \(CLP \/ kWp\)/i),
+        screen.getByLabelText(/H[ií]brido \/ Off-Grid \(CLP \/ panel\)/i),
       ).toHaveValue("920000");
       expect(
         screen.getByLabelText(/Precio bater[ií]a 6 kWp \(CLP\)/i),
       ).toHaveValue("1300000");
-      expect(screen.getByLabelText(/Factor CLP por Watt/i)).toHaveValue("17.6");
+      expect(
+        screen.getByLabelText(/Generaci[oó]n mensual por kWp/i),
+      ).toHaveValue("130");
+      expect(screen.getByTestId("pricing-live-preview")).toHaveTextContent(
+        /Ejemplo en vivo/i,
+      );
 
       // Tabla de 4 distribuidoras Nov 2026
       expect(
@@ -565,7 +570,7 @@ describe("AdminSuperViews — Vistas exclusivas de Super Admin (Spec 009 T9)", (
     it("valida valores inválidos, preserva campos editados ante error de servidor y permite guardar y restaurar valores por defecto (RF-27, CL-5, CL-10)", async () => {
       const { user } = await openSuperView(/Precios y tarifas/i);
 
-      const onGridInput = screen.getByLabelText(/On-Grid \(CLP \/ kWp\)/i);
+      const onGridInput = screen.getByLabelText(/On-Grid \(CLP \/ panel\)/i);
       const enelInjectInput = screen.getByLabelText(
         /Inyecci[oó]n Net Billing.*Enel Distribuci[oó]n/i,
       );

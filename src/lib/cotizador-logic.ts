@@ -67,6 +67,7 @@ export interface CotizadorRuntimePricing {
   readonly hybridOffGridPricePerKwp?: number;
   readonly batteryPriceClp?: number;
   readonly clpPerWatt?: number;
+  readonly kwhPerKwpMonth?: number;
   readonly panelWatts?: number;
   readonly tariffs?: Readonly<Partial<Record<UtilityKey, UtilityTariff>>>;
 }
@@ -74,9 +75,12 @@ export interface CotizadorRuntimePricing {
 export interface QuoteResult {
   wattsNeeded: number;
   kwpNeeded: number;
+  kwhNeededMonth: number;
+  kwhPerKwpMonth: number;
   panels: number;
   panelWatts: number;
   pricePerKwp: number;
+  pricePerPanel: number;
   batteryPriceClp: number;
   installedWatts: number;
   kwp: number;
@@ -181,6 +185,24 @@ export const DEFAULT_ON_GRID_PRICE_PER_KWP = 850000;
 export const DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP = 920000;
 export const DEFAULT_BATTERY_PRICE_CLP = 1300000;
 export const DEFAULT_CLP_PER_WATT = 17.6;
+export const DEFAULT_KWH_PER_KWP_MONTH = 130;
+export const KWH_PER_KWP_MIN = 50;
+export const KWH_PER_KWP_MAX = 300;
+
+export function resolveValidKwhPerKwpMonth(
+  candidate: unknown,
+  fallback = DEFAULT_KWH_PER_KWP_MONTH
+): number {
+  if (
+    typeof candidate === "number" &&
+    Number.isFinite(candidate) &&
+    candidate >= KWH_PER_KWP_MIN &&
+    candidate <= KWH_PER_KWP_MAX
+  ) {
+    return candidate;
+  }
+  return fallback;
+}
 
 export const INITIAL_COTIZADOR_STATE: CotizadorState = {
   step: 1,
@@ -388,25 +410,21 @@ function resolvePositiveRuntimeNumber(
     : fallback;
 }
 
-// Exact Panelios sizing, pricing & Net Billing savings formula:
-// 17.6 CLP per Watt required -> panels = ceil(wattsNeeded / 585)
-// Panel único estándar: Monocristalino Tier 1 585W+ (585W nominal)
-// Pricing by solution:
-// - On-Grid: $850.000 CLP por kWp (por defecto, configurable en vivo)
-// - Off-Grid / Híbrido: $920.000 CLP por kWp + $1.300.000 CLP por batería (cada batería cubre 6 kWp)
+// Fórmula oficial de dimensionamiento, precios y ahorro Net Billing de Panelios:
+// 1) Consumo mensual (kWh/mes) = boleta CLP / tarifa compra BT1 de la distribuidora
+// 2) Paneles = ceil(consumo_kWh_mes / (kwhPerKwpMonth * (panelWatts / 1000)))  [130 kWh/kWp·mes por defecto]
+// 3) Precio total según solución (tarifas configurables por panel desde Super Admin):
+//    - On-Grid: paneles * onGridPricePerPanel
+//    - Híbrido / Off-Grid: paneles * hybridOffGridPricePerPanel + baterías * batteryPriceClp (1 batería cada 6 kWp)
 export function computeQuote(
   input: QuoteInput,
   runtimePricing?: CotizadorRuntimePricing
 ): QuoteResult {
-  const clpPerWatt = resolvePositiveRuntimeNumber(
-    runtimePricing?.clpPerWatt,
-    DEFAULT_CLP_PER_WATT
-  );
-  const onGridPricePerKwp = resolvePositiveRuntimeNumber(
+  const onGridPricePerPanel = resolvePositiveRuntimeNumber(
     runtimePricing?.onGridPricePerKwp,
     DEFAULT_ON_GRID_PRICE_PER_KWP
   );
-  const hybridOffGridPricePerKwp = resolvePositiveRuntimeNumber(
+  const hybridOffGridPricePerPanel = resolvePositiveRuntimeNumber(
     runtimePricing?.hybridOffGridPricePerKwp,
     DEFAULT_HYBRID_OFF_GRID_PRICE_PER_KWP
   );
@@ -414,22 +432,44 @@ export function computeQuote(
     runtimePricing?.batteryPriceClp,
     DEFAULT_BATTERY_PRICE_CLP
   );
+  const kwhPerKwpMonth = resolveValidKwhPerKwpMonth(
+    runtimePricing?.kwhPerKwpMonth,
+    DEFAULT_KWH_PER_KWP_MONTH
+  );
 
-  const wattsNeeded = input.billClp / clpPerWatt;
-  const kwpNeeded = wattsNeeded / 1000;
+  // Tarifa eléctrica activa de la distribuidora (compra BT1 e inyección Net Billing)
+  const tariff = getActiveTariff(
+    input.comuna,
+    input.utility,
+    runtimePricing?.tariffs
+  );
+  const safeBuyRate = resolvePositiveRuntimeNumber(
+    tariff.buyRate,
+    UTILITY_TARIFFS.Enel.buyRate
+  );
+
   const isFullBlack = false;
   const panelWatts = resolveValidPanelWatts(
     runtimePricing?.panelWatts,
     STANDARD_PANEL_WATTS
   );
+  const panelKwp = panelWatts / 1000;
+  const kwhPerPanelMonth = kwhPerKwpMonth * panelKwp;
+
+  const kwhNeededMonth = input.billClp > 0 ? input.billClp / safeBuyRate : 0;
+  const kwpNeeded = kwhNeededMonth / kwhPerKwpMonth;
+  const wattsNeeded = kwpNeeded * 1000;
 
   const panels =
     input.billClp <= 0
       ? 0
-      : Math.max(1, Math.min(MAX_PANELS, Math.ceil(wattsNeeded / panelWatts)));
+      : Math.max(
+          1,
+          Math.min(MAX_PANELS, Math.ceil(kwhNeededMonth / kwhPerPanelMonth))
+        );
   const installedWatts = panels * panelWatts;
   const kwp = installedWatts / 1000;
-  const estKwhMonth = Math.round(kwp * 126);
+  const estKwhMonth = Math.round(kwp * kwhPerKwpMonth);
   const panelType = buildStandardPanelLabel(panelWatts);
 
   // Inverter sizing
@@ -441,9 +481,9 @@ export function computeQuote(
   const sys: SystemType = input.system ?? "On-Grid";
   const inverterLabel = `Inversor ${sys} ${invKw} kW`;
 
-  // Battery count & pricing by solution (each battery covers 6 kWp)
-  const pricePerKwp =
-    sys === "On-Grid" ? onGridPricePerKwp : hybridOffGridPricePerKwp;
+  // Battery count (1 batería cada 6 kWp instalados) & pricing by panel
+  const pricePerPanel =
+    sys === "On-Grid" ? onGridPricePerPanel : hybridOffGridPricePerPanel;
   const batteryCount =
     sys === "Híbrido" || sys === "Off-Grid"
       ? kwp > 0
@@ -453,21 +493,18 @@ export function computeQuote(
   const batteryModules = Math.min(3, batteryCount);
   const batteryKwh = batteryCount * 6; // 6 kWp coverage per battery unit
 
-  const baseSystemCostClp = Math.round(kwp * pricePerKwp);
+  const baseSystemCostClp = panels > 0 ? Math.round(panels * pricePerPanel) : 0;
   const batteriesCostClp = batteryCount * batteryPriceClp;
-  const totalCostClp = kwp > 0 ? baseSystemCostClp + batteriesCostClp : 0;
+  const totalCostClp = panels > 0 ? baseSystemCostClp + batteriesCostClp : 0;
 
   // Monthly savings & positive balance (saldo a favor) using comuna/utility Net Billing injection rate
-  const tariff = getActiveTariff(
-    input.comuna,
-    input.utility,
-    runtimePricing?.tariffs
-  );
   const canInject = sys !== "Off-Grid" && input.utility !== "Sin conexión";
   const surplusKwp = kwp > 0 ? Math.max(0, kwp - kwpNeeded) : 0;
-  const surplusKwhMonth = canInject ? Math.round(surplusKwp * 126) : 0;
+  const rawSurplusKwhMonth =
+    kwp > 0 ? Math.max(0, kwp * kwhPerKwpMonth - kwhNeededMonth) : 0;
+  const surplusKwhMonth = canInject ? Math.round(rawSurplusKwhMonth) : 0;
   const surplusClpMonth = canInject
-    ? Math.round(surplusKwp * 126 * tariff.injectRate)
+    ? Math.round(rawSurplusKwhMonth * tariff.injectRate)
     : 0;
   const billCoveredClp = kwp > 0 ? input.billClp : 0;
   const monthlyBenefitClp = billCoveredClp + surplusClpMonth;
@@ -482,9 +519,12 @@ export function computeQuote(
   return {
     wattsNeeded,
     kwpNeeded,
+    kwhNeededMonth,
+    kwhPerKwpMonth,
     panels,
     panelWatts,
-    pricePerKwp,
+    pricePerKwp: pricePerPanel,
+    pricePerPanel,
     batteryPriceClp,
     installedWatts,
     kwp,
@@ -540,15 +580,19 @@ export function convertBillOnSliderInput(
   value: number,
   buyRate: number
 ): { billClp: number; kwhMonth: number } {
+  const safeBuyRate = resolvePositiveRuntimeNumber(
+    buyRate,
+    UTILITY_TARIFFS.Enel.buyRate
+  );
   if (mode === "clp") {
     return {
       billClp: value,
-      kwhMonth: Math.round(value / buyRate),
+      kwhMonth: Math.round(value / safeBuyRate),
     };
   }
   return {
     kwhMonth: value,
-    billClp: Math.round((value * buyRate) / 5000) * 5000,
+    billClp: Math.round(value * safeBuyRate),
   };
 }
 

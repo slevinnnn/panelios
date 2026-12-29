@@ -4,6 +4,8 @@ import { Navbar } from "@/components/Navbar";
 import { FinanciamientoPageClient } from "@/components/FinanciamientoPageClient";
 import { FINANCIAMIENTO_METADATA } from "@/lib/financiamiento-data";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: FINANCIAMIENTO_METADATA.title,
   description: FINANCIAMIENTO_METADATA.description,

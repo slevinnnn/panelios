@@ -46,7 +46,10 @@ export default async function RootLayout({
       className={`${hostGrotesk.variable} ${editorialSerif.variable}`}
     >
       <body>
-        <PanelWattsProvider initialPanelWatts={config.pricing.panelWatts}>
+        <PanelWattsProvider
+          initialPanelWatts={config.pricing.panelWatts}
+          initialConfig={config}
+        >
           <PageTransitionProvider>
             <SmoothScrollProvider />
             <MaintenanceGate
