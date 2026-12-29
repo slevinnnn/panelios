@@ -1,24 +1,13 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  COTIZADOR_DRAFT_STORAGE_KEY,
-  CotizadorInteractivo,
-} from "@/components/CotizadorInteractivo";
+import { CotizadorInteractivo } from "@/components/CotizadorInteractivo";
 import {
   PLATFORM_CONFIG_UPDATED_EVENT,
   PanelWattsProvider,
 } from "@/components/PanelWattsContext";
 import { createDefaultPlatformConfig } from "@/lib/admin-config-logic";
 import { COMUNAS_SANTIAGO } from "@/lib/cotizador-logic";
-
-const mockRouterPush = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockRouterPush,
-    refresh: vi.fn(),
-  }),
-}));
 
 let capturedLeafletOnLoad: (() => void) | undefined;
 
@@ -201,8 +190,6 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
 
   beforeEach(() => {
     capturedLeafletOnLoad = undefined;
-    mockRouterPush.mockReset();
-    window.sessionStorage.clear();
     window.history.replaceState({}, "", "/cotizador");
     originalGetContext = HTMLCanvasElement.prototype.getContext;
     originalFetch = globalThis.fetch;
@@ -1045,32 +1032,29 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
         container.querySelector('[data-testid="cotizador-financing-net"]')
           ?.textContent
       ).toBe("Bajaría a solo $46.458 / mes");
-      const financingLink = container.querySelector<HTMLAnchorElement>(
+      const financingBtn = container.querySelector<HTMLButtonElement>(
         '[data-testid="cotizador-financing-cta"]'
       );
-      expect(financingLink?.getAttribute("target")).toBeNull();
-      expect(financingLink?.getAttribute("href")).toBe(
-        "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento"
-      );
+      expect(financingBtn?.textContent).toBe("Simular financiamiento →");
 
-      // Al hacer clic en "Descubre cómo →" guarda el borrador en sessionStorage y navega en la misma pestaña
-      fireEvent.click(financingLink!);
-      expect(mockRouterPush).toHaveBeenCalledWith(
-        "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento"
+      // Al hacer clic en "Simular cuotas →" abre el modal cerrado dentro del Paso 7 sin enlaces externos
+      fireEvent.click(financingBtn!);
+      const modal = container.querySelector(
+        '[data-testid="cotizador-financing-modal"]'
       );
-      const savedDraft = JSON.parse(
-        window.sessionStorage.getItem(COTIZADOR_DRAFT_STORAGE_KEY) || "null"
-      );
-      expect(savedDraft?.pendingReturn).toBe(true);
-      expect(savedDraft?.state?.step).toBe(7);
-      expect(savedDraft?.state?.billClp).toBe(90000);
+      expect(modal).not.toBeNull();
+      expect(modal?.querySelector("a")).toBeNull();
+      expect(
+        modal?.querySelector('[data-testid="cotizador-modal-net-payable"]')
+          ?.textContent
+      ).toBe("$46.458");
     });
 
-    it("al volver desde /financiamiento con ?restaurar=1 y un plan personalizado restaura Paso 7, aplica cuotas/pie y envía financiamiento al servidor", async () => {
+    it("permite simular banco, cuotas, pie y transferencia en el modal del Paso 7, aplica el plan en vivo y lo envía en POST /api/cotizaciones", async () => {
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        json: async () => ({ ok: true, quote: { id: "PNL-FIN-1" } }),
+        json: async () => ({ ok: true, quote: { id: "PNL-FIN-MODAL" } }),
       });
       globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
 
@@ -1084,55 +1068,72 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
         panelWatts: 625,
       };
 
-      // Simular borrador guardado al salir del Paso 7
-      window.sessionStorage.setItem(
-        COTIZADOR_DRAFT_STORAGE_KEY,
-        JSON.stringify({
-          state: {
-            step: 7,
-            owner: "owner",
-            comuna: "La Florida",
-            address: "Av. Vicuña Mackenna 8420",
-            lat: -33.5227,
-            lng: -70.5983,
-            pinConfirmed: true,
-            utility: "Enel",
-            billMode: "clp",
-            billClp: 90000,
-            kwhMonth: 365,
-            system: "Híbrido",
-            autonomyHours: 8,
-            roof: "teja-cemento",
-            aesthetics: 5,
-          },
-          contactName: "Daniel",
-          contactPhone: "+56912345678",
-          contactEmail: "daniel@panelios.cl",
-          selectedFinancingPlan: null,
-          pendingReturn: true,
-          savedAt: Date.now(),
-        })
-      );
-
-      window.history.replaceState(
-        {},
-        "",
-        "/cotizador?sistema=H%C3%ADbrido&boleta=90000&pago=cuotas&banco=itau&cuotas=36&pie=20&restaurar=1"
-      );
-
       const { container } = render(
         <CotizadorInteractivo initialConfig={config} />
       );
+      advanceToStep(container, 7, {
+        roof: "teja-cemento",
+        billClp: 90000,
+        system: "Híbrido",
+      });
 
-      // Restaurado directo al Paso 7 con el plan personalizado
-      expect(container.querySelector("#stepCounter")?.textContent).toBe(
-        "Resumen final"
+      // Abre modal desde Paso 7
+      fireEvent.click(
+        container.querySelector('[data-testid="cotizador-financing-cta"]')!
       );
+      expect(
+        screen.getByTestId("cotizador-financing-modal")
+      ).toBeInTheDocument();
+
+      // Cambia a Itaú, 36 cuotas y pie 20 %
+      fireEvent.click(screen.getByRole("button", { name: /Itaú/i }));
+      fireEvent.click(screen.getByRole("button", { name: /36\s*cuotas/i }));
+      fireEvent.change(screen.getByLabelText(/Pie inicial/i), {
+        target: { value: "20" },
+      });
+
+      // Cuota = Math.round((6.550.000 * 0.8) / 36) = $145.556 -> Neto = $55.556
+      expect(
+        screen.getByTestId("cotizador-modal-net-payable")
+      ).toHaveTextContent("$55.556");
+      expect(screen.getByTestId("cotizador-modal-back")).toHaveTextContent(
+        "Volver al cotizador"
+      );
+      expect(screen.getByTestId("cotizador-modal-apply")).toHaveTextContent(
+        "Guardar preferencias"
+      );
+      expect(
+        screen.getByTestId("cotizador-modal-apply-tooltip")
+      ).toHaveTextContent(/solo referencial/i);
+
+      // Guardar preferencias cierra modal y actualiza franja del Paso 7 sin abandonar el formulario
+      fireEvent.click(screen.getByTestId("cotizador-modal-apply"));
+      expect(
+        screen.queryByTestId("cotizador-financing-modal")
+      ).toBeNull();
       expect(
         container.querySelector('[data-testid="cotizador-financing-banner"]')
           ?.textContent
-      ).toContain("Banco Itaú · 36 cuotas sin interés · pie 20 %");
+      ).toContain("Preferencia de pago · Banco Itaú · 36 cuotas sin interés · pie 20 %");
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-net"]')
+          ?.textContent
+      ).toBe("Bajaría a solo $55.556 / mes");
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-cta"]')
+          ?.textContent
+      ).toBe("Cambiar preferencia →");
 
+      // Envía el formulario y verifica que incluye financiamiento en POST /api/cotizaciones
+      fireEvent.change(container.querySelector("#cName")!, {
+        target: { value: "Daniel" },
+      });
+      fireEvent.change(container.querySelector("#cPhone")!, {
+        target: { value: "+56912345678" },
+      });
+      fireEvent.change(container.querySelector("#cEmail")!, {
+        target: { value: "daniel@panelios.cl" },
+      });
       await act(async () => {
         fireEvent.submit(container.querySelector<HTMLFormElement>("#finalForm")!);
       });

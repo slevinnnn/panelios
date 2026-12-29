@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Script from "next/script";
 import "@/app/cotizador/cotizador.css";
+import { CotizadorFinancingModal } from "@/components/CotizadorFinancingModal";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
 import { useOptionalPlatformConfig } from "@/components/PanelWattsContext";
@@ -15,7 +15,6 @@ import {
 } from "@/lib/admin-config-logic";
 import type { PlatformConfig } from "@/lib/admin-types";
 import {
-  buildFinanciamientoSimulatorHref,
   computeFinancingSimulation,
   formatClp,
   parseCotizadorPlanFromSearch,
@@ -118,73 +117,6 @@ declare global {
 }
 
 const AESTHETICS_SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-export const COTIZADOR_DRAFT_STORAGE_KEY = "panelios:cotizador-draft-v1";
-const COTIZADOR_DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
-
-interface CotizadorDraftSnapshot {
-  state: CotizadorState;
-  contactName: string;
-  contactPhone: string;
-  contactEmail: string;
-  selectedFinancingPlan: ParsedCotizadorFinancingPlan | null;
-  pendingReturn: boolean;
-  savedAt: number;
-}
-
-function readCotizadorDraft(): CotizadorDraftSnapshot | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(COTIZADOR_DRAFT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<CotizadorDraftSnapshot>;
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      !parsed.state ||
-      typeof parsed.savedAt !== "number"
-    ) {
-      return null;
-    }
-    if (Date.now() - parsed.savedAt > COTIZADOR_DRAFT_TTL_MS) {
-      window.sessionStorage.removeItem(COTIZADOR_DRAFT_STORAGE_KEY);
-      return null;
-    }
-    return {
-      state: parsed.state,
-      contactName: typeof parsed.contactName === "string" ? parsed.contactName : "",
-      contactPhone:
-        typeof parsed.contactPhone === "string" ? parsed.contactPhone : "",
-      contactEmail:
-        typeof parsed.contactEmail === "string" ? parsed.contactEmail : "",
-      selectedFinancingPlan: parsed.selectedFinancingPlan ?? null,
-      pendingReturn: Boolean(parsed.pendingReturn),
-      savedAt: parsed.savedAt,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCotizadorDraft(snapshot: CotizadorDraftSnapshot): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(
-      COTIZADOR_DRAFT_STORAGE_KEY,
-      JSON.stringify(snapshot),
-    );
-  } catch {
-    // Silencioso si sessionStorage no está disponible
-  }
-}
-
-function clearCotizadorDraft(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(COTIZADOR_DRAFT_STORAGE_KEY);
-  } catch {
-    // Silencioso
-  }
-}
 
 export interface CotizadorInteractivoProps {
   initialConfig?: PlatformConfig;
@@ -193,7 +125,6 @@ export interface CotizadorInteractivoProps {
 export function CotizadorInteractivo({
   initialConfig,
 }: CotizadorInteractivoProps = {}) {
-  const router = useRouter();
   const contextConfig = useOptionalPlatformConfig();
   const platformConfig = useMemo(() => {
     if (!contextConfig) return initialConfig ?? DEFAULT_PLATFORM_CONFIG;
@@ -219,6 +150,7 @@ export function CotizadorInteractivo({
   const stateRef = useRef<CotizadorState>(INITIAL_COTIZADOR_STATE);
   const [selectedFinancingPlan, setSelectedFinancingPlan] =
     useState<ParsedCotizadorFinancingPlan | null>(null);
+  const [financingModalOpen, setFinancingModalOpen] = useState<boolean>(false);
 
   const [stageStatus, setStageStatus] = useState<string>("Casa base lista");
   const [comunaInputText, setComunaInputText] = useState<string>(
@@ -284,102 +216,29 @@ export function CotizadorInteractivo({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const restoreFlag = params.get("restaurar") === "1";
     const parsed = parseCotizadorPlanFromSearch(window.location.search);
-    const savedDraft = readCotizadorDraft();
+    if (!parsed) return;
 
-    // Caso 1: Volviendo desde /financiamiento (botón "Volver al cotizador", "Cotizar con este plan" con restaurar=1, o botón Atrás del navegador)
-    const shouldRestoreDraft =
-      Boolean(savedDraft) &&
-      (restoreFlag || (!parsed && Boolean(savedDraft?.pendingReturn)));
-
-    if (shouldRestoreDraft && savedDraft) {
-      let restoredState: CotizadorState = {
-        ...INITIAL_COTIZADOR_STATE,
-        ...savedDraft.state,
-        step: TOTAL_STEPS,
+    // Llegando desde /financiamiento: parte en Paso 1 pero precarga boleta mensual (Paso 4)
+    // y solución (Paso 5) para que el cliente confirme cada paso o ajuste lo que desee.
+    setSelectedFinancingPlan(parsed);
+    updateState((prev) => {
+      const buyRate = getActiveTariff(
+        prev.comuna,
+        prev.utility,
+        runtimePricingRef.current.tariffs,
+      ).buyRate;
+      const nextBillClp =
+        parsed.billClp && parsed.billClp > 0 ? parsed.billClp : prev.billClp;
+      return {
+        ...prev,
+        system: prev.system ?? parsed.system,
+        billClp: nextBillClp,
+        kwhMonth:
+          nextBillClp > 0 ? Math.round(nextBillClp / buyRate) : prev.kwhMonth,
       };
-
-      if (parsed && !parsed.keepOriginalQuote) {
-        if (parsed.system) {
-          restoredState = {
-            ...restoredState,
-            system: parsed.system,
-          };
-        }
-        if (parsed.billClp && parsed.billClp > 0) {
-          const buyRate = getActiveTariff(
-            restoredState.comuna,
-            restoredState.utility,
-            runtimePricingRef.current.tariffs,
-          ).buyRate;
-          restoredState = {
-            ...restoredState,
-            billMode: "clp",
-            billClp: parsed.billClp,
-            kwhMonth: Math.round(parsed.billClp / buyRate),
-          };
-        }
-      }
-
-      stateRef.current = restoredState;
-      setState(restoredState);
-      setComunaInputText(restoredState.comuna);
-      setContactName(savedDraft.contactName);
-      setContactPhone(savedDraft.contactPhone);
-      setContactEmail(savedDraft.contactEmail);
-      setSelectedFinancingPlan(parsed ?? savedDraft.selectedFinancingPlan);
-      setStageStatus("Tu casa Panelios configurada");
-
-      // Consumir pendingReturn para que una futura visita fresca al cotizador parta desde el Paso 1
-      writeCotizadorDraft({
-        ...savedDraft,
-        state: restoredState,
-        selectedFinancingPlan: parsed ?? savedDraft.selectedFinancingPlan,
-        pendingReturn: false,
-        savedAt: Date.now(),
-      });
-
-      const syncTimer = window.setTimeout(() => {
-        resizeCanvases();
-        const qRestored = computeQuote(restoredState, runtimePricingRef.current);
-        const nowSec = performance.now() / 1000;
-        syncPanelsDifferential(animRef.current, qRestored.panels, nowSec);
-        syncEquipmentDifferential(
-          animRef.current,
-          Boolean(restoredState.system),
-          qRestored.batteryModules,
-          nowSec,
-        );
-      }, 60);
-
-      return () => window.clearTimeout(syncTimer);
-    }
-
-    // Caso 2: Llegando desde /financiamiento "desde 0" (sin restaurar borrador):
-    // parte en Paso 1 pero precarga boleta mensual (Paso 4) y solución (Paso 5) para que confirme o modifique.
-    if (parsed) {
-      clearCotizadorDraft();
-      setSelectedFinancingPlan(parsed);
-      updateState((prev) => {
-        const buyRate = getActiveTariff(
-          prev.comuna,
-          prev.utility,
-          runtimePricingRef.current.tariffs,
-        ).buyRate;
-        const nextBillClp =
-          parsed.billClp && parsed.billClp > 0 ? parsed.billClp : prev.billClp;
-        return {
-          ...prev,
-          system: prev.system ?? parsed.system,
-          billClp: nextBillClp,
-          kwhMonth:
-            nextBillClp > 0 ? Math.round(nextBillClp / buyRate) : prev.kwhMonth,
-        };
-      });
-    }
-  }, [resizeCanvases, updateState]);
+    });
+  }, [updateState]);
 
   const quote = useMemo(
     () => computeQuote(state, runtimePricing),
@@ -412,46 +271,6 @@ export function CotizadorInteractivo({
     selectedFinancingPlan,
   ]);
 
-  const financingSimulatorHref = useMemo(() => {
-    if (!financingPreview) return "/financiamiento#simulador-financiamiento";
-    return buildFinanciamientoSimulatorHref({
-      system: state.system ?? "On-Grid",
-      projectAmountClp: quote.totalCostClp,
-      monthlyBillClp: state.billClp,
-      paymentMode: financingPreview.paymentMode,
-      bankId: financingPreview.bank.id,
-      installments: financingPreview.installments,
-      downPaymentPct: financingPreview.downPaymentPct,
-      fromCotizador: true,
-    });
-  }, [financingPreview, state.system, quote.totalCostClp, state.billClp]);
-
-  const handleOpenFinancingSimulator = useCallback(
-    (e: React.MouseEvent<HTMLAnchorElement>) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-        return;
-      }
-      e.preventDefault();
-      writeCotizadorDraft({
-        state: { ...stateRef.current, step: TOTAL_STEPS },
-        contactName,
-        contactPhone,
-        contactEmail,
-        selectedFinancingPlan,
-        pendingReturn: true,
-        savedAt: Date.now(),
-      });
-      router.push(financingSimulatorHref);
-    },
-    [
-      contactEmail,
-      contactName,
-      contactPhone,
-      financingSimulatorHref,
-      router,
-      selectedFinancingPlan,
-    ],
-  );
   const filteredComunas = useMemo(
     () => filterComunas(comunaQuery),
     [comunaQuery]
@@ -988,7 +807,6 @@ export function CotizadorInteractivo({
         },
         financingInput,
       );
-      clearCotizadorDraft();
 
       if (typeof fetch === "function") {
         void fetch("/api/cotizaciones", {
@@ -1862,9 +1680,9 @@ export function CotizadorInteractivo({
                     <div className="financing-highlight-eyebrow">
                       {selectedFinancingPlan
                         ? financingPreview.paymentMode === "transferencia"
-                          ? "Plan elegido · Transferencia 75/25 (10 % dcto.)"
-                          : `Plan elegido · ${financingPreview.bank.name} · ${financingPreview.installments} cuotas sin interés${financingPreview.downPaymentPct > 0 ? ` · pie ${financingPreview.downPaymentPct} %` : ""}`
-                        : "Financiamiento Panelios · 48 cuotas sin interés"}
+                          ? "Preferencia de pago · Transferencia 75/25 (10 % dcto.)"
+                          : `Preferencia de pago · ${financingPreview.bank.name} · ${financingPreview.installments} cuotas sin interés${financingPreview.downPaymentPct > 0 ? ` · pie ${financingPreview.downPaymentPct} %` : ""}`
+                        : "Financiamiento Panelios"}
                     </div>
                     <div
                       className="financing-highlight-val"
@@ -1886,14 +1704,16 @@ export function CotizadorInteractivo({
                           : `Cuota ${formatClp(financingPreview.monthlyInstallmentClp)} menos tu ahorro solar (${financingPreview.savingsCoveragePct} % cubierto)${financingPreview.downPaymentPct > 0 ? ` · pie ${formatClp(financingPreview.downPaymentClp)}` : ""}.`}
                     </div>
                   </div>
-                  <a
-                    href={financingSimulatorHref}
+                  <button
+                    type="button"
                     className="financing-highlight-cta"
                     data-testid="cotizador-financing-cta"
-                    onClick={handleOpenFinancingSimulator}
+                    onClick={() => setFinancingModalOpen(true)}
                   >
-                    {selectedFinancingPlan ? "Cambiar plan →" : "Descubre cómo →"}
-                  </a>
+                    {selectedFinancingPlan
+                      ? "Cambiar preferencia →"
+                      : "Simular financiamiento →"}
+                  </button>
                 </div>
               ) : null}
 
@@ -2202,6 +2022,21 @@ export function CotizadorInteractivo({
           </div>
         </main>
       </div>
+
+      {showPricesToClient && quote.totalCostClp > 0 && state.billClp > 0 ? (
+        <CotizadorFinancingModal
+          open={financingModalOpen}
+          systemLabel={state.system ?? "On-Grid"}
+          projectAmountClp={quote.totalCostClp}
+          monthlyBillClp={state.billClp}
+          initialPlan={selectedFinancingPlan}
+          onClose={() => setFinancingModalOpen(false)}
+          onApply={(plan) => {
+            setSelectedFinancingPlan(plan);
+            setFinancingModalOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1164,6 +1164,375 @@
   outline-offset: 2px;
 }
 
+/* Inline Financing Modal inside Step 7 (closed-loop, zero conversion leak) */
+.panelios-cotizador-root .fin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(11, 21, 38, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.panelios-cotizador-root .fin-modal-dialog {
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #b6c2cc;
+  box-shadow: 0 24px 60px rgba(11, 21, 38, 0.28);
+  padding: 22px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panelios-cotizador-root .fin-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelios-cotizador-root .fin-modal-eyebrow {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #2a7d81;
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-title {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 700;
+  color: #0b1526;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.panelios-cotizador-root .fin-modal-close {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--slate);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.panelios-cotizador-root .fin-modal-close:hover {
+  background: #0b1526;
+  color: #ffffff;
+  border-color: #0b1526;
+}
+
+.panelios-cotizador-root .fin-modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #edf1f4;
+}
+
+.panelios-cotizador-root .fin-modal-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.panelios-cotizador-root .fin-modal-tab.active {
+  background: #0b1526;
+  color: #ffffff;
+}
+
+.panelios-cotizador-root .fin-modal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.panelios-cotizador-root .fin-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.panelios-cotizador-root .fin-modal-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panelios-cotizador-root .fin-modal-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0b1526;
+}
+
+.panelios-cotizador-root .fin-modal-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2a7d81;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-choice-row {
+  display: grid;
+  gap: 8px;
+}
+
+.panelios-cotizador-root .fin-modal-choice-row.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.panelios-cotizador-root .fin-modal-choice-row.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.panelios-cotizador-root .fin-modal-choice {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: #0b1526;
+  font-family: inherit;
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.panelios-cotizador-root .fin-modal-choice.center {
+  text-align: center;
+  align-items: center;
+}
+
+.panelios-cotizador-root .fin-modal-choice:hover {
+  border-color: #85ced1;
+}
+
+.panelios-cotizador-root .fin-modal-choice.selected {
+  border-color: #2a7d81;
+  background: #eef8f9;
+  box-shadow: 0 0 0 1px #2a7d81;
+}
+
+.panelios-cotizador-root .fin-modal-choice-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0b1526;
+}
+
+.panelios-cotizador-root .fin-modal-choice-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.panelios-cotizador-root .fin-modal-range-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
+.panelios-cotizador-root .fin-modal-transfer-info {
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #eef8f9;
+  border: 1px solid #85ced1;
+  color: #04262b;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-result {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1526 0%, #17253e 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panelios-cotizador-root .fin-modal-result-label {
+  font-size: 0.76rem;
+  color: rgba(226, 232, 240, 0.82);
+}
+
+.panelios-cotizador-root .fin-modal-result-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.panelios-cotizador-root .fin-modal-result-big {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #85ced1;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-result-unit {
+  font-size: 0.88rem;
+  color: rgba(226, 232, 240, 0.82);
+  font-weight: 500;
+}
+
+.panelios-cotizador-root .fin-modal-result-pill {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(133, 206, 209, 0.16);
+  border: 1px solid rgba(133, 206, 209, 0.45);
+  color: #edf1f4;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  color: rgba(226, 232, 240, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.panelios-cotizador-root .fin-modal-cancel-btn {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.panelios-cotizador-root .fin-modal-cancel-btn:hover {
+  border-color: #94a3b8;
+  color: #0b1526;
+}
+
+.panelios-cotizador-root .fin-modal-apply-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.panelios-cotizador-root .fin-modal-apply-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: min(300px, calc(100vw - 64px));
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #0b1526;
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.48;
+  text-align: left;
+  box-shadow: 0 16px 36px rgba(11, 21, 38, 0.32);
+  border: 1px solid rgba(133, 206, 209, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  z-index: 25;
+}
+
+.panelios-cotizador-root .fin-modal-apply-wrap:hover .fin-modal-apply-tooltip,
+.panelios-cotizador-root .fin-modal-apply-wrap:focus-within .fin-modal-apply-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.panelios-cotizador-root .fin-modal-apply-btn {
+  appearance: none;
+  border: none;
+  background: #04262b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.panelios-cotizador-root .fin-modal-apply-btn:hover {
+  background: #0e4d52;
+}
+
+.panelios-cotizador-root .fin-modal-touch-note {
+  display: none;
+  margin: -4px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.42;
+  color: var(--muted);
+  text-align: right;
+}
+
+@media (hover: none), (max-width: 640px) {
+  .panelios-cotizador-root .fin-modal-apply-tooltip {
+    display: none;
+  }
+  .panelios-cotizador-root .fin-modal-touch-note {
+    display: block;
+    text-align: left;
+  }
+}
+
 .panelios-cotizador-root .contact-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

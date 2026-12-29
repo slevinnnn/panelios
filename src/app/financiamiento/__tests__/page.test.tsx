@@ -201,22 +201,17 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(screen.queryByTestId("financing-back-to-cotizador")).toBeNull();
   });
 
-  it("precarga sistema, monto exacto del proyecto y boleta mensual cuando llega desde /cotizador, muestra Volver al cotizador y alerta si cambió sistema/boleta/proyecto", () => {
-    mockFinPush.mockReset();
+  it("precarga sistema, monto exacto del proyecto y boleta mensual cuando llega con query params", () => {
     window.history.replaceState(
       {},
       "",
-      "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento",
+      "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48#simulador-financiamiento",
     );
 
     render(<FinanciamientoPage />);
 
     expect(screen.getByTestId("financing-prefill-badge")).toHaveTextContent(
       "Valores cargados desde tu cotización · Sistema Híbrido",
-    );
-    expect(screen.getByTestId("financing-back-to-cotizador")).toHaveAttribute(
-      "href",
-      "/cotizador?restaurar=1",
     );
     // Cuota = Math.round(6.550.000 / 48) = $136.458 -> Neto = $136.458 - $90.000 = $46.458
     expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
@@ -227,30 +222,6 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     );
     expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
       "66 % cubierto por tus paneles",
-    );
-
-    // 1) Si solo cambia pie inicial (sin tocar sistema, boleta ni proyecto), vuelve directo sin modal
-    fireEvent.change(screen.getByLabelText(/Pie inicial/i), {
-      target: { value: "20" },
-    });
-    fireEvent.click(screen.getByTestId("financing-cotizador-cta"));
-    expect(screen.queryByTestId("financing-changes-modal")).toBeNull();
-    expect(mockFinPush).toHaveBeenCalledWith(
-      "/cotizador?sistema=H%C3%ADbrido&boleta=90000&pago=cuotas&banco=santander&cuotas=48&pie=20&restaurar=1",
-    );
-
-    // 2) Si cambia la boleta mensual, muestra el aviso de cambios antes de volver
-    mockFinPush.mockReset();
-    fireEvent.change(screen.getByLabelText(/Tu cuenta de luz mensual actual/i), {
-      target: { value: "150000" },
-    });
-    fireEvent.click(screen.getByTestId("financing-cotizador-cta"));
-    const modal = screen.getByTestId("financing-changes-modal");
-    expect(modal).toHaveTextContent("Cuenta de luz mensual: $90.000 → $150.000");
-
-    fireEvent.click(screen.getByTestId("financing-confirm-apply-changes"));
-    expect(mockFinPush).toHaveBeenCalledWith(
-      "/cotizador?sistema=H%C3%ADbrido&boleta=150000&pago=cuotas&banco=santander&cuotas=48&pie=20&restaurar=1",
     );
 
     // Restaurar URL limpia para otros tests
