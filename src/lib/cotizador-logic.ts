@@ -112,6 +112,13 @@ export interface CotizacionContact {
   email: string;
 }
 
+export interface CotizacionFinancingInput {
+  paymentMode: "cuotas" | "transferencia";
+  bankId: "santander" | "itau" | "otros-bancos" | null;
+  installments: number | null;
+  downPaymentPct: number;
+}
+
 export interface CotizacionPayload {
   source: "cotizador-interactivo-panelios";
   owner: OwnerType | null;
@@ -145,6 +152,7 @@ export interface CotizacionPayload {
     surplusClpMonth: number;
     paybackYears: number;
   };
+  financiamiento?: CotizacionFinancingInput;
   contacto: CotizacionContact;
 }
 
@@ -607,7 +615,8 @@ export function resolveUtilityOnDisableNoGrid(comuna: string): UtilityKey {
 export function buildCotizacionPayload(
   state: CotizadorState,
   quote: QuoteResult,
-  contact: CotizacionContact
+  contact: CotizacionContact,
+  financing?: CotizacionFinancingInput | null
 ): CotizacionPayload {
   return {
     source: "cotizador-interactivo-panelios",
@@ -643,6 +652,7 @@ export function buildCotizacionPayload(
       surplusClpMonth: quote.surplusClpMonth,
       paybackYears: quote.paybackYears,
     },
+    ...(financing ? { financiamiento: financing } : {}),
     contacto: {
       nombre: contact.nombre,
       telefono: contact.telefono,

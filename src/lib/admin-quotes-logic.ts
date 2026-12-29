@@ -1,4 +1,8 @@
 import { normalizeStr, type SystemType } from "@/lib/cotizador-logic";
+import {
+  buildServerQuoteFinancingPlan,
+  formatFinancingPlanForCsv,
+} from "@/lib/financiamiento-logic";
 import { normalizeInstallationDocuments } from "@/lib/installation-documents-logic";
 import {
   INSTALLATION_STAGES,
@@ -29,6 +33,7 @@ import {
   type QuoteComparisonRow,
   type QuoteCoordinates,
   type QuoteFilters,
+  type QuoteFinancingPlan,
   type QuoteInitialSnapshot,
   type QuoteNoteEntry,
 } from "@/lib/admin-types";
@@ -85,6 +90,7 @@ export const CSV_HEADERS = [
   "Baterías",
   "Estimación CLP",
   "Ahorro mensual CLP",
+  "Plan de financiamiento",
   "Estado",
   "Notas internas",
 ] as const;
@@ -1020,6 +1026,53 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
   const effectiveTotalCostClp =
     finalProposal?.finalCostClp ?? totalCostClp;
 
+  const rawFinancing = rec.financiamiento ?? rec.financingPlan;
+  let financingPlan: QuoteFinancingPlan | null = null;
+  if (isRecord(rawFinancing)) {
+    const mode = rawFinancing.paymentMode;
+    if (
+      (mode === "cuotas" || mode === "transferencia") &&
+      typeof rawFinancing.summaryLabel === "string" &&
+      rawFinancing.summaryLabel.trim().length > 0 &&
+      typeof rawFinancing.monthlyInstallmentClp === "number" &&
+      typeof rawFinancing.netMonthlyPayableClp === "number"
+    ) {
+      financingPlan = {
+        paymentMode: mode,
+        bankId:
+          rawFinancing.bankId === "santander" ||
+          rawFinancing.bankId === "itau" ||
+          rawFinancing.bankId === "otros-bancos"
+            ? rawFinancing.bankId
+            : null,
+        bankName: toTrimmedStringOrNull(rawFinancing.bankName),
+        installments: toPositiveNumberOrNull(rawFinancing.installments),
+        downPaymentPct: toNonNegativeNumberOrNull(rawFinancing.downPaymentPct) ?? 0,
+        downPaymentClp: toNonNegativeNumberOrNull(rawFinancing.downPaymentClp) ?? 0,
+        financedAmountClp:
+          toNonNegativeNumberOrNull(rawFinancing.financedAmountClp) ?? 0,
+        monthlyInstallmentClp:
+          toNonNegativeNumberOrNull(rawFinancing.monthlyInstallmentClp) ?? 0,
+        netMonthlyPayableClp:
+          toNonNegativeNumberOrNull(rawFinancing.netMonthlyPayableClp) ?? 0,
+        monthlyPositiveBalanceClp:
+          toNonNegativeNumberOrNull(rawFinancing.monthlyPositiveBalanceClp) ?? 0,
+        savingsCoveragePct:
+          toNonNegativeNumberOrNull(rawFinancing.savingsCoveragePct) ?? 0,
+        transferDiscountClp:
+          toNonNegativeNumberOrNull(rawFinancing.transferDiscountClp) ?? 0,
+        transferFinalTotalClp:
+          toNonNegativeNumberOrNull(rawFinancing.transferFinalTotalClp) ?? 0,
+        summaryLabel: rawFinancing.summaryLabel.trim(),
+      };
+    } else if (effectiveTotalCostClp && billClp) {
+      financingPlan = buildServerQuoteFinancingPlan(rawFinancing, {
+        projectAmountClp: effectiveTotalCostClp,
+        monthlyBillClp: billClp,
+      });
+    }
+  }
+
   return {
     id,
     createdAt,
@@ -1032,6 +1085,7 @@ export function normalizeQuoteRecord(raw: unknown): NormalizedQuote {
     finalProposal,
     initialSnapshot,
     installationDocuments,
+    financingPlan,
     source,
     nombre,
     telefono,
@@ -1568,6 +1622,7 @@ export function buildQuotesCsv(
       q.batteryCount,
       q.totalCostClp,
       q.monthlyBenefitClp,
+      formatFinancingPlanForCsv(q.financingPlan),
       q.status,
       q.notes,
     ];

@@ -9,6 +9,10 @@ import { createDefaultPlatformConfig } from "@/lib/admin-config-logic";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/cotizador",
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
 }));
 
 vi.mock("next/script", () => ({

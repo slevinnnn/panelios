@@ -629,7 +629,7 @@ describe("admin-quotes-logic — exportación CSV UTF-8 con BOM y neutralizació
     expect(buildQuotesCsv([])).toBeNull();
   });
 
-  it("genera CSV con BOM UTF-8 y las 18 columnas exactas en orden", () => {
+  it("genera CSV con BOM UTF-8 y las 19 columnas exactas en orden incluyendo Plan de financiamiento", () => {
     expect(CSV_HEADERS).toEqual([
       "Folio",
       "Fecha",
@@ -647,10 +647,11 @@ describe("admin-quotes-logic — exportación CSV UTF-8 con BOM y neutralizació
       "Baterías",
       "Estimación CLP",
       "Ahorro mensual CLP",
+      "Plan de financiamiento",
       "Estado",
       "Notas internas",
     ]);
-    expect(CSV_HEADERS).toHaveLength(18);
+    expect(CSV_HEADERS).toHaveLength(19);
 
     const csv = buildQuotesCsv([
       makeQuote({
@@ -682,7 +683,7 @@ describe("admin-quotes-logic — exportación CSV UTF-8 con BOM y neutralizació
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(CSV_HEADERS.join(","));
     expect(lines[1]).toBe(
-      "PNL-2026,2026-12-07T01:47:58.054Z,María José,987654321,maria@panelios.cl,Ñuñoa,Irarrázaval 2500,Enel,Pizarreño,Híbrido,8,Full Black 445W,3.56,1,4575200,92000,Visita técnica,Revisar tablero principal"
+      "PNL-2026,2026-12-07T01:47:58.054Z,María José,987654321,maria@panelios.cl,Ñuñoa,Irarrázaval 2500,Enel,Pizarreño,Híbrido,8,Full Black 445W,3.56,1,4575200,92000,,Visita técnica,Revisar tablero principal"
     );
   });
 

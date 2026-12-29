@@ -5,10 +5,15 @@ import {
   TRANSFER_DISCOUNT_RATE,
   buildCotizadorPlanHref,
   buildDynamicFinancingPresets,
+  buildFinanciamientoSimulatorHref,
+  buildServerQuoteFinancingPlan,
   clampInstallmentsForBank,
   computeFinancingSimulation,
   formatClp,
+  formatFinancingPlanForCsv,
+  mapFinancingPlanToPaymentMethod,
   parseCotizadorPlanFromSearch,
+  parseFinanciamientoSimulatorFromSearch,
 } from "@/lib/financiamiento-logic";
 
 describe("financiamiento-logic", () => {
@@ -118,12 +123,15 @@ describe("financiamiento-logic", () => {
       simulation: cuotasSim,
     });
     expect(cuotasHref).toBe(
-      "/cotizador?sistema=H%C3%ADbrido&pago=cuotas&banco=itau&cuotas=48&pie=15",
+      "/cotizador?sistema=H%C3%ADbrido&boleta=135000&pago=cuotas&banco=itau&cuotas=48&pie=15",
     );
 
     const parsedCuotas = parseCotizadorPlanFromSearch(cuotasHref.split("?")[1]);
     expect(parsedCuotas).toEqual({
       system: "Híbrido",
+      billClp: 135000,
+      restoreDraft: false,
+      keepOriginalQuote: false,
       paymentMode: "cuotas",
       bankId: "itau",
       bankName: "Banco Itaú",
@@ -146,6 +154,9 @@ describe("financiamiento-logic", () => {
     );
     expect(parsedTransfer).toEqual({
       system: "On-Grid",
+      billClp: 110000,
+      restoreDraft: false,
+      keepOriginalQuote: false,
       paymentMode: "transferencia",
       bankId: null,
       bankName: null,
@@ -179,5 +190,71 @@ describe("financiamiento-logic", () => {
     expect(hybrid.projectAmountClp).toBe(8_600_000);
     // Off-Grid ($160.000 Enel -> 649.1 kWh / 81.25 = 8 paneles * 1.010.000 + 1.500.000 = $9.580.000 -> paso $100k = $9.600.000)
     expect(offGrid.projectAmountClp).toBe(9_600_000);
+  });
+
+  it("construye y parsea la URL del cotizador hacia el simulador de financiamiento (/financiamiento#simulador-financiamiento)", () => {
+    const href = buildFinanciamientoSimulatorHref({
+      system: "Híbrido",
+      projectAmountClp: 6_550_000,
+      monthlyBillClp: 90_000,
+    });
+    expect(href).toBe(
+      "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento",
+    );
+
+    const search = href.split("?")[1].split("#")[0];
+    const parsed = parseFinanciamientoSimulatorFromSearch(search);
+    expect(parsed).toEqual({
+      system: "Híbrido",
+      systemPresetId: "hibrido",
+      projectAmountClp: 6_550_000,
+      monthlyBillClp: 90_000,
+      bankId: "santander",
+      installments: 48,
+      fromCotizador: true,
+      paymentMode: "cuotas",
+      downPaymentPct: 0,
+    });
+
+    expect(parseFinanciamientoSimulatorFromSearch("")).toBeNull();
+    expect(parseFinanciamientoSimulatorFromSearch("?proyecto=0&boleta=90000")).toBeNull();
+    expect(parseFinanciamientoSimulatorFromSearch("?foo=bar")).toBeNull();
+  });
+
+  it("buildServerQuoteFinancingPlan recalcula cuotas, pie y pago neto en servidor ignorando montos manipulados", () => {
+    const plan = buildServerQuoteFinancingPlan(
+      {
+        paymentMode: "cuotas",
+        bankId: "itau",
+        installments: 36,
+        downPaymentPct: 20,
+        // Valores falsificados que el servidor DEBE ignorar
+        monthlyInstallmentClp: 1,
+        netMonthlyPayableClp: 0,
+      },
+      { projectAmountClp: 6_550_000, monthlyBillClp: 90_000 },
+    );
+
+    expect(plan).not.toBeNull();
+    expect(plan?.bankName).toBe("Banco Itaú");
+    expect(plan?.installments).toBe(36);
+    expect(plan?.downPaymentPct).toBe(20);
+    expect(plan?.downPaymentClp).toBe(1_310_000);
+    expect(plan?.financedAmountClp).toBe(5_240_000);
+    expect(plan?.monthlyInstallmentClp).toBe(Math.round(5_240_000 / 36));
+    expect(plan?.netMonthlyPayableClp).toBe(Math.round(5_240_000 / 36) - 90_000);
+    expect(mapFinancingPlanToPaymentMethod(plan)).toBe(
+      "Tarjeta de crédito Itaú / Santander (hasta 48 cuotas sin interés)",
+    );
+    expect(formatFinancingPlanForCsv(plan)).toContain("Banco Itaú · 36 cuotas");
+
+    const transferPlan = buildServerQuoteFinancingPlan(
+      { paymentMode: "transferencia" },
+      { projectAmountClp: 6_550_000, monthlyBillClp: 90_000 },
+    );
+    expect(transferPlan?.transferFinalTotalClp).toBe(5_895_000);
+    expect(mapFinancingPlanToPaymentMethod(transferPlan)).toBe(
+      "Transferencia bancaria (10 % dcto · 75 % / 25 %)",
+    );
   });
 });

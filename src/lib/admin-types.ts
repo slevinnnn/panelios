@@ -193,6 +193,23 @@ export interface QuoteActivityEntry {
   actorRole: AdminRole | "Sistema";
 }
 
+export interface QuoteFinancingPlan {
+  paymentMode: "cuotas" | "transferencia";
+  bankId: "santander" | "itau" | "otros-bancos" | null;
+  bankName: string | null;
+  installments: number | null;
+  downPaymentPct: number;
+  downPaymentClp: number;
+  financedAmountClp: number;
+  monthlyInstallmentClp: number;
+  netMonthlyPayableClp: number;
+  monthlyPositiveBalanceClp: number;
+  savingsCoveragePct: number;
+  transferDiscountClp: number;
+  transferFinalTotalClp: number;
+  summaryLabel: string;
+}
+
 export interface NormalizedQuote {
   id: string;
   createdAt: string;
@@ -205,6 +222,7 @@ export interface NormalizedQuote {
   finalProposal?: FinalProposalSpec | null;
   initialSnapshot?: QuoteInitialSnapshot | null;
   installationDocuments?: InstallationDocumentsMap;
+  financingPlan?: QuoteFinancingPlan | null;
   source: string | null;
   nombre: string;
   telefono: string;

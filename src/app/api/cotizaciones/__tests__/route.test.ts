@@ -246,6 +246,45 @@ describe("API /api/cotizaciones — protección, estado Nuevo y configuración e
       expect((persisted[0] as Record<string, unknown>).status).toBe("Nuevo");
     });
 
+    it("recalcula en servidor el plan de financiamiento enviado ignorando montos manipulados desde el cliente", async () => {
+      const liveConfig = createDefaultPlatformConfig();
+      liveConfig.pricing.hybridOffGridPricePerKwp = 1000000;
+      liveConfig.pricing.batteryPriceClp = 1500000;
+      await writePlatformConfig(liveConfig);
+
+      const request = new Request("http://localhost/api/cotizaciones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...sampleQuotePayload,
+          financiamiento: {
+            paymentMode: "cuotas",
+            bankId: "itau",
+            installments: 36,
+            downPaymentPct: 20,
+            monthlyInstallmentClp: 100, // manipulado -> debe ser ignorado
+            netMonthlyPayableClp: 0, // manipulado -> debe ser ignorado
+          },
+        }),
+      });
+
+      const response = await cotizacionesRoute.POST(request);
+      expect(response.status).toBe(200);
+      const data = await response.json();
+      // Total recalculado = 7.500.000; pie 20% = 1.500.000; financiado = 6.000.000; 36 cuotas = 166.667; neto = 166.667 - 100.000 = 66.667
+      expect(data.quote.financiamiento).toMatchObject({
+        paymentMode: "cuotas",
+        bankId: "itau",
+        bankName: "Banco Itaú",
+        installments: 36,
+        downPaymentPct: 20,
+        downPaymentClp: 1500000,
+        financedAmountClp: 6000000,
+        monthlyInstallmentClp: 166667,
+        netMonthlyPayableClp: 66667,
+      });
+    });
+
     it("rechaza con 503 cuando cotizadorActive está desactivado y no persiste cotización (RF-29, CL-6)", async () => {
       const pausedConfig = createDefaultPlatformConfig();
       pausedConfig.switches.cotizadorActive = false;

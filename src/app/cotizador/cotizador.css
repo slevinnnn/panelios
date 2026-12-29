@@ -1096,6 +1096,74 @@
   line-height: 1.4;
 }
 
+.panelios-cotizador-root .financing-highlight-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eef8f9 0%, #e1f4f5 100%);
+  border: 1.5px solid #85ced1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.panelios-cotizador-root .financing-highlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.panelios-cotizador-root .financing-highlight-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #2a7d81;
+}
+
+.panelios-cotizador-root .financing-highlight-val {
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #04262b;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .financing-highlight-sub {
+  font-size: 0.77rem;
+  color: #0e4d52;
+  line-height: 1.38;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .financing-highlight-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #04262b;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.panelios-cotizador-root .financing-highlight-cta:hover {
+  background: #0e4d52;
+  transform: translateY(-1px);
+}
+
+.panelios-cotizador-root .financing-highlight-cta:focus-visible {
+  outline: 2px solid #2a7d81;
+  outline-offset: 2px;
+}
+
 .panelios-cotizador-root .contact-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1226,6 +1294,14 @@
 
 /* RF-13.3 / RNF-2: evitar recorte lateral de #savingsCalcTooltip en móvil estrecho (360×640) */
 @media (max-width: 520px) {
+  .panelios-cotizador-root .financing-highlight-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .panelios-cotizador-root .financing-highlight-cta {
+    width: 100%;
+  }
   .panelios-cotizador-root .sum-card .info-tooltip,
   .panelios-cotizador-root #savingsCalcTooltip {
     left: calc(-50vw + 61px);

@@ -8,8 +8,14 @@ import FinanciamientoPage, {
 } from "@/app/financiamiento/page";
 import { findRetiredPaletteMatches } from "@/lib/palette-audit";
 
+const mockFinPush = vi.fn();
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/financiamiento",
+  useRouter: () => ({
+    push: mockFinPush,
+    refresh: vi.fn(),
+  }),
 }));
 
 vi.mock("next/link", () => ({
@@ -163,7 +169,7 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     );
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
       "href",
-      "/cotizador?sistema=On-Grid&pago=cuotas&banco=otros-bancos&cuotas=24&pie=25",
+      "/cotizador?sistema=On-Grid&boleta=110000&pago=cuotas&banco=otros-bancos&cuotas=24&pie=25",
     );
 
     // Al volver de Otros bancos (24) a Itaú o Santander, restaura automáticamente a 48 cuotas y recalcula el neto
@@ -177,7 +183,7 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("$0");
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
       "href",
-      "/cotizador?sistema=On-Grid&pago=cuotas&banco=itau&cuotas=48&pie=25",
+      "/cotizador?sistema=On-Grid&boleta=110000&pago=cuotas&banco=itau&cuotas=48&pie=25",
     );
 
     // Cambiar a Transferencia 75/25 (-10 %)
@@ -189,8 +195,66 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     );
     expect(screen.getByTestId("financing-cotizador-cta")).toHaveAttribute(
       "href",
-      "/cotizador?sistema=On-Grid&pago=transferencia&descuento=10",
+      "/cotizador?sistema=On-Grid&boleta=110000&pago=transferencia&descuento=10",
     );
+    // Sin origen=cotizador no aparece el segundo botón "Volver al cotizador"
+    expect(screen.queryByTestId("financing-back-to-cotizador")).toBeNull();
+  });
+
+  it("precarga sistema, monto exacto del proyecto y boleta mensual cuando llega desde /cotizador, muestra Volver al cotizador y alerta si cambió sistema/boleta/proyecto", () => {
+    mockFinPush.mockReset();
+    window.history.replaceState(
+      {},
+      "",
+      "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento",
+    );
+
+    render(<FinanciamientoPage />);
+
+    expect(screen.getByTestId("financing-prefill-badge")).toHaveTextContent(
+      "Valores cargados desde tu cotización · Sistema Híbrido",
+    );
+    expect(screen.getByTestId("financing-back-to-cotizador")).toHaveAttribute(
+      "href",
+      "/cotizador?restaurar=1",
+    );
+    // Cuota = Math.round(6.550.000 / 48) = $136.458 -> Neto = $136.458 - $90.000 = $46.458
+    expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
+      "$136.458 / mes",
+    );
+    expect(screen.getByTestId("financing-net-payable")).toHaveTextContent(
+      "$46.458",
+    );
+    expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
+      "66 % cubierto por tus paneles",
+    );
+
+    // 1) Si solo cambia pie inicial (sin tocar sistema, boleta ni proyecto), vuelve directo sin modal
+    fireEvent.change(screen.getByLabelText(/Pie inicial/i), {
+      target: { value: "20" },
+    });
+    fireEvent.click(screen.getByTestId("financing-cotizador-cta"));
+    expect(screen.queryByTestId("financing-changes-modal")).toBeNull();
+    expect(mockFinPush).toHaveBeenCalledWith(
+      "/cotizador?sistema=H%C3%ADbrido&boleta=90000&pago=cuotas&banco=santander&cuotas=48&pie=20&restaurar=1",
+    );
+
+    // 2) Si cambia la boleta mensual, muestra el aviso de cambios antes de volver
+    mockFinPush.mockReset();
+    fireEvent.change(screen.getByLabelText(/Tu cuenta de luz mensual actual/i), {
+      target: { value: "150000" },
+    });
+    fireEvent.click(screen.getByTestId("financing-cotizador-cta"));
+    const modal = screen.getByTestId("financing-changes-modal");
+    expect(modal).toHaveTextContent("Cuenta de luz mensual: $90.000 → $150.000");
+
+    fireEvent.click(screen.getByTestId("financing-confirm-apply-changes"));
+    expect(mockFinPush).toHaveBeenCalledWith(
+      "/cotizador?sistema=H%C3%ADbrido&boleta=150000&pago=cuotas&banco=santander&cuotas=48&pie=20&restaurar=1",
+    );
+
+    // Restaurar URL limpia para otros tests
+    window.history.replaceState({}, "", "/financiamiento");
   });
 
   it("respeta 100 % la paleta oficial Platino & Aqua Splash y cero text-transform uppercase en financiamiento.css", () => {

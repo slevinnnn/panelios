@@ -1,13 +1,24 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CotizadorInteractivo } from "@/components/CotizadorInteractivo";
+import {
+  COTIZADOR_DRAFT_STORAGE_KEY,
+  CotizadorInteractivo,
+} from "@/components/CotizadorInteractivo";
 import {
   PLATFORM_CONFIG_UPDATED_EVENT,
   PanelWattsProvider,
 } from "@/components/PanelWattsContext";
 import { createDefaultPlatformConfig } from "@/lib/admin-config-logic";
 import { COMUNAS_SANTIAGO } from "@/lib/cotizador-logic";
+
+const mockRouterPush = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockRouterPush,
+    refresh: vi.fn(),
+  }),
+}));
 
 let capturedLeafletOnLoad: (() => void) | undefined;
 
@@ -190,6 +201,9 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
 
   beforeEach(() => {
     capturedLeafletOnLoad = undefined;
+    mockRouterPush.mockReset();
+    window.sessionStorage.clear();
+    window.history.replaceState({}, "", "/cotizador");
     originalGetContext = HTMLCanvasElement.prototype.getContext;
     originalFetch = globalThis.fetch;
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
@@ -937,9 +951,12 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
         system: "Híbrido",
       });
 
-      // Oculta exclusivamente monto de inversión CLP y tarjeta Retorno de inversión
+      // Oculta exclusivamente monto de inversión CLP, tarjeta Retorno de inversión y franja de financiamiento
       expect(container.querySelector("#sumTotalCost")).toBeNull();
       expect(container.querySelector("#sumPaybackBig")).toBeNull();
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-banner"]')
+      ).toBeNull();
       expect(container.textContent).not.toContain("Retorno de inversión");
       expect(container.textContent).not.toContain("$5.900.000");
       expect(container.textContent).toMatch(/revisión del especialista/i);
@@ -1018,6 +1035,189 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       expect(container.querySelector("#sumMonthlySave")?.textContent).toBe(
         "$98.231 / mes"
       );
+
+      // Franja de financiamiento en Paso 7: $6.550.000 / 48 = $136.458 - $90.000 = $46.458 / mes
+      const financingBanner = container.querySelector(
+        '[data-testid="cotizador-financing-banner"]'
+      );
+      expect(financingBanner).not.toBeNull();
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-net"]')
+          ?.textContent
+      ).toBe("Bajaría a solo $46.458 / mes");
+      const financingLink = container.querySelector<HTMLAnchorElement>(
+        '[data-testid="cotizador-financing-cta"]'
+      );
+      expect(financingLink?.getAttribute("target")).toBeNull();
+      expect(financingLink?.getAttribute("href")).toBe(
+        "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento"
+      );
+
+      // Al hacer clic en "Descubre cómo →" guarda el borrador en sessionStorage y navega en la misma pestaña
+      fireEvent.click(financingLink!);
+      expect(mockRouterPush).toHaveBeenCalledWith(
+        "/financiamiento?sistema=H%C3%ADbrido&proyecto=6550000&boleta=90000&banco=santander&cuotas=48&origen=cotizador#simulador-financiamiento"
+      );
+      const savedDraft = JSON.parse(
+        window.sessionStorage.getItem(COTIZADOR_DRAFT_STORAGE_KEY) || "null"
+      );
+      expect(savedDraft?.pendingReturn).toBe(true);
+      expect(savedDraft?.state?.step).toBe(7);
+      expect(savedDraft?.state?.billClp).toBe(90000);
+    });
+
+    it("al volver desde /financiamiento con ?restaurar=1 y un plan personalizado restaura Paso 7, aplica cuotas/pie y envía financiamiento al servidor", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, quote: { id: "PNL-FIN-1" } }),
+      });
+      globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+
+      const config = createDefaultPlatformConfig();
+      config.pricing = {
+        onGridPricePerKwp: 950000,
+        hybridOffGridPricePerKwp: 1010000,
+        batteryPriceClp: 1500000,
+        clpPerWatt: 17.6,
+        kwhPerKwpMonth: 130,
+        panelWatts: 625,
+      };
+
+      // Simular borrador guardado al salir del Paso 7
+      window.sessionStorage.setItem(
+        COTIZADOR_DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          state: {
+            step: 7,
+            owner: "owner",
+            comuna: "La Florida",
+            address: "Av. Vicuña Mackenna 8420",
+            lat: -33.5227,
+            lng: -70.5983,
+            pinConfirmed: true,
+            utility: "Enel",
+            billMode: "clp",
+            billClp: 90000,
+            kwhMonth: 365,
+            system: "Híbrido",
+            autonomyHours: 8,
+            roof: "teja-cemento",
+            aesthetics: 5,
+          },
+          contactName: "Daniel",
+          contactPhone: "+56912345678",
+          contactEmail: "daniel@panelios.cl",
+          selectedFinancingPlan: null,
+          pendingReturn: true,
+          savedAt: Date.now(),
+        })
+      );
+
+      window.history.replaceState(
+        {},
+        "",
+        "/cotizador?sistema=H%C3%ADbrido&boleta=90000&pago=cuotas&banco=itau&cuotas=36&pie=20&restaurar=1"
+      );
+
+      const { container } = render(
+        <CotizadorInteractivo initialConfig={config} />
+      );
+
+      // Restaurado directo al Paso 7 con el plan personalizado
+      expect(container.querySelector("#stepCounter")?.textContent).toBe(
+        "Resumen final"
+      );
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-banner"]')
+          ?.textContent
+      ).toContain("Banco Itaú · 36 cuotas sin interés · pie 20 %");
+
+      await act(async () => {
+        fireEvent.submit(container.querySelector<HTMLFormElement>("#finalForm")!);
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const payload = JSON.parse(String(init.body));
+      expect(payload.financiamiento).toEqual({
+        paymentMode: "cuotas",
+        bankId: "itau",
+        installments: 36,
+        downPaymentPct: 20,
+      });
+    });
+
+    it("si el usuario viene desde /financiamiento desde 0 parte en Paso 1 pero precarga boleta mensual (Paso 4) y sistema (Paso 5)", () => {
+      window.history.replaceState(
+        {},
+        "",
+        "/cotizador?sistema=H%C3%ADbrido&boleta=135000&pago=cuotas&banco=santander&cuotas=48&pie=10"
+      );
+
+      const { container } = render(<CotizadorInteractivo />);
+
+      // Arranca desde 0 (Paso 1) para que el usuario confirme cada etapa
+      expect(container.querySelector("#stepCounter")?.textContent).toBe(
+        "Paso 1 de 7"
+      );
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-plan"]')
+          ?.textContent
+      ).toContain("Banco Santander · 48 cuotas sin interés · pie 10 %");
+
+      // Avanza por Paso 1 -> 2 -> 3 -> 4 (boleta ya precargada en $135.000) -> 5 (Híbrido ya preseleccionado)
+      const nextBtn = container.querySelector<HTMLButtonElement>("#nextBtn")!;
+      fireEvent.click(container.querySelector('[data-owner="owner"]')!);
+      fireEvent.click(nextBtn);
+      fireEvent.click(container.querySelector("#confirmPinCheckbox")!);
+      fireEvent.click(nextBtn);
+      fireEvent.click(container.querySelector('[data-roof="teja-cemento"]')!);
+      fireEvent.click(nextBtn);
+
+      expect(container.querySelector("#billDisplay")?.textContent).toBe(
+        "$135.000 / mes"
+      );
+      expect(nextBtn.disabled).toBe(false);
+      fireEvent.click(nextBtn);
+
+      expect(
+        container
+          .querySelector('[data-system="Híbrido"]')
+          ?.classList.contains("selected")
+      ).toBe(true);
+      expect(nextBtn.disabled).toBe(false);
+    });
+
+    it("destaca 'Desde $0 / mes' cuando los paneles cubren el 100 % de la cuota en 48 cuotas sin interés", () => {
+      const config = createDefaultPlatformConfig();
+      config.pricing = {
+        onGridPricePerKwp: 950000,
+        hybridOffGridPricePerKwp: 1010000,
+        batteryPriceClp: 1500000,
+        clpPerWatt: 17.6,
+        kwhPerKwpMonth: 130,
+        panelWatts: 625,
+      };
+
+      const { container } = render(
+        <CotizadorInteractivo initialConfig={config} />
+      );
+      // $180.000 Enel -> 9 paneles On-Grid = $8.550.000 -> cuota 48 = $178.125 <= $180.000 -> $0 / mes
+      advanceToStep(container, 7, {
+        roof: "teja-asfaltica",
+        billClp: 180000,
+        system: "On-Grid",
+      });
+
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-net"]')
+          ?.textContent
+      ).toBe("Desde $0 / mes");
+      expect(
+        container.querySelector('[data-testid="cotizador-financing-banner"]')
+          ?.textContent
+      ).toContain("100 % de la cuota");
     });
 
     it("propaga en vivo cambios guardados en Super Admin al cotizador montado dentro de PanelWattsProvider sin recargar", () => {

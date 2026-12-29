@@ -1,3 +1,7 @@
+import type {
+  PaymentMethodOption,
+  QuoteFinancingPlan,
+} from "@/lib/admin-types";
 import {
   computeQuote,
   type CotizadorRuntimePricing,
@@ -11,7 +15,7 @@ export type FinancingSystemPresetId = "on-grid" | "hibrido" | "off-grid";
 export const TRANSFER_DISCOUNT_RATE = 0.1;
 export const TRANSFER_DISCOUNT_PCT = 10;
 
-export const PROJECT_AMOUNT_MIN_CLP = 2_500_000;
+export const PROJECT_AMOUNT_MIN_CLP = 900_000;
 export const PROJECT_AMOUNT_MAX_CLP = 25_000_000;
 export const PROJECT_AMOUNT_STEP_CLP = 100_000;
 
@@ -19,7 +23,7 @@ export const DOWN_PAYMENT_MIN_PCT = 0;
 export const DOWN_PAYMENT_MAX_PCT = 50;
 export const DOWN_PAYMENT_STEP_PCT = 5;
 
-export const MONTHLY_BILL_MIN_CLP = 40_000;
+export const MONTHLY_BILL_MIN_CLP = 15_000;
 export const MONTHLY_BILL_MAX_CLP = 350_000;
 export const MONTHLY_BILL_STEP_CLP = 5_000;
 
@@ -78,12 +82,27 @@ export interface FinancingSimulationResult {
 
 export interface ParsedCotizadorFinancingPlan {
   readonly system: SystemType | null;
+  readonly billClp: number | null;
+  readonly restoreDraft: boolean;
+  readonly keepOriginalQuote: boolean;
   readonly paymentMode: FinancingPaymentMode;
   readonly bankId: FinancingBankId | null;
   readonly bankName: string | null;
   readonly installments: number | null;
   readonly downPaymentPct: number;
   readonly summaryLabel: string;
+}
+
+export interface ParsedFinanciamientoSimulatorParams {
+  readonly system: SystemType;
+  readonly systemPresetId: FinancingSystemPresetId;
+  readonly projectAmountClp: number;
+  readonly monthlyBillClp: number;
+  readonly bankId: FinancingBankId;
+  readonly installments: number;
+  readonly fromCotizador: boolean;
+  readonly paymentMode: FinancingPaymentMode;
+  readonly downPaymentPct: number;
 }
 
 export const FINANCING_BANK_OPTIONS: readonly FinancingBankOption[] = [
@@ -337,12 +356,20 @@ export function computeFinancingSimulation(
 export function buildCotizadorPlanHref(params: {
   readonly systemPresetId: FinancingSystemPresetId;
   readonly simulation: FinancingSimulationResult;
+  readonly restoreDraft?: boolean;
+  readonly keepOriginalQuote?: boolean;
 }): string {
   const preset =
     FINANCING_SYSTEM_PRESETS.find((item) => item.id === params.systemPresetId) ??
     FINANCING_SYSTEM_PRESETS[0];
   const query = new URLSearchParams();
   query.set("sistema", preset.label);
+  if (
+    Number.isFinite(params.simulation.monthlyBillClp) &&
+    params.simulation.monthlyBillClp > 0
+  ) {
+    query.set("boleta", String(Math.round(params.simulation.monthlyBillClp)));
+  }
   query.set("pago", params.simulation.paymentMode);
 
   if (params.simulation.paymentMode === "cuotas") {
@@ -353,6 +380,13 @@ export function buildCotizadorPlanHref(params: {
     }
   } else {
     query.set("descuento", String(TRANSFER_DISCOUNT_PCT));
+  }
+
+  if (params.restoreDraft) {
+    query.set("restaurar", "1");
+  }
+  if (params.keepOriginalQuote) {
+    query.set("conservar", "1");
   }
 
   return `/cotizador?${query.toString()}`;
@@ -384,10 +418,20 @@ export function parseCotizadorPlanFromSearch(
     rawSystem && VALID_SYSTEM_TYPES.has(rawSystem)
       ? (rawSystem as SystemType)
       : null;
+  const rawBoleta = Number(params.get("boleta"));
+  const billClp =
+    Number.isFinite(rawBoleta) && rawBoleta > 0
+      ? Math.round(clampNumber(rawBoleta, MONTHLY_BILL_MIN_CLP, MONTHLY_BILL_MAX_CLP))
+      : null;
+  const restoreDraft = params.get("restaurar") === "1";
+  const keepOriginalQuote = params.get("conservar") === "1";
 
   if (rawPayment === "transferencia") {
     return {
       system,
+      billClp,
+      restoreDraft,
+      keepOriginalQuote,
       paymentMode: "transferencia",
       bankId: null,
       bankName: null,
@@ -423,6 +467,9 @@ export function parseCotizadorPlanFromSearch(
 
     return {
       system,
+      billClp,
+      restoreDraft,
+      keepOriginalQuote,
       paymentMode: "cuotas",
       bankId,
       bankName: bank.name,
@@ -433,4 +480,269 @@ export function parseCotizadorPlanFromSearch(
   }
 
   return null;
+}
+
+const SYSTEM_TO_PRESET_ID: Readonly<Record<SystemType, FinancingSystemPresetId>> = {
+  "On-Grid": "on-grid",
+  Híbrido: "hibrido",
+  "Off-Grid": "off-grid",
+};
+
+export function buildFinanciamientoSimulatorHref(params: {
+  readonly system: SystemType;
+  readonly projectAmountClp: number;
+  readonly monthlyBillClp: number;
+  readonly bankId?: FinancingBankId;
+  readonly installments?: number;
+  readonly paymentMode?: FinancingPaymentMode;
+  readonly downPaymentPct?: number;
+  readonly fromCotizador?: boolean;
+}): string {
+  const paymentMode: FinancingPaymentMode = params.paymentMode ?? "cuotas";
+  const bankId: FinancingBankId = params.bankId ?? "santander";
+  const installments = clampInstallmentsForBank(
+    bankId,
+    params.installments ?? 48,
+  );
+  const projectAmountClp = Math.round(
+    clampNumber(
+      params.projectAmountClp,
+      PROJECT_AMOUNT_MIN_CLP,
+      PROJECT_AMOUNT_MAX_CLP,
+    ),
+  );
+  const monthlyBillClp = Math.round(
+    clampNumber(
+      params.monthlyBillClp,
+      MONTHLY_BILL_MIN_CLP,
+      MONTHLY_BILL_MAX_CLP,
+    ),
+  );
+  const downPaymentPct =
+    paymentMode === "cuotas" &&
+    typeof params.downPaymentPct === "number" &&
+    Number.isFinite(params.downPaymentPct) &&
+    params.downPaymentPct > 0
+      ? Math.round(
+          clampNumber(
+            params.downPaymentPct,
+            DOWN_PAYMENT_MIN_PCT,
+            DOWN_PAYMENT_MAX_PCT,
+          ),
+        )
+      : 0;
+
+  const query = new URLSearchParams();
+  query.set("sistema", params.system);
+  query.set("proyecto", String(projectAmountClp));
+  query.set("boleta", String(monthlyBillClp));
+  if (paymentMode === "transferencia") {
+    query.set("pago", "transferencia");
+  } else {
+    query.set("banco", bankId);
+    query.set("cuotas", String(installments));
+    if (downPaymentPct > 0) {
+      query.set("pie", String(downPaymentPct));
+    }
+  }
+  if (params.fromCotizador !== false) {
+    query.set("origen", "cotizador");
+  }
+
+  return `/financiamiento?${query.toString()}#simulador-financiamiento`;
+}
+
+export function parseFinanciamientoSimulatorFromSearch(
+  search: string,
+): ParsedFinanciamientoSimulatorParams | null {
+  if (!search || search === "?") return null;
+
+  const params = new URLSearchParams(
+    search.startsWith("?") ? search.slice(1) : search,
+  );
+  const rawProyecto = params.get("proyecto");
+  const rawBoleta = params.get("boleta");
+  const rawSystem = params.get("sistema");
+
+  const parsedProyecto = rawProyecto !== null ? Number(rawProyecto) : Number.NaN;
+  const parsedBoleta = rawBoleta !== null ? Number(rawBoleta) : Number.NaN;
+
+  if (
+    !Number.isFinite(parsedProyecto) ||
+    parsedProyecto <= 0 ||
+    !Number.isFinite(parsedBoleta) ||
+    parsedBoleta <= 0
+  ) {
+    return null;
+  }
+
+  const system: SystemType =
+    rawSystem && VALID_SYSTEM_TYPES.has(rawSystem)
+      ? (rawSystem as SystemType)
+      : "On-Grid";
+  const systemPresetId = SYSTEM_TO_PRESET_ID[system];
+
+  const paymentMode: FinancingPaymentMode =
+    params.get("pago") === "transferencia" ? "transferencia" : "cuotas";
+  const rawBank = params.get("banco");
+  const bankId: FinancingBankId =
+    rawBank && VALID_BANK_IDS.has(rawBank)
+      ? (rawBank as FinancingBankId)
+      : "santander";
+  const rawCuotas = Number(params.get("cuotas"));
+  const installments = clampInstallmentsForBank(
+    bankId,
+    Number.isFinite(rawCuotas) && rawCuotas > 0 ? rawCuotas : 48,
+  );
+  const rawPie = Number(params.get("pie"));
+  const downPaymentPct =
+    paymentMode === "cuotas" && Number.isFinite(rawPie) && rawPie > 0
+      ? Math.round(clampNumber(rawPie, DOWN_PAYMENT_MIN_PCT, DOWN_PAYMENT_MAX_PCT))
+      : 0;
+  const fromCotizador = params.get("origen") === "cotizador";
+
+  return {
+    system,
+    systemPresetId,
+    projectAmountClp: Math.round(
+      clampNumber(parsedProyecto, PROJECT_AMOUNT_MIN_CLP, PROJECT_AMOUNT_MAX_CLP),
+    ),
+    monthlyBillClp: Math.round(
+      clampNumber(parsedBoleta, MONTHLY_BILL_MIN_CLP, MONTHLY_BILL_MAX_CLP),
+    ),
+    bankId,
+    installments,
+    fromCotizador,
+    paymentMode,
+    downPaymentPct,
+  };
+}
+
+/**
+ * Recalcula de forma segura en el servidor (o en el cliente) un plan de financiamiento
+ * a partir únicamente de las preferencias elegidas (modalidad, banco, cuotas, pie %),
+ * evitando cualquier manipulación de montos desde el navegador.
+ */
+export function buildServerQuoteFinancingPlan(
+  rawPlan: unknown,
+  serverTotals: {
+    readonly projectAmountClp: number;
+    readonly monthlyBillClp: number;
+  },
+): QuoteFinancingPlan | null {
+  if (!rawPlan || typeof rawPlan !== "object" || Array.isArray(rawPlan)) {
+    return null;
+  }
+  const rec = rawPlan as Record<string, unknown>;
+  const rawMode = rec.paymentMode;
+  if (rawMode !== "cuotas" && rawMode !== "transferencia") {
+    return null;
+  }
+  if (
+    !Number.isFinite(serverTotals.projectAmountClp) ||
+    serverTotals.projectAmountClp <= 0 ||
+    !Number.isFinite(serverTotals.monthlyBillClp) ||
+    serverTotals.monthlyBillClp <= 0
+  ) {
+    return null;
+  }
+
+  const rawBank = rec.bankId;
+  const bankId: FinancingBankId =
+    typeof rawBank === "string" && VALID_BANK_IDS.has(rawBank)
+      ? (rawBank as FinancingBankId)
+      : "santander";
+  const rawInstallments = Number(rec.installments);
+  const installments = clampInstallmentsForBank(
+    bankId,
+    Number.isFinite(rawInstallments) && rawInstallments > 0
+      ? rawInstallments
+      : getFinancingBankById(bankId).maxInstallments,
+  );
+  const rawDownPaymentPct = Number(rec.downPaymentPct);
+  const downPaymentPct =
+    rawMode === "cuotas" &&
+    Number.isFinite(rawDownPaymentPct) &&
+    rawDownPaymentPct > 0
+      ? Math.round(
+          clampNumber(
+            rawDownPaymentPct,
+            DOWN_PAYMENT_MIN_PCT,
+            DOWN_PAYMENT_MAX_PCT,
+          ),
+        )
+      : 0;
+
+  const sim = computeFinancingSimulation({
+    paymentMode: rawMode,
+    bankId,
+    installments,
+    projectAmountClp: serverTotals.projectAmountClp,
+    downPaymentPct,
+    monthlyBillClp: serverTotals.monthlyBillClp,
+  });
+
+  if (rawMode === "transferencia") {
+    return {
+      paymentMode: "transferencia",
+      bankId: null,
+      bankName: null,
+      installments: null,
+      downPaymentPct: 0,
+      downPaymentClp: 0,
+      financedAmountClp: sim.transferFinalTotalClp,
+      monthlyInstallmentClp: 0,
+      netMonthlyPayableClp: 0,
+      monthlyPositiveBalanceClp: 0,
+      savingsCoveragePct: 100,
+      transferDiscountClp: sim.transferDiscountClp,
+      transferFinalTotalClp: sim.transferFinalTotalClp,
+      summaryLabel: `Transferencia 75/25 · 10 % dcto. (${formatClp(sim.transferFinalTotalClp)} CLP)`,
+    };
+  }
+
+  const piePart =
+    sim.downPaymentPct > 0
+      ? ` · pie ${sim.downPaymentPct} % (${formatClp(sim.downPaymentClp)})`
+      : "";
+  const netPart = sim.isSelfFinancing
+    ? " · pago neto $0/mes (100 % cubierto)"
+    : ` · pago neto ${formatClp(sim.netMonthlyPayableClp)}/mes`;
+
+  return {
+    paymentMode: "cuotas",
+    bankId: sim.bank.id,
+    bankName: sim.bank.name,
+    installments: sim.installments,
+    downPaymentPct: sim.downPaymentPct,
+    downPaymentClp: sim.downPaymentClp,
+    financedAmountClp: sim.financedAmountClp,
+    monthlyInstallmentClp: sim.monthlyInstallmentClp,
+    netMonthlyPayableClp: sim.netMonthlyPayableClp,
+    monthlyPositiveBalanceClp: sim.monthlyPositiveBalanceClp,
+    savingsCoveragePct: sim.savingsCoveragePct,
+    transferDiscountClp: sim.transferDiscountClp,
+    transferFinalTotalClp: sim.transferFinalTotalClp,
+    summaryLabel: `${sim.bank.name} · ${sim.installments} cuotas sin interés${piePart}${netPart}`,
+  };
+}
+
+export function mapFinancingPlanToPaymentMethod(
+  plan?: QuoteFinancingPlan | null,
+): PaymentMethodOption {
+  if (!plan) return "Por definir";
+  if (plan.paymentMode === "transferencia") {
+    return "Transferencia bancaria (10 % dcto · 75 % / 25 %)";
+  }
+  if (plan.bankId === "otros-bancos") {
+    return "Tarjeta de crédito otros bancos (hasta 24 cuotas)";
+  }
+  return "Tarjeta de crédito Itaú / Santander (hasta 48 cuotas sin interés)";
+}
+
+export function formatFinancingPlanForCsv(
+  plan?: QuoteFinancingPlan | null,
+): string {
+  if (!plan) return "";
+  return plan.summaryLabel;
 }

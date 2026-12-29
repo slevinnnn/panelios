@@ -16,6 +16,7 @@ import {
   type RoofType,
   type UtilityKey,
 } from "@/lib/cotizador-logic";
+import { buildServerQuoteFinancingPlan } from "@/lib/financiamiento-logic";
 import { generateUniqueSaleId } from "@/lib/postventa-logic";
 import { requireAdminSession } from "@/lib/server/admin-auth";
 import {
@@ -166,6 +167,25 @@ export async function POST(request: Request) {
 
   try {
     const recalculated = recalculateQuoteForLiveConfig(body, config);
+    const consumoBody = isRecord(body.consumo) ? body.consumo : null;
+    const rawBillClp =
+      typeof consumoBody?.billClp === "number" &&
+      Number.isFinite(consumoBody.billClp)
+        ? consumoBody.billClp
+        : 0;
+    const effectiveTotalCost =
+      recalculated && typeof recalculated.totalCostClp === "number"
+        ? recalculated.totalCostClp
+        : isRecord(body.calculo) && typeof body.calculo.totalCostClp === "number"
+          ? body.calculo.totalCostClp
+          : 0;
+    const verifiedFinancing = buildServerQuoteFinancingPlan(
+      body.financiamiento,
+      {
+        projectAmountClp: effectiveTotalCost,
+        monthlyBillClp: rawBillClp,
+      }
+    );
     const now = new Date();
     let savedRecord: Record<string, unknown> | null = null;
 
@@ -181,9 +201,13 @@ export async function POST(request: Request) {
       const comunaLabel = String(ubicacion.comuna ?? body.comuna ?? "").trim();
       const systemLabel = normalizeSystemType(body.sistema ?? body.tipoSistema);
 
+      const sanitizedBody = { ...body };
+      delete sanitizedBody.financiamiento;
+
       const record: Record<string, unknown> = {
-        ...body,
+        ...sanitizedBody,
         ...(recalculated ? { calculo: recalculated } : {}),
+        ...(verifiedFinancing ? { financiamiento: verifiedFinancing } : {}),
         id: uniqueSaleId,
         createdAt: now.toISOString(),
         installedAt: null,

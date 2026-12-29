@@ -521,6 +521,57 @@ export function AdminLeadDrawer({
                   {formatClpOrDash(quote.totalCostClp)}
                 </dd>
               </div>
+              {quote.financingPlan ? (
+                <>
+                  <div className="pnl-drawer-dl-row">
+                    <dt>Plan de financiamiento</dt>
+                    <dd>
+                      {quote.financingPlan.paymentMode === "transferencia"
+                        ? "Transferencia 75/25 (10 % dcto.)"
+                        : `${quote.financingPlan.bankName ?? "Tarjeta de crédito"} · ${quote.financingPlan.installments ?? 48} cuotas sin interés`}
+                    </dd>
+                  </div>
+                  {quote.financingPlan.paymentMode === "cuotas" ? (
+                    <>
+                      {quote.financingPlan.downPaymentPct > 0 ? (
+                        <div className="pnl-drawer-dl-row">
+                          <dt>Pie inicial elegido</dt>
+                          <dd className="tabular-num">
+                            {quote.financingPlan.downPaymentPct} % (
+                            {formatClpOrDash(quote.financingPlan.downPaymentClp)})
+                          </dd>
+                        </div>
+                      ) : null}
+                      <div className="pnl-drawer-dl-row">
+                        <dt>Cuota mensual est.</dt>
+                        <dd className="tabular-num">
+                          {formatClpOrDash(
+                            quote.financingPlan.monthlyInstallmentClp,
+                          )}{" "}
+                          / mes
+                        </dd>
+                      </div>
+                      <div className="pnl-drawer-dl-row">
+                        <dt>Pago neto mensual</dt>
+                        <dd className="tabular-num">
+                          {quote.financingPlan.netMonthlyPayableClp <= 0
+                            ? "$0 / mes (100 % cubierto)"
+                            : `${formatClpOrDash(quote.financingPlan.netMonthlyPayableClp)} / mes (${quote.financingPlan.savingsCoveragePct} % cubierto)`}
+                        </dd>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="pnl-drawer-dl-row">
+                      <dt>Total con 10 % dcto.</dt>
+                      <dd className="tabular-num">
+                        {formatClpOrDash(
+                          quote.financingPlan.transferFinalTotalClp,
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                </>
+              ) : null}
             </dl>
           </section>
 

@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Check,
   CreditCard,
@@ -46,6 +49,7 @@ import {
   computeFinancingSimulation,
   formatClp,
   getFinancingBankById,
+  parseFinanciamientoSimulatorFromSearch,
   type FinancingBankId,
   type FinancingPaymentMode,
   type FinancingSystemPresetId,
@@ -107,7 +111,17 @@ function HeroMetricCountUp({
   return <span className="sw-fin-hero-metric-value">{displayText}</span>;
 }
 
+const COTIZADOR_DRAFT_STORAGE_KEY = "panelios:cotizador-draft-v1";
+
+interface CotizadorOriginSnapshot {
+  readonly system: "On-Grid" | "Híbrido" | "Off-Grid";
+  readonly systemPresetId: FinancingSystemPresetId;
+  readonly projectAmountClp: number;
+  readonly monthlyBillClp: number;
+}
+
 export function FinanciamientoPageClient() {
+  const router = useRouter();
   const baseId = useId();
   const prefersReducedMotion = useReducedMotion();
   const platformConfig = usePlatformConfig();
@@ -146,7 +160,63 @@ export function FinanciamientoPageClient() {
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     FINANCIAMIENTO_FAQS[0].id,
   );
+  const [prefilledSystemLabel, setPrefilledSystemLabel] = useState<
+    string | null
+  >(null);
+  const [cameFromCotizador, setCameFromCotizador] = useState(false);
+  const [changeAlertItems, setChangeAlertItems] = useState<string[] | null>(
+    null,
+  );
+  const cotizadorOriginRef = useRef<CotizadorOriginSnapshot | null>(null);
   const hasManualAmountEditRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const parsed = parseFinanciamientoSimulatorFromSearch(window.location.search);
+    if (!parsed) return;
+    hasManualAmountEditRef.current = true;
+    setPaymentMode(parsed.paymentMode);
+    setSystemPresetId(parsed.systemPresetId);
+    setBankId(parsed.bankId);
+    setInstallments(parsed.installments);
+    setDownPaymentPct(parsed.downPaymentPct);
+    setProjectAmountClp(parsed.projectAmountClp);
+    setMonthlyBillClp(parsed.monthlyBillClp);
+    setPrefilledSystemLabel(parsed.system);
+
+    if (parsed.fromCotizador) {
+      setCameFromCotizador(true);
+      cotizadorOriginRef.current = {
+        system: parsed.system,
+        systemPresetId: parsed.systemPresetId,
+        projectAmountClp: parsed.projectAmountClp,
+        monthlyBillClp: parsed.monthlyBillClp,
+      };
+    }
+
+    const scrollTimer = window.setTimeout(() => {
+      const simulatorEl = document.getElementById("simulador-financiamiento");
+      if (simulatorEl && typeof simulatorEl.scrollIntoView === "function") {
+        simulatorEl.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+    }, 120);
+
+    return () => window.clearTimeout(scrollTimer);
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    if (!changeAlertItems) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setChangeAlertItems(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [changeAlertItems]);
 
   useEffect(() => {
     if (hasManualAmountEditRef.current) return;
@@ -177,9 +247,79 @@ export function FinanciamientoPageClient() {
   );
 
   const cotizadorHref = useMemo(
-    () => buildCotizadorPlanHref({ systemPresetId, simulation }),
-    [systemPresetId, simulation],
+    () =>
+      buildCotizadorPlanHref({
+        systemPresetId,
+        simulation,
+        restoreDraft: cameFromCotizador,
+      }),
+    [systemPresetId, simulation, cameFromCotizador],
   );
+
+  const handleApplyPlanFromCotizador = () => {
+    const origin = cotizadorOriginRef.current;
+    if (!cameFromCotizador || !origin) {
+      router.push(cotizadorHref);
+      return;
+    }
+
+    const activePreset =
+      systemPresets.find((item) => item.id === systemPresetId) ??
+      systemPresets[0];
+    const currentSystem = activePreset.label;
+    const changes: string[] = [];
+
+    if (currentSystem !== origin.system) {
+      changes.push(`Tipo de sistema: ${origin.system} → ${currentSystem}`);
+    }
+    if (simulation.monthlyBillClp !== origin.monthlyBillClp) {
+      changes.push(
+        `Cuenta de luz mensual: ${formatClp(origin.monthlyBillClp)} → ${formatClp(simulation.monthlyBillClp)}`,
+      );
+    }
+    if (simulation.projectAmountClp !== origin.projectAmountClp) {
+      changes.push(
+        `Valor estimado del proyecto: ${formatClp(origin.projectAmountClp)} → ${formatClp(simulation.projectAmountClp)} (el cotizador recalculará el precio oficial según tus paneles y sistema)`,
+      );
+    }
+
+    if (changes.length > 0) {
+      setChangeAlertItems(changes);
+      return;
+    }
+
+    router.push(
+      buildCotizadorPlanHref({
+        systemPresetId,
+        simulation,
+        restoreDraft: true,
+      }),
+    );
+  };
+
+  const handleConfirmChangesToCotizador = (keepOriginalQuote: boolean) => {
+    const origin = cotizadorOriginRef.current;
+    setChangeAlertItems(null);
+    router.push(
+      buildCotizadorPlanHref({
+        systemPresetId:
+          keepOriginalQuote && origin ? origin.systemPresetId : systemPresetId,
+        simulation,
+        restoreDraft: true,
+        keepOriginalQuote,
+      }),
+    );
+  };
+
+  const handleFreshCotizadorStart = () => {
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem(COTIZADOR_DRAFT_STORAGE_KEY);
+      } catch {
+        // Silencioso
+      }
+    }
+  };
 
   const handleSelectBank = (nextBankId: FinancingBankId) => {
     const prevBank = getFinancingBankById(bankId);
@@ -197,6 +337,7 @@ export function FinanciamientoPageClient() {
     const preset = systemPresets.find((item) => item.id === presetId);
     if (!preset) return;
     hasManualAmountEditRef.current = false;
+    setPrefilledSystemLabel(null);
     setSystemPresetId(preset.id);
     setProjectAmountClp(preset.projectAmountClp);
     setMonthlyBillClp(preset.monthlyBillClp);
@@ -545,6 +686,15 @@ export function FinanciamientoPageClient() {
                 Ajusta el valor del proyecto, tu cuenta de luz actual y el pie
                 inicial para ver cuánto cubren tus paneles cada mes.
               </ScrollReveal>
+              {prefilledSystemLabel ? (
+                <div
+                  className="sw-fin-prefill-pill"
+                  data-testid="financing-prefill-badge"
+                >
+                  Valores cargados desde tu cotización · Sistema{" "}
+                  {prefilledSystemLabel}
+                </div>
+              ) : null}
             </div>
 
             <div
@@ -1018,17 +1168,119 @@ export function FinanciamientoPageClient() {
               </div>
 
               <div className="sw-fin-result-actions">
-                <Link
-                  href={cotizadorHref}
-                  className="sw-fin-btn-primary sw-fin-result-cta"
-                  data-testid="financing-cotizador-cta"
-                >
-                  <span>Cotizar con este plan</span>
-                  <ArrowRight size={17} strokeWidth={2.2} aria-hidden="true" />
-                </Link>
+                {cameFromCotizador ? (
+                  <>
+                    <button
+                      type="button"
+                      className="sw-fin-btn-primary sw-fin-result-cta"
+                      data-testid="financing-cotizador-cta"
+                      onClick={handleApplyPlanFromCotizador}
+                    >
+                      <span>Cotizar con este plan</span>
+                      <ArrowRight
+                        size={17}
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <Link
+                      href="/cotizador?restaurar=1"
+                      className="sw-fin-btn-secondary sw-fin-result-back-cta"
+                      data-testid="financing-back-to-cotizador"
+                    >
+                      <ArrowLeft
+                        size={16}
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                      <span>Volver al cotizador</span>
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    href={cotizadorHref}
+                    className="sw-fin-btn-primary sw-fin-result-cta"
+                    data-testid="financing-cotizador-cta"
+                    onClick={handleFreshCotizadorStart}
+                  >
+                    <span>Cotizar con este plan</span>
+                    <ArrowRight
+                      size={17}
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                )}
               </div>
             </aside>
           </ScrollReveal>
+
+          {changeAlertItems ? (
+            <div
+              className="sw-fin-modal-backdrop"
+              role="presentation"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  setChangeAlertItems(null);
+                }
+              }}
+            >
+              <div
+                className="sw-fin-modal-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`${baseId}-changes-title`}
+                data-testid="financing-changes-modal"
+              >
+                <div className="sw-fin-modal-head">
+                  <span className="sw-fin-modal-icon" aria-hidden="true">
+                    <AlertCircle size={20} strokeWidth={2.2} />
+                  </span>
+                  <h3
+                    id={`${baseId}-changes-title`}
+                    className="sw-fin-modal-title"
+                  >
+                    Detectamos cambios respecto a tu cotización
+                  </h3>
+                </div>
+                <p className="sw-fin-modal-body">
+                  Mientras simulabas, modificaste los siguientes parámetros
+                  desde que llegaste del cotizador:
+                </p>
+                <ul className="sw-fin-modal-list">
+                  {changeAlertItems.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <div className="sw-fin-modal-actions">
+                  <button
+                    type="button"
+                    className="sw-fin-btn-primary sw-fin-modal-btn"
+                    data-testid="financing-confirm-apply-changes"
+                    onClick={() => handleConfirmChangesToCotizador(false)}
+                  >
+                    <span>Aplicar cambios y volver al cotizador</span>
+                    <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="sw-fin-modal-btn-outline"
+                    data-testid="financing-confirm-keep-original"
+                    onClick={() => handleConfirmChangesToCotizador(true)}
+                  >
+                    Mantener mi cotización original (solo guardar el plan)
+                  </button>
+                  <button
+                    type="button"
+                    className="sw-fin-modal-btn-ghost"
+                    onClick={() => setChangeAlertItems(null)}
+                  >
+                    Seguir editando en el simulador
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <p className="sw-fin-legal-note">{FINANCIAMIENTO_LEGAL_NOTE}</p>
         </div>

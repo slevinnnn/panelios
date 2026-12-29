@@ -282,6 +282,46 @@ function buildQuoteSpecsRows(
       `${formatPostventaClp(quote.totalCostClp)} CLP`,
     ]);
   }
+  if (quote.financingPlan) {
+    const fp = quote.financingPlan;
+    if (fp.paymentMode === "transferencia") {
+      rows.push([
+        "Plan de financiamiento",
+        "Transferencia bancaria 75/25 (10 % de descuento)",
+      ]);
+      if (includePrices && fp.transferFinalTotalClp > 0) {
+        rows.push([
+          "Total con 10 % dcto.",
+          `${formatPostventaClp(fp.transferFinalTotalClp)} CLP (ahorro ${formatPostventaClp(fp.transferDiscountClp)})`,
+        ]);
+      }
+    } else {
+      rows.push([
+        "Plan de financiamiento",
+        `${fp.bankName ?? "Tarjeta de crédito"} · ${fp.installments ?? 48} cuotas sin interés`,
+      ]);
+      if (fp.downPaymentPct > 0) {
+        rows.push([
+          "Pie inicial",
+          includePrices && fp.downPaymentClp > 0
+            ? `${fp.downPaymentPct} % (${formatPostventaClp(fp.downPaymentClp)} CLP)`
+            : `${fp.downPaymentPct} %`,
+        ]);
+      }
+      if (includePrices) {
+        rows.push([
+          "Cuota mensual estimada",
+          `${formatPostventaClp(fp.monthlyInstallmentClp)} / mes`,
+        ]);
+        rows.push([
+          "Pago neto mensual est.",
+          fp.netMonthlyPayableClp <= 0
+            ? `$0 / mes (100 % cubierto por tus paneles${fp.monthlyPositiveBalanceClp > 0 ? ` · +${formatPostventaClp(fp.monthlyPositiveBalanceClp)} a favor` : ""})`
+            : `${formatPostventaClp(fp.netMonthlyPayableClp)} / mes (${fp.savingsCoveragePct} % cubierto por tus paneles)`,
+        ]);
+      }
+    }
+  }
   return rows;
 }
 

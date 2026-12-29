@@ -19,6 +19,7 @@ import {
   resolveValidPanelWatts,
   type SystemType,
 } from "@/lib/cotizador-logic";
+import { mapFinancingPlanToPaymentMethod } from "@/lib/financiamiento-logic";
 import { formatPostventaClp, toDateInputValue } from "@/lib/postventa-logic";
 
 export interface FinalProposalFormPayload {
@@ -154,7 +155,10 @@ function buildInitialFormState(
         ? String(quote.annualSavingsClp)
         : "",
       stage: proposal?.stage ?? "Por instalar",
-      paymentMethod: proposal?.paymentMethod ?? "Por definir",
+      paymentMethod:
+        proposal?.paymentMethod && proposal.paymentMethod !== "Por definir"
+          ? proposal.paymentMethod
+          : mapFinancingPlanToPaymentMethod(quote.financingPlan),
       validityDays: String(proposal?.validityDays ?? 15),
       installedAt: toDateInputValue(quote.installedAt),
       scopeNotes: proposal?.scopeNotes ?? "",
