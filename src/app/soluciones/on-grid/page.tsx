@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { SolutionDetailPage } from "@/components/SolutionDetailPage";
 import {
+  SEISMIC_SOLAR_KEYWORDS,
   buildPageMetadata,
   buildSolutionServiceJsonLd,
 } from "@/lib/seo";
@@ -14,7 +15,12 @@ export const metadata: Metadata = buildPageMetadata({
   description: solution.metadata.description,
   path: "/soluciones/on-grid",
   ogImagePath: "/assets/solutions/on-grid-1.jpg",
-  ogImageAlt: "Sistema solar residencial On-Grid Panelios conectado a la red en Chile",
+  ogImageAlt: "Sistema solar residencial On-Grid con anclaje antisísmico Panelios en Chile",
+  keywords: [
+    "sistema solar on-grid Chile",
+    "paneles solares netbilling Chile",
+    ...SEISMIC_SOLAR_KEYWORDS,
+  ],
 });
 
 export default function OnGridSolutionPage() {

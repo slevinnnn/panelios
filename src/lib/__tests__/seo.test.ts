@@ -12,11 +12,14 @@ import {
   DEFAULT_SITE_URL,
   DISALLOWED_ROBOTS_PATHS,
   PUBLIC_SITEMAP_ROUTES,
+  SEISMIC_SOLAR_KEYWORDS,
+  SITE_KEYWORDS,
   buildAbsoluteUrl,
   buildFaqJsonLd,
   buildOrganizationAndLocalBusinessJsonLd,
   buildPageMetadata,
   buildSolutionServiceJsonLd,
+  buildTecnologiasSeismicJsonLd,
   getSiteUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -106,22 +109,46 @@ describe("SEO técnico de Panelios (sitemap.xml, robots.txt, canonicals, Open Gr
     expect(solucionesMetadata.alternates?.canonical).toBe("/soluciones");
   });
 
-  it("genera JSON-LD de Organization, HomeAndConstructionBusiness (37 comunas de Santiago) y WebSite", () => {
+  it("genera JSON-LD de Organization (knowsAbout sísmico), HomeAndConstructionBusiness (37 comunas + hasOfferCatalog antisísmico) y WebSite", () => {
     const graphDoc = buildOrganizationAndLocalBusinessJsonLd(DEFAULT_SITE_URL);
     const graph = graphDoc["@graph"] as Array<Record<string, unknown>>;
 
     expect(graphDoc["@context"]).toBe("https://schema.org");
     expect(graph).toHaveLength(3);
 
+    const org = graph.find((item) => item["@type"] === "Organization");
+    const knowsAbout = org?.knowsAbout as string[];
+    expect(knowsAbout.some((topic) => /terremotos/i.test(topic))).toBe(true);
+    expect(knowsAbout.some((topic) => /antisísmic/i.test(topic))).toBe(true);
+
     const localBusiness = graph.find(
       (item) => item["@type"] === "HomeAndConstructionBusiness",
     );
     expect(localBusiness).toBeDefined();
     expect(localBusiness?.name).toBe("Panelios");
+    expect(String(localBusiness?.description)).toMatch(/sismos y terremotos/i);
+
+    const catalog = localBusiness?.hasOfferCatalog as {
+      itemListElement: Array<{ itemOffered: { name: string } }>;
+    };
+    expect(catalog.itemListElement.length).toBeGreaterThanOrEqual(5);
+    expect(
+      catalog.itemListElement.some((offer) =>
+        /antisísmico resistente a sismos y terremotos/i.test(offer.itemOffered.name),
+      ),
+    ).toBe(true);
 
     const areaServed = localBusiness?.areaServed as Array<Record<string, unknown>>;
     // Región Metropolitana + las 37 comunas del mapa
     expect(areaServed).toHaveLength(1 + SANTIAGO_COMMUNE_COUNT);
+
+    for (const kw of SEISMIC_SOLAR_KEYWORDS) {
+      expect(SITE_KEYWORDS).toContain(kw);
+    }
+
+    const techSeismic = buildTecnologiasSeismicJsonLd(DEFAULT_SITE_URL);
+    expect(techSeismic["@type"]).toBe("Service");
+    expect(String(techSeismic.description)).toMatch(/sismos y terremotos/i);
   });
 
   it("genera JSON-LD válido de FAQPage y Service + BreadcrumbList y escapa < al serializar", () => {
@@ -155,6 +182,7 @@ describe("SEO técnico de Panelios (sitemap.xml, robots.txt, canonicals, Open Gr
       "/assets/plates/pillar-1-ahorro.jpg",
       "/assets/postventa/hero-postventa.jpg",
       "/assets/tecnologias/hero.jpg",
+      "/assets/tecnologias/anclaje-panelios.jpg",
       "/assets/solutions/on-grid-1.jpg",
       "/assets/solutions/hibrido-1.jpg",
       "/assets/solutions/off-grid-1.jpg",

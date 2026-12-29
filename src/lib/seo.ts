@@ -45,16 +45,25 @@ export const DISALLOWED_ROBOTS_PATHS: readonly string[] = [
   "/api/",
 ] as const;
 
+export const SEISMIC_SOLAR_KEYWORDS: readonly string[] = [
+  "paneles solares resistentes a sismos",
+  "paneles solares resistentes a terremotos Chile",
+  "paneles solares antisísmicos",
+  "anclaje antisísmico paneles solares",
+  "estructura antisísmica paneles solares techo",
+  "instalación paneles solares antisísmicos Santiago",
+] as const;
+
 export const SITE_KEYWORDS: readonly string[] = [
   "paneles solares Chile",
   "paneles solares Santiago",
   "instalación paneles solares residenciales",
+  ...SEISMIC_SOLAR_KEYWORDS,
   "sistema solar híbrido con baterías",
   "paneles solares on-grid netbilling",
   "paneles solares off-grid",
   "cotizador paneles solares Chile",
   "financiamiento paneles solares cuotas sin interés",
-  "anclaje antisísmico paneles solares",
   "Panelios",
 ] as const;
 
@@ -176,6 +185,14 @@ export function buildOrganizationAndLocalBusinessJsonLd(
         logo: buildAbsoluteUrl("/apple-icon", siteUrl),
         email: FOOTER_CONTACT.email,
         telephone: phoneNormalized,
+        knowsAbout: [
+          "Paneles solares resistentes a sismos y terremotos en Chile",
+          "Anclaje antisísmico fotovoltaico para techos de teja, zinc y losa",
+          "Energía solar residencial en Santiago y Chile",
+          "Sistemas solares híbridos con baterías de respaldo automático",
+          "Sistemas solares On-Grid con Ley Netbilling Chile",
+          "Sistemas solares Off-Grid autónomos",
+        ],
         contactPoint: [
           {
             "@type": "ContactPoint",
@@ -192,7 +209,7 @@ export function buildOrganizationAndLocalBusinessJsonLd(
         "@id": `${siteUrl}/#localbusiness`,
         name: SITE_NAME,
         description:
-          "Panelios diseña e instala paneles solares residenciales On-Grid, Híbrido con baterías y Off-Grid en Chile, con ingeniería antisísmica, financiamiento en cuotas sin interés y servicio de postventa.",
+          "Panelios diseña e instala paneles solares residenciales resistentes a sismos y terremotos en Santiago y Chile, con sistema de anclaje antisísmico para techos de teja, zinc y losa, soluciones On-Grid, Híbrido con baterías y Off-Grid, cuotas sin interés y servicio de postventa.",
         url: siteUrl,
         image: buildAbsoluteUrl(DEFAULT_OG_IMAGE, siteUrl),
         logo: buildAbsoluteUrl("/apple-icon", siteUrl),
@@ -206,6 +223,62 @@ export function buildOrganizationAndLocalBusinessJsonLd(
           addressCountry: "CL",
         },
         areaServed,
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "Servicios de Energía Solar Antisísmica Panelios",
+          itemListElement: [
+            {
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: "Instalación de paneles solares con anclaje antisísmico resistente a sismos y terremotos",
+                description:
+                  "Estructura y fijación antisísmica diseñada para la realidad sísmica de Chile en techos de teja chilena, teja de cemento, zinc y losa, cuidando la impermeabilidad y estética del techo.",
+                url: buildAbsoluteUrl("/tecnologias", siteUrl),
+              },
+            },
+            {
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: "Sistema solar híbrido con baterías de respaldo",
+                description:
+                  "Generación solar diaria con baterías de litio para respaldo automático ante cortes de luz y anclaje antisísmico.",
+                url: buildAbsoluteUrl("/soluciones/hibrido", siteUrl),
+              },
+            },
+            {
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: "Sistema solar On-Grid conectado a red (Netbilling)",
+                description:
+                  "Paneles solares conectados a la red eléctrica chilena con inyección de excedentes bajo Ley Netbilling y anclaje antisísmico.",
+                url: buildAbsoluteUrl("/soluciones/on-grid", siteUrl),
+              },
+            },
+            {
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: "Sistema solar Off-Grid autónomo",
+                description:
+                  "Independencia energética total con banco de baterías y estructura antisísmica para viviendas sin conexión a la red.",
+                url: buildAbsoluteUrl("/soluciones/off-grid", siteUrl),
+              },
+            },
+            {
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: "Mantención preventiva y postventa de paneles solares",
+                description:
+                  "Revisión de conexionado, mediciones de potencia, limpieza técnica de paneles e inspección de anclajes en Santiago.",
+                url: buildAbsoluteUrl("/postventa", siteUrl),
+              },
+            },
+          ],
+        },
         openingHoursSpecification: [
           {
             "@type": "OpeningHoursSpecification",
@@ -287,7 +360,9 @@ export function buildSolutionServiceJsonLd({
         description,
         url: absoluteUrl,
         image: buildAbsoluteUrl(imagePath, siteUrl),
-        serviceType: "Instalación de energía solar fotovoltaica residencial",
+        serviceType:
+          "Instalación de paneles solares residenciales con anclaje antisísmico resistente a sismos y terremotos",
+        category: "Energía solar fotovoltaica antisísmica",
         areaServed: {
           "@type": "Country",
           name: "Chile",
@@ -320,6 +395,34 @@ export function buildSolutionServiceJsonLd({
         ],
       },
     ],
+  };
+}
+
+/**
+ * Schema.org Service para destacar el sistema de anclaje antisísmico en /tecnologias.
+ */
+export function buildTecnologiasSeismicJsonLd(
+  siteUrl = getSiteUrl(),
+): Record<string, unknown> {
+  const url = buildAbsoluteUrl("/tecnologias", siteUrl);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Sistema de Anclaje Antisísmico Panelios para Paneles Solares",
+    description:
+      "Ingeniería de fijación antisísmica diseñada para que los paneles solares residenciales resistan sismos y terremotos de gran intensidad en techos de teja, zinc y losa en Chile, junto a paneles bifaciales Tier 1 e inversores y baterías Huawei.",
+    url,
+    image: buildAbsoluteUrl("/assets/tecnologias/anclaje-panelios.jpg", siteUrl),
+    serviceType:
+      "Anclaje estructural antisísmico para paneles solares resistentes a sismos y terremotos",
+    areaServed: {
+      "@type": "Country",
+      name: "Chile",
+    },
+    provider: {
+      "@id": `${siteUrl}/#organization`,
+    },
   };
 }
 

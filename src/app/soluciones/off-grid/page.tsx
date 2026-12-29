@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { SolutionDetailPage } from "@/components/SolutionDetailPage";
 import {
+  SEISMIC_SOLAR_KEYWORDS,
   buildPageMetadata,
   buildSolutionServiceJsonLd,
 } from "@/lib/seo";
@@ -14,7 +15,12 @@ export const metadata: Metadata = buildPageMetadata({
   description: solution.metadata.description,
   path: "/soluciones/off-grid",
   ogImagePath: "/assets/solutions/off-grid-1.jpg",
-  ogImageAlt: "Sistema solar autónomo Off-Grid Panelios con baterías en Chile",
+  ogImageAlt: "Sistema solar autónomo Off-Grid con anclaje antisísmico Panelios en Chile",
+  keywords: [
+    "sistema solar off-grid Chile",
+    "paneles solares autónomos con baterías",
+    ...SEISMIC_SOLAR_KEYWORDS,
+  ],
 });
 
 export default function OffGridSolutionPage() {
