@@ -1,12 +1,35 @@
 import type { Metadata } from "next";
+import { JsonLdScript } from "@/components/JsonLdScript";
 import { SolutionDetailPage } from "@/components/SolutionDetailPage";
+import {
+  buildPageMetadata,
+  buildSolutionServiceJsonLd,
+} from "@/lib/seo";
 import { SOLUTIONS_CATALOG } from "@/lib/solutions-data";
 
-export const metadata: Metadata = {
-  title: SOLUTIONS_CATALOG["on-grid"].metadata.title,
-  description: SOLUTIONS_CATALOG["on-grid"].metadata.description,
-};
+const solution = SOLUTIONS_CATALOG["on-grid"];
+
+export const metadata: Metadata = buildPageMetadata({
+  title: solution.metadata.title,
+  description: solution.metadata.description,
+  path: "/soluciones/on-grid",
+  ogImagePath: "/assets/solutions/on-grid-1.jpg",
+  ogImageAlt: "Sistema solar residencial On-Grid Panelios conectado a la red en Chile",
+});
 
 export default function OnGridSolutionPage() {
-  return <SolutionDetailPage solutionKey="on-grid" />;
+  return (
+    <>
+      <JsonLdScript
+        id="jsonld-solution-on-grid"
+        data={buildSolutionServiceJsonLd({
+          name: solution.title,
+          description: solution.metadata.description,
+          path: "/soluciones/on-grid",
+          imagePath: "/assets/solutions/on-grid-1.jpg",
+        })}
+      />
+      <SolutionDetailPage solutionKey="on-grid" />
+    </>
+  );
 }

@@ -1,12 +1,35 @@
 import type { Metadata } from "next";
+import { JsonLdScript } from "@/components/JsonLdScript";
 import { SolutionDetailPage } from "@/components/SolutionDetailPage";
+import {
+  buildPageMetadata,
+  buildSolutionServiceJsonLd,
+} from "@/lib/seo";
 import { SOLUTIONS_CATALOG } from "@/lib/solutions-data";
 
-export const metadata: Metadata = {
-  title: SOLUTIONS_CATALOG["off-grid"].metadata.title,
-  description: SOLUTIONS_CATALOG["off-grid"].metadata.description,
-};
+const solution = SOLUTIONS_CATALOG["off-grid"];
+
+export const metadata: Metadata = buildPageMetadata({
+  title: solution.metadata.title,
+  description: solution.metadata.description,
+  path: "/soluciones/off-grid",
+  ogImagePath: "/assets/solutions/off-grid-1.jpg",
+  ogImageAlt: "Sistema solar autónomo Off-Grid Panelios con baterías en Chile",
+});
 
 export default function OffGridSolutionPage() {
-  return <SolutionDetailPage solutionKey="off-grid" />;
+  return (
+    <>
+      <JsonLdScript
+        id="jsonld-solution-off-grid"
+        data={buildSolutionServiceJsonLd({
+          name: solution.title,
+          description: solution.metadata.description,
+          path: "/soluciones/off-grid",
+          imagePath: "/assets/solutions/off-grid-1.jpg",
+        })}
+      />
+      <SolutionDetailPage solutionKey="off-grid" />
+    </>
+  );
 }
