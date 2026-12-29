@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
-import Lightfall from "@/components/Lightfall";
+import ParticleRays from "@/components/ParticleRays";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
 import { validateLoginCredentialsInput } from "@/lib/admin-auth-logic";
 import "./admin-login.css";
@@ -83,23 +83,25 @@ export function AdminLoginForm() {
   return (
     <main className="pnl-login-shell" data-admin-login="true">
       <div className="pnl-login-bg" aria-hidden="true">
-        <Lightfall
-          colors={["#a7f0f3"]}
-          backgroundColor="#a7f0f3"
-          lightMode
-          zoom={1.6}
-          speed={0.35}
-          streakCount={2}
-          streakWidth={0.75}
-          streakLength={1.1}
-          glow={1.1}
-          density={0.65}
-          bloom={0.4}
-          opacity={0.95}
-          mouseInteraction
-          mouseStrength={0.4}
-          holdToWarp={false}
+        <ParticleRays
+          color="#85ced1"
+          particleColor="#ffe6ad"
+          intensity={1}
+          spread={0.85}
+          length={2}
+          originX={0.08}
+          angle={54}
+          rayCount={9}
+          particleCount={5000}
+          particleSize={1.35}
+          speed={0.55}
+          sparkle={1}
+          hoverRadius={0.16}
+          rippleStrength={1}
+          rippleSpeed={1}
           intro
+          introDuration={1.6}
+          lightMode={false}
         />
       </div>
 

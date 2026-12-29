@@ -270,7 +270,7 @@ describe("AdminLoginForm (Spec 009 T6 — RF-7, RF-9, RF-10, RF-11, RNF-1, RNF-3
     expect(screen.getByRole("button", { name: /^Ingresar$/i })).not.toBeDisabled();
   });
 
-  it("cumple estrictamente Platino & Aqua Volt (0 colores retirados, Logo 3A #0b1526, bordes #b6c2cc/#64748b, foco #2a7d81, >= 44 px, sin uppercase, reduced-motion)", () => {
+  it("cumple paleta oficial Panelios sobre glassmorphism oscuro (0 colores retirados, Logo blanco #ffffff, fondo #000000, acento #85ced1, >= 44 px, sin uppercase, reduced-motion)", () => {
     const css = fs.readFileSync(
       path.resolve(process.cwd(), "src/components/admin-login.css"),
       "utf-8",
@@ -283,15 +283,11 @@ describe("AdminLoginForm (Spec 009 T6 — RF-7, RF-9, RF-10, RF-11, RNF-1, RNF-3
     expect(findRetiredPaletteMatches(css)).toEqual([]);
     expect(findRetiredPaletteMatches(tsx)).toEqual([]);
 
+    expect(css).toMatch(/#000000/i);
     expect(css).toMatch(/#ffffff/i);
-    expect(css).toMatch(/#edf1f4/i);
-    expect(css).toMatch(/#0b1526/i);
-    expect(css).toMatch(/#b6c2cc/i);
-    expect(css).toMatch(/#64748b/i);
-    expect(css).toMatch(/#2a7d81/i);
-    expect(css).toMatch(/#216468/i);
-    expect(css).toMatch(/#dc2626/i);
-    expect(css).toMatch(/#fef2f2/i);
+    expect(css).toMatch(/#85ced1/i);
+    expect(css).toMatch(/#04262b/i);
+    expect(css).toMatch(/backdrop-filter:\s*blur\(/i);
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toMatch(/:focus-visible/);
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
