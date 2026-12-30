@@ -1465,7 +1465,7 @@ export function CotizadorInteractivo({
                     type="button"
                     onClick={() => handleSwitchBillMode("clp")}
                   >
-                    Cuenta en CLP
+                    Cuenta en $ pesos
                   </button>
                   <button
                     id="modeKwhBtn"

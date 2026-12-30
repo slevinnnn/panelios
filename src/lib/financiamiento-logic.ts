@@ -16,7 +16,7 @@ export const TRANSFER_DISCOUNT_RATE = 0.1;
 export const TRANSFER_DISCOUNT_PCT = 10;
 
 export const PROJECT_AMOUNT_MIN_CLP = 900_000;
-export const PROJECT_AMOUNT_MAX_CLP = 25_000_000;
+export const PROJECT_AMOUNT_MAX_CLP = 60_000_000;
 export const PROJECT_AMOUNT_STEP_CLP = 100_000;
 
 export const DOWN_PAYMENT_MIN_PCT = 0;
@@ -24,8 +24,14 @@ export const DOWN_PAYMENT_MAX_PCT = 50;
 export const DOWN_PAYMENT_STEP_PCT = 5;
 
 export const MONTHLY_BILL_MIN_CLP = 15_000;
-export const MONTHLY_BILL_MAX_CLP = 350_000;
+export const MONTHLY_BILL_SLIDER_MAX_CLP = 500_000;
+export const MONTHLY_BILL_MANUAL_MAX_CLP = 1_000_000;
+export const MONTHLY_BILL_MAX_CLP = MONTHLY_BILL_MANUAL_MAX_CLP;
 export const MONTHLY_BILL_STEP_CLP = 5_000;
+
+export const MONTHLY_KWH_SLIDER_MAX = 2_300;
+export const MONTHLY_KWH_MANUAL_MAX = 4_600;
+export const MONTHLY_KWH_STEP = 25;
 
 export interface FinancingBankOption {
   readonly id: FinancingBankId;
@@ -191,6 +197,75 @@ export function buildDynamicFinancingPresets(
     return {
       ...preset,
       projectAmountClp: roundedProjectClp,
+    };
+  });
+}
+
+export interface FinancingSystemBillQuote {
+  readonly id: FinancingSystemPresetId;
+  readonly label: SystemType;
+  readonly summary: string;
+  readonly projectAmountClp: number;
+  readonly panels: number;
+  readonly panelWatts: number;
+  readonly kwhNeededMonth: number;
+}
+
+/**
+ * Calcula en vivo el valor estimado de las 3 soluciones (On-Grid, Híbrido, Off-Grid)
+ * a partir del gasto mensual ingresado en CLP, usando las tarifas y precios vigentes
+ * del Super Admin (computeQuote).
+ */
+export function buildFinancingSystemQuotesForBill(
+  monthlyBillClp: number,
+  runtimePricing?: CotizadorRuntimePricing,
+): readonly FinancingSystemBillQuote[] {
+  const safeBill = Number.isFinite(monthlyBillClp)
+    ? Math.max(0, Math.min(MONTHLY_BILL_MANUAL_MAX_CLP, Math.round(monthlyBillClp)))
+    : 0;
+
+  return FINANCING_SYSTEM_PRESETS.map((preset) => {
+    if (safeBill <= 0) {
+      return {
+        id: preset.id,
+        label: preset.label,
+        summary: preset.summary,
+        projectAmountClp: 0,
+        panels: 0,
+        panelWatts: runtimePricing?.panelWatts ?? 585,
+        kwhNeededMonth: 0,
+      };
+    }
+
+    const quote = computeQuote(
+      {
+        billClp: safeBill,
+        aesthetics: 5,
+        system: preset.label,
+        roof: "teja-chilena",
+        comuna: "La Florida",
+        utility: preset.label === "Off-Grid" ? "Sin conexión" : "Enel",
+      },
+      runtimePricing,
+    );
+
+    const projectAmountClp =
+      quote.totalCostClp > 0
+        ? clampNumber(
+            Math.round(quote.totalCostClp),
+            PROJECT_AMOUNT_MIN_CLP,
+            PROJECT_AMOUNT_MAX_CLP,
+          )
+        : preset.projectAmountClp;
+
+    return {
+      id: preset.id,
+      label: preset.label,
+      summary: preset.summary,
+      projectAmountClp,
+      panels: quote.panels,
+      panelWatts: quote.panelWatts,
+      kwhNeededMonth: Math.round(quote.kwhNeededMonth),
     };
   });
 }

@@ -47,15 +47,14 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     ).map((el) => el.getAttribute("data-financiamiento-section"));
     expect(sections).toEqual(["hero", "plans", "self-pay", "simulator", "faq"]);
 
-    // Slider de cuenta de luz ubicado arriba del slider de pie inicial
-    const billSlider = screen.getByLabelText(/Tu cuenta de luz mensual actual/i);
-    const downPaymentSliderEl = screen.getByLabelText(/Pie inicial/i);
-    expect(
-      Boolean(
-        billSlider.compareDocumentPosition(downPaymentSliderEl) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
+    // Estado inicial compacto: solo muestra la Pregunta 1 (gasto mensual + botón Siguiente deshabilitado)
+    // y NO muestra todavía la Pregunta 2, ni opciones de pago, ni slider de "Valor estimado del proyecto"
+    expect(screen.getByTestId("financing-bill-manual-input")).toBeInTheDocument();
+    expect(screen.getByTestId("financing-bill-slider")).toBeInTheDocument();
+    expect(screen.getByTestId("financing-step-1-next")).toBeDisabled();
+    expect(screen.queryByTestId("financing-solution-on-grid")).toBeNull();
+    expect(screen.queryByLabelText(/Pie inicial/i)).toBeNull();
+    expect(screen.queryByLabelText(/Valor estimado del proyecto/i)).toBeNull();
 
     // Hero split: imagen derecha, badge limpio y 3 cifras (10 %, 48, 24)
     const heroImg = container.querySelector<HTMLImageElement>(".sw-fin-hero-img");
@@ -124,12 +123,73 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(container.querySelector(".sw-fin-steps-grid")).toBeNull();
   });
 
-  it("muestra valor neto a pagar en grande, elimina Pie inicial e Interés total del resumen, actualiza cuota, % cubierto y modo transferencia 75/25", () => {
+  it("avanza Paso 1 (con Enter o Siguiente, bloqueado en 0) → Paso 2 (solución sola) → expande formulario completo con animación pop y desbloquea la simulación", () => {
     const { container } = render(<FinanciamientoPage />);
 
-    // Por defecto (calculado en vivo desde precios Super Admin):
+    // Estado inicial vacío: tarjeta izquierda en etapa "bill", derecha en "—" y botón deshabilitado
+    const controlsCard = container.querySelector<HTMLElement>(
+      ".sw-fin-controls-card",
+    );
+    expect(controlsCard).toHaveAttribute("data-wizard-stage", "bill");
+    expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("—");
+    expect(screen.getByTestId("financing-project-amount")).toHaveTextContent(
+      "—",
+    );
+    expect(
+      screen.getByTestId("financing-monthly-installment"),
+    ).toHaveTextContent("—");
+    expect(screen.getByTestId("financing-coverage-pct")).toHaveTextContent("—");
+    expect(screen.getByTestId("financing-pending-checklist")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("financing-cotizador-cta-disabled"),
+    ).toBeDisabled();
+    expect(screen.queryByTestId("financing-cotizador-cta")).toBeNull();
+
+    // Presionar Enter con valor 0 NO avanza al Paso 2
+    const manualInputStep1 = screen.getByTestId("financing-bill-manual-input");
+    const nextBtn = screen.getByTestId("financing-step-1-next");
+    expect(nextBtn).toBeDisabled();
+    fireEvent.keyDown(manualInputStep1, { key: "Enter" });
+    expect(controlsCard).toHaveAttribute("data-wizard-stage", "bill");
+
+    // Paso 1: ingresar gasto manual de $110.000 CLP y avanzar con Enter
+    fireEvent.change(manualInputStep1, { target: { value: "110000" } });
+    expect(manualInputStep1).toHaveValue("110.000");
+    expect(nextBtn).not.toBeDisabled();
+    fireEvent.keyDown(manualInputStep1, { key: "Enter" });
+
+    // Ahora está en Paso 2 (solo la pregunta de solución visible, con precios dinámicos y animación pop)
+    expect(controlsCard).toHaveAttribute("data-wizard-stage", "solution");
+    expect(screen.queryByTestId("financing-bill-manual-input")).toBeNull();
+    expect(screen.queryByLabelText(/Pie inicial/i)).toBeNull();
+    expect(
+      screen.getByTestId("financing-solution-price-on-grid"),
+    ).toHaveTextContent("$5.100.000");
+    expect(
+      screen.getByTestId("financing-solution-price-hibrido").textContent,
+    ).toMatch(/^\$/);
+    expect(
+      screen.getByTestId("financing-solution-price-off-grid").textContent,
+    ).toMatch(/^\$/);
+    expect(screen.getByTestId("financing-solution-on-grid")).toHaveClass(
+      "sw-fin-pop-item",
+    );
+
+    // Aún falta elegir solución -> derecha sigue mostrando "—"
+    expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("—");
+
+    // Paso 2: elegir On-Grid -> expande el formulario completo y desbloquea la simulación
+    fireEvent.click(screen.getByTestId("financing-solution-on-grid"));
+    expect(controlsCard).toHaveAttribute("data-wizard-stage", "expanded");
+    expect(screen.getByTestId("financing-bill-manual-input")).toHaveValue(
+      "110.000",
+    );
+
     // On-Grid ($110.000 Enel -> 6 paneles * $850.000 = $5.100.000), Santander, 48 cuotas, pie 0 %, cuenta $110.000
     // Cuota = $106.250 -> Valor neto = $0 / mes y +$3.750 a favor / mes · 100 % cubierto
+    expect(screen.getByTestId("financing-project-amount")).toHaveTextContent(
+      "$5.100.000 CLP",
+    );
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("$0");
     expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
       "+$3.750 a favor / mes · 100 % cubierto por tus paneles",
@@ -197,6 +257,21 @@ describe("FinanciamientoPage (/financiamiento)", () => {
       "href",
       "/cotizador?sistema=On-Grid&boleta=110000&pago=transferencia&descuento=10",
     );
+
+    // Permite ingreso manual sobre el máximo del slider ($500.000) hasta $1.000.000 y cambio a modo kWh en modo expandido
+    const manualInput = screen.getByTestId("financing-bill-manual-input");
+    fireEvent.change(manualInput, { target: { value: "650000" } });
+    expect(manualInput).toHaveValue("650.000");
+    fireEvent.change(manualInput, { target: { value: "1500000" } });
+    expect(manualInput).toHaveValue("1.000.000");
+
+    fireEvent.click(screen.getByRole("button", { name: /Consumo en kWh/i }));
+    fireEvent.change(manualInput, { target: { value: "500" } });
+    expect(manualInput).toHaveValue("500");
+    expect(screen.getByTestId("financing-bill-equiv").textContent).toContain(
+      "$",
+    );
+
     // Sin origen=cotizador no aparece el segundo botón "Volver al cotizador"
     expect(screen.queryByTestId("financing-back-to-cotizador")).toBeNull();
   });
@@ -212,6 +287,9 @@ describe("FinanciamientoPage (/financiamiento)", () => {
 
     expect(screen.getByTestId("financing-prefill-badge")).toHaveTextContent(
       "Valores cargados desde tu cotización · Sistema Híbrido",
+    );
+    expect(screen.getByTestId("financing-project-amount")).toHaveTextContent(
+      "$6.550.000 CLP",
     );
     // Cuota = Math.round(6.550.000 / 48) = $136.458 -> Neto = $136.458 - $90.000 = $46.458
     expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(

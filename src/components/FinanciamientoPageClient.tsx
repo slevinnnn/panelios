@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -18,6 +19,11 @@ import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { buildCotizadorRuntimePricing } from "@/lib/admin-config-logic";
 import {
+  UTILITY_TARIFFS,
+  convertBillOnSliderInput,
+  type BillMode,
+} from "@/lib/cotizador-logic";
+import {
   FINANCIAMIENTO_FAQS,
   FINANCIAMIENTO_HERO,
   FINANCIAMIENTO_LEGAL_NOTE,
@@ -33,15 +39,15 @@ import {
   DOWN_PAYMENT_MIN_PCT,
   DOWN_PAYMENT_STEP_PCT,
   FINANCING_BANK_OPTIONS,
-  MONTHLY_BILL_MAX_CLP,
-  MONTHLY_BILL_MIN_CLP,
+  MONTHLY_BILL_MANUAL_MAX_CLP,
+  MONTHLY_BILL_SLIDER_MAX_CLP,
   MONTHLY_BILL_STEP_CLP,
-  PROJECT_AMOUNT_MAX_CLP,
-  PROJECT_AMOUNT_MIN_CLP,
-  PROJECT_AMOUNT_STEP_CLP,
+  MONTHLY_KWH_MANUAL_MAX,
+  MONTHLY_KWH_SLIDER_MAX,
+  MONTHLY_KWH_STEP,
   TRANSFER_DISCOUNT_PCT,
   buildCotizadorPlanHref,
-  buildDynamicFinancingPresets,
+  buildFinancingSystemQuotesForBill,
   clampInstallmentsForBank,
   computeFinancingSimulation,
   formatClp,
@@ -108,18 +114,102 @@ function HeroMetricCountUp({
   return <span className="sw-fin-hero-metric-value">{displayText}</span>;
 }
 
+function formatGroupedInteger(value: number): string {
+  const safe = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+  return safe.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function FinancingOdometerAmount({
+  formattedValue,
+  prefersReducedMotion,
+  testId,
+}: {
+  readonly formattedValue: string;
+  readonly prefersReducedMotion: boolean;
+  readonly testId: string;
+}) {
+  const [settled, setSettled] = useState(prefersReducedMotion);
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setSettled(true);
+      return undefined;
+    }
+    setSettled(false);
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setSettled(true);
+      });
+    });
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [prefersReducedMotion]);
+
+  if (prefersReducedMotion) {
+    return (
+      <p className="sw-fin-result-amount" data-testid={testId}>
+        {formattedValue}
+      </p>
+    );
+  }
+
+  const chars = Array.from(formattedValue);
+  return (
+    <p
+      className="sw-fin-result-amount sw-fin-odo-root"
+      data-testid={testId}
+      aria-label={formattedValue}
+    >
+      {chars.map((char, index) => {
+        const isDigit = char >= "0" && char <= "9";
+        // Key estable desde la derecha para que los dígitos roten suave al cambiar de magnitud
+        const keyFromRight = chars.length - index;
+        if (!isDigit) {
+          return (
+            <span
+              key={`sep-${keyFromRight}-${char}`}
+              className="sw-fin-odo-static"
+            >
+              {char}
+            </span>
+          );
+        }
+        const digitVal = settled ? Number(char) : 0;
+        return (
+          <span
+            key={`dig-${keyFromRight}`}
+            className="sw-fin-odo-slot"
+            style={{ "--odo-digit": digitVal } as CSSProperties}
+          >
+            {char}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
+type FinancingWizardStage = "bill" | "solution" | "expanded";
+
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function FinanciamientoPageClient() {
   const baseId = useId();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const platformConfig = usePlatformConfig();
 
-  const systemPresets = useMemo(
-    () =>
-      buildDynamicFinancingPresets(
-        buildCotizadorRuntimePricing(platformConfig),
-      ),
+  const runtimePricing = useMemo(
+    () => buildCotizadorRuntimePricing(platformConfig),
     [platformConfig],
   );
+  const effectiveBuyRate =
+    runtimePricing.tariffs?.Enel?.buyRate ??
+    UTILITY_TARIFFS.Enel.buyRate;
 
   const [heroImgError, setHeroImgError] = useState(false);
   const [aboutImgError, setAboutImgError] = useState(false);
@@ -127,22 +217,19 @@ export function FinanciamientoPageClient() {
   const [paymentMode, setPaymentMode] = useState<FinancingPaymentMode>(
     DEFAULT_FINANCING_STATE.paymentMode,
   );
+  const [billMode, setBillMode] = useState<BillMode>("clp");
+  const [monthlyBillClp, setMonthlyBillClp] = useState<number>(0);
+  const [kwhMonth, setKwhMonth] = useState<number>(0);
   const [systemPresetId, setSystemPresetId] =
-    useState<FinancingSystemPresetId>("on-grid");
+    useState<FinancingSystemPresetId | null>(null);
   const [bankId, setBankId] = useState<FinancingBankId>(
     DEFAULT_FINANCING_STATE.bankId,
   );
   const [installments, setInstallments] = useState<number>(
     DEFAULT_FINANCING_STATE.installments,
   );
-  const [projectAmountClp, setProjectAmountClp] = useState<number>(
-    () => systemPresets[0].projectAmountClp,
-  );
   const [downPaymentPct, setDownPaymentPct] = useState<number>(
     DEFAULT_FINANCING_STATE.downPaymentPct,
-  );
-  const [monthlyBillClp, setMonthlyBillClp] = useState<number>(
-    DEFAULT_FINANCING_STATE.monthlyBillClp,
   );
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     FINANCIAMIENTO_FAQS[0].id,
@@ -150,21 +237,54 @@ export function FinanciamientoPageClient() {
   const [prefilledSystemLabel, setPrefilledSystemLabel] = useState<
     string | null
   >(null);
-  const hasManualAmountEditRef = useRef(false);
+  const [prefilledProjectAmountClp, setPrefilledProjectAmountClp] = useState<
+    number | null
+  >(null);
+  const [wizardStage, setWizardStage] = useState<FinancingWizardStage>("bill");
+  const controlsInnerRef = useRef<HTMLDivElement | null>(null);
+  const [controlsHeight, setControlsHeight] = useState<number | undefined>(
+    undefined,
+  );
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const wasReadyRef = useRef(false);
+
+  useIsomorphicLayoutEffect(() => {
+    const inner = controlsInnerRef.current;
+    if (!inner) return;
+
+    const updateHeight = () => {
+      const nextHeight = Math.round(inner.offsetHeight);
+      if (nextHeight > 0) {
+        setControlsHeight(nextHeight);
+      }
+    };
+
+    updateHeight();
+
+    if (typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [wizardStage, paymentMode, billMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const parsed = parseFinanciamientoSimulatorFromSearch(window.location.search);
     if (!parsed) return;
-    hasManualAmountEditRef.current = true;
     setPaymentMode(parsed.paymentMode);
     setSystemPresetId(parsed.systemPresetId);
     setBankId(parsed.bankId);
     setInstallments(parsed.installments);
     setDownPaymentPct(parsed.downPaymentPct);
-    setProjectAmountClp(parsed.projectAmountClp);
+    setPrefilledProjectAmountClp(parsed.projectAmountClp);
     setMonthlyBillClp(parsed.monthlyBillClp);
+    setKwhMonth(Math.round(parsed.monthlyBillClp / effectiveBuyRate));
     setPrefilledSystemLabel(parsed.system);
+    setWizardStage("expanded");
+    wasReadyRef.current = true;
 
     const scrollTimer = window.setTimeout(() => {
       const simulatorEl = document.getElementById("simulador-financiamiento");
@@ -177,15 +297,36 @@ export function FinanciamientoPageClient() {
     }, 120);
 
     return () => window.clearTimeout(scrollTimer);
-  }, [prefersReducedMotion]);
+  }, [effectiveBuyRate, prefersReducedMotion]);
 
+  const systemQuotes = useMemo(
+    () => buildFinancingSystemQuotesForBill(monthlyBillClp, runtimePricing),
+    [monthlyBillClp, runtimePricing],
+  );
+
+  const selectedQuote = useMemo(
+    () => systemQuotes.find((item) => item.id === systemPresetId) ?? null,
+    [systemQuotes, systemPresetId],
+  );
+
+  const hasBill = monthlyBillClp > 0;
+  const hasSystem = systemPresetId !== null;
+  const isSimulationReady = hasBill && hasSystem;
+
+  // Pulso suave Aqua Splash justo al desbloquear desde "—" hacia el primer resultado real
   useEffect(() => {
-    if (hasManualAmountEditRef.current) return;
-    const active = systemPresets.find((item) => item.id === systemPresetId);
-    if (active) {
-      setProjectAmountClp(active.projectAmountClp);
+    if (isSimulationReady && !wasReadyRef.current && !prefersReducedMotion) {
+      setIsUnlocking(true);
+      const timer = window.setTimeout(() => setIsUnlocking(false), 950);
+      wasReadyRef.current = true;
+      return () => window.clearTimeout(timer);
     }
-  }, [systemPresets, systemPresetId]);
+    wasReadyRef.current = isSimulationReady;
+    return undefined;
+  }, [isSimulationReady, prefersReducedMotion]);
+
+  const activeProjectAmountClp =
+    prefilledProjectAmountClp ?? selectedQuote?.projectAmountClp ?? 0;
 
   const simulation = useMemo(
     () =>
@@ -193,16 +334,22 @@ export function FinanciamientoPageClient() {
         paymentMode,
         bankId,
         installments,
-        projectAmountClp,
+        projectAmountClp:
+          activeProjectAmountClp > 0
+            ? activeProjectAmountClp
+            : DEFAULT_FINANCING_STATE.projectAmountClp,
         downPaymentPct,
-        monthlyBillClp,
+        monthlyBillClp: hasBill
+          ? monthlyBillClp
+          : DEFAULT_FINANCING_STATE.monthlyBillClp,
       }),
     [
       paymentMode,
       bankId,
       installments,
-      projectAmountClp,
+      activeProjectAmountClp,
       downPaymentPct,
+      hasBill,
       monthlyBillClp,
     ],
   );
@@ -210,11 +357,61 @@ export function FinanciamientoPageClient() {
   const cotizadorHref = useMemo(
     () =>
       buildCotizadorPlanHref({
-        systemPresetId,
+        systemPresetId: systemPresetId ?? "on-grid",
         simulation,
       }),
     [systemPresetId, simulation],
   );
+
+  const handleBillSliderChange = (rawValue: number) => {
+    const converted = convertBillOnSliderInput(
+      billMode,
+      rawValue,
+      effectiveBuyRate,
+    );
+    setPrefilledProjectAmountClp(null);
+    setPrefilledSystemLabel(null);
+    setMonthlyBillClp(
+      Math.min(MONTHLY_BILL_MANUAL_MAX_CLP, Math.max(0, converted.billClp)),
+    );
+    setKwhMonth(Math.min(MONTHLY_KWH_MANUAL_MAX, Math.max(0, converted.kwhMonth)));
+  };
+
+  const handleManualBillInputChange = (rawText: string) => {
+    const digitsOnly = rawText.replace(/\D/g, "");
+    setPrefilledProjectAmountClp(null);
+    setPrefilledSystemLabel(null);
+
+    if (!digitsOnly) {
+      setMonthlyBillClp(0);
+      setKwhMonth(0);
+      return;
+    }
+
+    const numeric = Number.parseInt(digitsOnly, 10);
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      setMonthlyBillClp(0);
+      setKwhMonth(0);
+      return;
+    }
+
+    if (billMode === "clp") {
+      const clampedClp = Math.min(MONTHLY_BILL_MANUAL_MAX_CLP, numeric);
+      setMonthlyBillClp(clampedClp);
+      setKwhMonth(Math.round(clampedClp / effectiveBuyRate));
+    } else {
+      const clampedKwh = Math.min(MONTHLY_KWH_MANUAL_MAX, numeric);
+      const converted = convertBillOnSliderInput(
+        "kwh",
+        clampedKwh,
+        effectiveBuyRate,
+      );
+      setKwhMonth(clampedKwh);
+      setMonthlyBillClp(
+        Math.min(MONTHLY_BILL_MANUAL_MAX_CLP, converted.billClp),
+      );
+    }
+  };
 
   const handleSelectBank = (nextBankId: FinancingBankId) => {
     const prevBank = getFinancingBankById(bankId);
@@ -228,14 +425,23 @@ export function FinanciamientoPageClient() {
     );
   };
 
-  const handleSelectPreset = (presetId: FinancingSystemPresetId) => {
-    const preset = systemPresets.find((item) => item.id === presetId);
-    if (!preset) return;
-    hasManualAmountEditRef.current = false;
+  const handleAdvanceFromBill = () => {
+    if (monthlyBillClp <= 0) return;
+    setWizardStage("solution");
+  };
+
+  const handleBillKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && wizardStage === "bill") {
+      event.preventDefault();
+      handleAdvanceFromBill();
+    }
+  };
+
+  const handleSelectSystem = (presetId: FinancingSystemPresetId) => {
+    setPrefilledProjectAmountClp(null);
     setPrefilledSystemLabel(null);
-    setSystemPresetId(preset.id);
-    setProjectAmountClp(preset.projectAmountClp);
-    setMonthlyBillClp(preset.monthlyBillClp);
+    setSystemPresetId(presetId);
+    setWizardStage("expanded");
   };
 
   const handlePlanCardAction = (cardId: PaymentPlanCardId) => {
@@ -578,8 +784,9 @@ export function FinanciamientoPageClient() {
                 variant="text"
                 delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
               >
-                Ajusta el valor del proyecto, tu cuenta de luz actual y el pie
-                inicial para ver cuánto cubren tus paneles cada mes.
+                Ingresa tu gasto mensual de electricidad y elige una solución
+                solar para calcular el valor de tu proyecto y cuánto cubren tus
+                paneles cada mes.
               </ScrollReveal>
               {prefilledSystemLabel ? (
                 <div
@@ -624,223 +831,637 @@ export function FinanciamientoPageClient() {
             variant="card"
             delayMs={SECTION_CASCADE_DELAYS_MS.cards}
           >
-            {/* Columna izquierda: controles */}
-            <div className="sw-fin-controls-card">
-              <div className="sw-fin-field-group">
-                <div className="sw-fin-field-label-row">
-                  <span className="sw-fin-field-label">
-                    Tipo de sistema referencial
-                  </span>
-                </div>
-                <div
-                  className="sw-fin-pill-row"
-                  role="group"
-                  aria-label="Tipo de sistema referencial"
-                >
-                  {systemPresets.map((preset) => {
-                    const isActive = systemPresetId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        className={`sw-fin-choice-btn${isActive ? " is-active" : ""}`}
-                        onClick={() => handleSelectPreset(preset.id)}
-                      >
-                        <span className="sw-fin-choice-title">
-                          {preset.label}
-                        </span>
-                        <span className="sw-fin-choice-sub">
-                          {formatClp(preset.projectAmountClp)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            {/* Columna izquierda: 2 pasos compactos y expansión suave con animación pop */}
+            <div
+              className="sw-fin-controls-card"
+              data-wizard-stage={wizardStage}
+              style={
+                controlsHeight !== undefined
+                  ? { height: `${controlsHeight}px` }
+                  : undefined
+              }
+            >
+              <div ref={controlsInnerRef} className="sw-fin-controls-inner">
+                {wizardStage === "bill" ? (
+                  <form
+                    key="stage-bill"
+                    className="sw-fin-step-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAdvanceFromBill();
+                    }}
+                  >
+                    <div className="sw-fin-field-group">
+                      <div className="sw-fin-field-label-row">
+                        <div className="sw-fin-step-heading">
+                          <span
+                            className={`sw-fin-step-badge${hasBill ? " is-done" : ""}`}
+                            aria-hidden="true"
+                            data-testid="financing-step-1-badge"
+                          >
+                            {hasBill ? (
+                              <Check size={14} strokeWidth={2.6} />
+                            ) : (
+                              "1"
+                            )}
+                          </span>
+                          <label
+                            htmlFor={`${baseId}-bill-manual`}
+                            className="sw-fin-field-label"
+                          >
+                            ¿Cuál es tu gasto mensual de electricidad?
+                          </label>
+                        </div>
+                      </div>
 
-              {paymentMode === "cuotas" ? (
-                <>
-                  <div className="sw-fin-field-group">
-                    <div className="sw-fin-field-label-row">
-                      <span className="sw-fin-field-label">
-                        Tarjeta de crédito
-                      </span>
+                      <div className="sw-fin-bill-card">
+                        <div
+                          className="sw-fin-bill-mode-pills"
+                          role="group"
+                          aria-label="Unidad para ingresar tu consumo eléctrico"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={billMode === "clp"}
+                            className={`sw-fin-bill-mode-pill${billMode === "clp" ? " is-active" : ""}`}
+                            onClick={() => setBillMode("clp")}
+                          >
+                            Cuenta en $ pesos
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={billMode === "kwh"}
+                            className={`sw-fin-bill-mode-pill${billMode === "kwh" ? " is-active" : ""}`}
+                            onClick={() => setBillMode("kwh")}
+                          >
+                            Consumo en kWh
+                          </button>
+                        </div>
+
+                        <div className="sw-fin-bill-input-row">
+                          <div className="sw-fin-bill-input-box">
+                            {billMode === "clp" ? (
+                              <span
+                                className="sw-fin-bill-prefix"
+                                aria-hidden="true"
+                              >
+                                $
+                              </span>
+                            ) : null}
+                            <input
+                              id={`${baseId}-bill-manual`}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              className="sw-fin-bill-input"
+                              data-testid="financing-bill-manual-input"
+                              placeholder="0"
+                              aria-label={
+                                billMode === "clp"
+                                  ? "Gasto mensual de electricidad en pesos chilenos"
+                                  : "Consumo mensual de electricidad en kWh"
+                              }
+                              value={
+                                billMode === "clp"
+                                  ? monthlyBillClp > 0
+                                    ? formatGroupedInteger(monthlyBillClp)
+                                    : ""
+                                  : kwhMonth > 0
+                                    ? formatGroupedInteger(kwhMonth)
+                                    : ""
+                              }
+                              onChange={(e) =>
+                                handleManualBillInputChange(e.target.value)
+                              }
+                              onKeyDown={handleBillKeyDown}
+                            />
+                            <span className="sw-fin-bill-unit">
+                              {billMode === "clp" ? "/ mes" : "kWh / mes"}
+                            </span>
+                          </div>
+
+                          <span
+                            className="sw-fin-bill-equiv"
+                            data-testid="financing-bill-equiv"
+                          >
+                            {hasBill
+                              ? billMode === "clp"
+                                ? `≈ ${formatGroupedInteger(kwhMonth)} kWh / mes`
+                                : `≈ ${formatClp(monthlyBillClp)} / mes`
+                              : "Escribe un monto o mueve el deslizador"}
+                          </span>
+                        </div>
+
+                        <input
+                          id={`${baseId}-monthly-bill`}
+                          type="range"
+                          className="sw-fin-range"
+                          data-testid="financing-bill-slider"
+                          aria-label={
+                            billMode === "clp"
+                              ? "Deslizador de gasto mensual de electricidad en CLP"
+                              : "Deslizador de consumo mensual de electricidad en kWh"
+                          }
+                          min={0}
+                          max={
+                            billMode === "clp"
+                              ? MONTHLY_BILL_SLIDER_MAX_CLP
+                              : MONTHLY_KWH_SLIDER_MAX
+                          }
+                          step={
+                            billMode === "clp"
+                              ? MONTHLY_BILL_STEP_CLP
+                              : MONTHLY_KWH_STEP
+                          }
+                          value={
+                            billMode === "clp"
+                              ? Math.min(
+                                  monthlyBillClp,
+                                  MONTHLY_BILL_SLIDER_MAX_CLP,
+                                )
+                              : Math.min(kwhMonth, MONTHLY_KWH_SLIDER_MAX)
+                          }
+                          onChange={(e) =>
+                            handleBillSliderChange(Number(e.target.value))
+                          }
+                          onKeyDown={handleBillKeyDown}
+                        />
+
+                        <div className="sw-fin-range-bounds">
+                          <span>{billMode === "clp" ? "$0" : "0 kWh"}</span>
+                          <span>
+                            {billMode === "clp"
+                              ? `${formatClp(MONTHLY_BILL_SLIDER_MAX_CLP)} / mes`
+                              : `${formatGroupedInteger(MONTHLY_KWH_SLIDER_MAX)} kWh / mes`}
+                          </span>
+                        </div>
+
+                        <p className="sw-fin-field-hint">
+                          {billMode === "clp"
+                            ? `También puedes ingresar manualmente hasta ${formatClp(MONTHLY_BILL_MANUAL_MAX_CLP)} / mes.`
+                            : `También puedes ingresar manualmente hasta ${formatGroupedInteger(MONTHLY_KWH_MANUAL_MAX)} kWh / mes.`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="sw-fin-step-footer">
+                      <button
+                        type="submit"
+                        disabled={!hasBill}
+                        aria-disabled={!hasBill}
+                        className="sw-fin-step-next-btn"
+                        data-testid="financing-step-1-next"
+                      >
+                        <span>Siguiente</span>
+                        <ArrowRight
+                          size={16}
+                          strokeWidth={2.2}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {hasBill ? (
+                        <span className="sw-fin-step-enter-hint">
+                          o presiona Enter
+                        </span>
+                      ) : null}
+                    </div>
+                  </form>
+                ) : wizardStage === "solution" ? (
+                  <div key="stage-solution" className="sw-fin-field-group">
+                    <div
+                      className="sw-fin-field-label-row sw-fin-pop-item"
+                      style={{ "--pop-index": 0 } as CSSProperties}
+                    >
+                      <div className="sw-fin-step-heading">
+                        <span
+                          className={`sw-fin-step-badge${hasSystem ? " is-done" : ""}`}
+                          aria-hidden="true"
+                          data-testid="financing-step-2-badge"
+                        >
+                          {hasSystem ? (
+                            <Check size={14} strokeWidth={2.6} />
+                          ) : (
+                            "2"
+                          )}
+                        </span>
+                        <span className="sw-fin-field-label">
+                          ¿Qué solución solar prefieres?
+                        </span>
+                      </div>
                     </div>
                     <div
                       className="sw-fin-pill-row"
                       role="group"
-                      aria-label="Banco de la tarjeta de crédito"
+                      aria-label="¿Qué solución solar prefieres?"
                     >
-                      {FINANCING_BANK_OPTIONS.map((bankOption) => {
-                        const isActive = bankId === bankOption.id;
+                      {systemQuotes.map((quote, index) => {
+                        const isActive = systemPresetId === quote.id;
                         return (
                           <button
-                            key={bankOption.id}
+                            key={quote.id}
                             type="button"
                             aria-pressed={isActive}
-                            className={`sw-fin-choice-btn${isActive ? " is-active" : ""}`}
-                            onClick={() => handleSelectBank(bankOption.id)}
+                            data-testid={`financing-solution-${quote.id}`}
+                            className={`sw-fin-choice-btn sw-fin-pop-item${isActive ? " is-active" : ""}`}
+                            style={{ "--pop-index": index + 1 } as CSSProperties}
+                            onClick={() => handleSelectSystem(quote.id)}
                           >
                             <span className="sw-fin-choice-title">
-                              {bankOption.shortName}
+                              {quote.label}
                             </span>
-                            <span className="sw-fin-choice-sub">
-                              Hasta {bankOption.maxInstallments} cuotas
+                            <span
+                              className="sw-fin-choice-sub"
+                              data-testid={`financing-solution-price-${quote.id}`}
+                            >
+                              {formatClp(quote.projectAmountClp)}
+                            </span>
+                            <span className="sw-fin-choice-panels">
+                              {quote.panels} paneles
                             </span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
-
-                  <div className="sw-fin-field-group">
-                    <div className="sw-fin-field-label-row">
-                      <span className="sw-fin-field-label">
-                        Número de cuotas sin interés
-                      </span>
-                      <span className="sw-fin-field-value">
-                        {simulation.installments} cuotas · 0 % interés
-                      </span>
-                    </div>
+                ) : (
+                  <div key="stage-expanded" className="sw-fin-step-form">
+                    {/* Paso 1: Gasto mensual editable */}
                     <div
-                      className="sw-fin-pill-row sw-fin-pill-row--installments"
-                      role="group"
-                      aria-label="Número de cuotas sin interés"
+                      className="sw-fin-field-group sw-fin-pop-item"
+                      style={{ "--pop-index": 0 } as CSSProperties}
                     >
-                      {simulation.bank.installmentOptions.map((option) => {
-                        const isActive = simulation.installments === option;
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            aria-pressed={isActive}
-                            className={`sw-fin-choice-btn sw-fin-choice-btn--center${isActive ? " is-active" : ""}`}
-                            onClick={() => setInstallments(option)}
+                      <div className="sw-fin-field-label-row">
+                        <div className="sw-fin-step-heading">
+                          <span
+                            className={`sw-fin-step-badge${hasBill ? " is-done" : ""}`}
+                            aria-hidden="true"
+                            data-testid="financing-step-1-badge"
                           >
-                            <span className="sw-fin-choice-title">
-                              {option}
-                            </span>
-                            <span className="sw-fin-choice-sub">cuotas</span>
+                            {hasBill ? (
+                              <Check size={14} strokeWidth={2.6} />
+                            ) : (
+                              "1"
+                            )}
+                          </span>
+                          <label
+                            htmlFor={`${baseId}-bill-manual`}
+                            className="sw-fin-field-label"
+                          >
+                            ¿Cuál es tu gasto mensual de electricidad?
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="sw-fin-bill-card">
+                        <div
+                          className="sw-fin-bill-mode-pills"
+                          role="group"
+                          aria-label="Unidad para ingresar tu consumo eléctrico"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={billMode === "clp"}
+                            className={`sw-fin-bill-mode-pill${billMode === "clp" ? " is-active" : ""}`}
+                            onClick={() => setBillMode("clp")}
+                          >
+                            Cuenta en $ pesos
                           </button>
-                        );
-                      })}
+                          <button
+                            type="button"
+                            aria-pressed={billMode === "kwh"}
+                            className={`sw-fin-bill-mode-pill${billMode === "kwh" ? " is-active" : ""}`}
+                            onClick={() => setBillMode("kwh")}
+                          >
+                            Consumo en kWh
+                          </button>
+                        </div>
+
+                        <div className="sw-fin-bill-input-row">
+                          <div className="sw-fin-bill-input-box">
+                            {billMode === "clp" ? (
+                              <span
+                                className="sw-fin-bill-prefix"
+                                aria-hidden="true"
+                              >
+                                $
+                              </span>
+                            ) : null}
+                            <input
+                              id={`${baseId}-bill-manual`}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              className="sw-fin-bill-input"
+                              data-testid="financing-bill-manual-input"
+                              placeholder="0"
+                              aria-label={
+                                billMode === "clp"
+                                  ? "Gasto mensual de electricidad en pesos chilenos"
+                                  : "Consumo mensual de electricidad en kWh"
+                              }
+                              value={
+                                billMode === "clp"
+                                  ? monthlyBillClp > 0
+                                    ? formatGroupedInteger(monthlyBillClp)
+                                    : ""
+                                  : kwhMonth > 0
+                                    ? formatGroupedInteger(kwhMonth)
+                                    : ""
+                              }
+                              onChange={(e) =>
+                                handleManualBillInputChange(e.target.value)
+                              }
+                            />
+                            <span className="sw-fin-bill-unit">
+                              {billMode === "clp" ? "/ mes" : "kWh / mes"}
+                            </span>
+                          </div>
+
+                          <span
+                            className="sw-fin-bill-equiv"
+                            data-testid="financing-bill-equiv"
+                          >
+                            {hasBill
+                              ? billMode === "clp"
+                                ? `≈ ${formatGroupedInteger(kwhMonth)} kWh / mes`
+                                : `≈ ${formatClp(monthlyBillClp)} / mes`
+                              : "Escribe un monto o mueve el deslizador"}
+                          </span>
+                        </div>
+
+                        <input
+                          id={`${baseId}-monthly-bill`}
+                          type="range"
+                          className="sw-fin-range"
+                          data-testid="financing-bill-slider"
+                          aria-label={
+                            billMode === "clp"
+                              ? "Deslizador de gasto mensual de electricidad en CLP"
+                              : "Deslizador de consumo mensual de electricidad en kWh"
+                          }
+                          min={0}
+                          max={
+                            billMode === "clp"
+                              ? MONTHLY_BILL_SLIDER_MAX_CLP
+                              : MONTHLY_KWH_SLIDER_MAX
+                          }
+                          step={
+                            billMode === "clp"
+                              ? MONTHLY_BILL_STEP_CLP
+                              : MONTHLY_KWH_STEP
+                          }
+                          value={
+                            billMode === "clp"
+                              ? Math.min(
+                                  monthlyBillClp,
+                                  MONTHLY_BILL_SLIDER_MAX_CLP,
+                                )
+                              : Math.min(kwhMonth, MONTHLY_KWH_SLIDER_MAX)
+                          }
+                          onChange={(e) =>
+                            handleBillSliderChange(Number(e.target.value))
+                          }
+                        />
+
+                        <div className="sw-fin-range-bounds">
+                          <span>{billMode === "clp" ? "$0" : "0 kWh"}</span>
+                          <span>
+                            {billMode === "clp"
+                              ? `${formatClp(MONTHLY_BILL_SLIDER_MAX_CLP)} / mes`
+                              : `${formatGroupedInteger(MONTHLY_KWH_SLIDER_MAX)} kWh / mes`}
+                          </span>
+                        </div>
+
+                        <p className="sw-fin-field-hint">
+                          {billMode === "clp"
+                            ? `También puedes ingresar manualmente hasta ${formatClp(MONTHLY_BILL_MANUAL_MAX_CLP)} / mes.`
+                            : `También puedes ingresar manualmente hasta ${formatGroupedInteger(MONTHLY_KWH_MANUAL_MAX)} kWh / mes.`}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </>
-              ) : (
-                <div className="sw-fin-transfer-callout">
-                  <strong>Transferencia 75 % / 25 % con 10 % de descuento:</strong>{" "}
-                  pagas el 75 % ({formatClp(simulation.transferFirstMilestoneClp)})
-                  al iniciar la instalación y el 25 % restante (
-                  {formatClp(simulation.transferSecondMilestoneClp)}) al
-                  finalizarla, ahorrando{" "}
-                  <strong>{formatClp(simulation.transferDiscountClp)}</strong>{" "}
-                  de forma inmediata.
-                </div>
-              )}
 
-              <div className="sw-fin-field-group">
-                <div className="sw-fin-field-label-row">
-                  <label
-                    htmlFor={`${baseId}-project-amount`}
-                    className="sw-fin-field-label"
-                  >
-                    Valor estimado del proyecto
-                  </label>
-                  <span className="sw-fin-field-value">
-                    {formatClp(simulation.projectAmountClp)} CLP
-                  </span>
-                </div>
-                <input
-                  id={`${baseId}-project-amount`}
-                  type="range"
-                  className="sw-fin-range"
-                  min={PROJECT_AMOUNT_MIN_CLP}
-                  max={PROJECT_AMOUNT_MAX_CLP}
-                  step={PROJECT_AMOUNT_STEP_CLP}
-                  value={projectAmountClp}
-                  onChange={(e) => {
-                    hasManualAmountEditRef.current = true;
-                    setProjectAmountClp(Number(e.target.value));
-                  }}
-                />
-                <div className="sw-fin-range-bounds">
-                  <span>{formatClp(PROJECT_AMOUNT_MIN_CLP)}</span>
-                  <span>{formatClp(PROJECT_AMOUNT_MAX_CLP)}</span>
-                </div>
-              </div>
-
-              <div className="sw-fin-field-group">
-                <div className="sw-fin-field-label-row">
-                  <label
-                    htmlFor={`${baseId}-monthly-bill`}
-                    className="sw-fin-field-label"
-                  >
-                    Tu cuenta de luz mensual actual
-                  </label>
-                  <span className="sw-fin-field-value">
-                    {formatClp(simulation.monthlyBillClp)} / mes
-                  </span>
-                </div>
-                <input
-                  id={`${baseId}-monthly-bill`}
-                  type="range"
-                  className="sw-fin-range"
-                  min={MONTHLY_BILL_MIN_CLP}
-                  max={MONTHLY_BILL_MAX_CLP}
-                  step={MONTHLY_BILL_STEP_CLP}
-                  value={monthlyBillClp}
-                  onChange={(e) => setMonthlyBillClp(Number(e.target.value))}
-                />
-                <div className="sw-fin-range-bounds">
-                  <span>{formatClp(MONTHLY_BILL_MIN_CLP)}</span>
-                  <span>{formatClp(MONTHLY_BILL_MAX_CLP)}</span>
-                </div>
-              </div>
-
-              {paymentMode === "cuotas" && (
-                <div className="sw-fin-field-group">
-                  <div className="sw-fin-field-label-row">
-                    <label
-                      htmlFor={`${baseId}-down-payment`}
-                      className="sw-fin-field-label"
+                    {/* Paso 2: Solución preferida con precio dinámico */}
+                    <div
+                      className="sw-fin-field-group sw-fin-pop-item"
+                      style={{ "--pop-index": 1 } as CSSProperties}
                     >
-                      Pie inicial (opcional)
-                    </label>
-                    <span
-                      className="sw-fin-field-value"
-                      data-testid="financing-down-payment-readout"
-                    >
-                      {simulation.downPaymentPct} % (
-                      {formatClp(simulation.downPaymentClp)})
-                    </span>
+                      <div className="sw-fin-field-label-row">
+                        <div className="sw-fin-step-heading">
+                          <span
+                            className={`sw-fin-step-badge${hasSystem ? " is-done" : ""}`}
+                            aria-hidden="true"
+                            data-testid="financing-step-2-badge"
+                          >
+                            {hasSystem ? (
+                              <Check size={14} strokeWidth={2.6} />
+                            ) : (
+                              "2"
+                            )}
+                          </span>
+                          <span className="sw-fin-field-label">
+                            ¿Qué solución solar prefieres?
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        className="sw-fin-pill-row"
+                        role="group"
+                        aria-label="¿Qué solución solar prefieres?"
+                      >
+                        {systemQuotes.map((quote) => {
+                          const isActive = systemPresetId === quote.id;
+                          return (
+                            <button
+                              key={quote.id}
+                              type="button"
+                              aria-pressed={isActive}
+                              data-testid={`financing-solution-${quote.id}`}
+                              className={`sw-fin-choice-btn${isActive ? " is-active" : ""}`}
+                              onClick={() => handleSelectSystem(quote.id)}
+                            >
+                              <span className="sw-fin-choice-title">
+                                {quote.label}
+                              </span>
+                              <span
+                                className="sw-fin-choice-sub"
+                                data-testid={`financing-solution-price-${quote.id}`}
+                              >
+                                {hasBill
+                                  ? formatClp(quote.projectAmountClp)
+                                  : "Ingresa tu gasto"}
+                              </span>
+                              <span className="sw-fin-choice-panels">
+                                {hasBill
+                                  ? `${quote.panels} paneles`
+                                  : "Precio estimado"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {paymentMode === "cuotas" ? (
+                      <>
+                        <div
+                          className="sw-fin-field-group sw-fin-pop-item"
+                          style={{ "--pop-index": 2 } as CSSProperties}
+                        >
+                          <div className="sw-fin-field-label-row">
+                            <span className="sw-fin-field-label">
+                              Tarjeta de crédito
+                            </span>
+                          </div>
+                          <div
+                            className="sw-fin-pill-row"
+                            role="group"
+                            aria-label="Banco de la tarjeta de crédito"
+                          >
+                            {FINANCING_BANK_OPTIONS.map((bankOption) => {
+                              const isActive = bankId === bankOption.id;
+                              return (
+                                <button
+                                  key={bankOption.id}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  className={`sw-fin-choice-btn${isActive ? " is-active" : ""}`}
+                                  onClick={() =>
+                                    handleSelectBank(bankOption.id)
+                                  }
+                                >
+                                  <span className="sw-fin-choice-title">
+                                    {bankOption.shortName}
+                                  </span>
+                                  <span className="sw-fin-choice-sub">
+                                    Hasta {bankOption.maxInstallments} cuotas
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div
+                          className="sw-fin-field-group sw-fin-pop-item"
+                          style={{ "--pop-index": 3 } as CSSProperties}
+                        >
+                          <div className="sw-fin-field-label-row">
+                            <span className="sw-fin-field-label">
+                              Número de cuotas sin interés
+                            </span>
+                            <span className="sw-fin-field-value">
+                              {simulation.installments} cuotas · 0 % interés
+                            </span>
+                          </div>
+                          <div
+                            className="sw-fin-pill-row sw-fin-pill-row--installments"
+                            role="group"
+                            aria-label="Número de cuotas sin interés"
+                          >
+                            {simulation.bank.installmentOptions.map(
+                              (option) => {
+                                const isActive =
+                                  simulation.installments === option;
+                                return (
+                                  <button
+                                    key={option}
+                                    type="button"
+                                    aria-pressed={isActive}
+                                    className={`sw-fin-choice-btn sw-fin-choice-btn--center${isActive ? " is-active" : ""}`}
+                                    onClick={() => setInstallments(option)}
+                                  >
+                                    <span className="sw-fin-choice-title">
+                                      {option}
+                                    </span>
+                                    <span className="sw-fin-choice-sub">
+                                      cuotas
+                                    </span>
+                                  </button>
+                                );
+                              },
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          className="sw-fin-field-group sw-fin-pop-item"
+                          style={{ "--pop-index": 4 } as CSSProperties}
+                        >
+                          <div className="sw-fin-field-label-row">
+                            <label
+                              htmlFor={`${baseId}-down-payment`}
+                              className="sw-fin-field-label"
+                            >
+                              Pie inicial (opcional)
+                            </label>
+                            <span
+                              className="sw-fin-field-value"
+                              data-testid="financing-down-payment-readout"
+                            >
+                              {isSimulationReady
+                                ? `${simulation.downPaymentPct} % (${formatClp(simulation.downPaymentClp)})`
+                                : `${downPaymentPct} % (—)`}
+                            </span>
+                          </div>
+                          <input
+                            id={`${baseId}-down-payment`}
+                            type="range"
+                            className="sw-fin-range"
+                            min={DOWN_PAYMENT_MIN_PCT}
+                            max={DOWN_PAYMENT_MAX_PCT}
+                            step={DOWN_PAYMENT_STEP_PCT}
+                            value={downPaymentPct}
+                            onChange={(e) =>
+                              setDownPaymentPct(Number(e.target.value))
+                            }
+                          />
+                          <div className="sw-fin-range-bounds">
+                            <span>0 % (sin pie)</span>
+                            <span>50 % (pago mixto)</span>
+                          </div>
+                          <p className="sw-fin-field-hint">
+                            Útil para bajar tu cuota mensual o ajustar el saldo
+                            al cupo disponible de tu tarjeta de crédito.
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        className="sw-fin-transfer-callout sw-fin-pop-item"
+                        style={{ "--pop-index": 2 } as CSSProperties}
+                      >
+                        <strong>
+                          Transferencia 75 % / 25 % con 10 % de descuento:
+                        </strong>{" "}
+                        {isSimulationReady ? (
+                          <>
+                            pagas el 75 % (
+                            {formatClp(simulation.transferFirstMilestoneClp)})
+                            al iniciar la instalación y el 25 % restante (
+                            {formatClp(simulation.transferSecondMilestoneClp)})
+                            al finalizarla, ahorrando{" "}
+                            <strong>
+                              {formatClp(simulation.transferDiscountClp)}
+                            </strong>{" "}
+                            de forma inmediata.
+                          </>
+                        ) : (
+                          <>
+                            ingresa tu gasto mensual y elige tu solución solar
+                            para ver tus hitos 75 % / 25 % y tu ahorro directo
+                            del {TRANSFER_DISCOUNT_PCT} %.
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <input
-                    id={`${baseId}-down-payment`}
-                    type="range"
-                    className="sw-fin-range"
-                    min={DOWN_PAYMENT_MIN_PCT}
-                    max={DOWN_PAYMENT_MAX_PCT}
-                    step={DOWN_PAYMENT_STEP_PCT}
-                    value={downPaymentPct}
-                    onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                  />
-                  <div className="sw-fin-range-bounds">
-                    <span>0 % (sin pie)</span>
-                    <span>50 % (pago mixto)</span>
-                  </div>
-                  <p className="sw-fin-field-hint">
-                    Útil para bajar tu cuota mensual o ajustar el saldo al cupo
-                    disponible de tu tarjeta de crédito.
-                  </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            {/* Columna derecha: resumen con Valor neto a pagar en grande */}
+            {/* Columna derecha: resumen con Valor neto a pagar y odómetro */}
             <aside
-              className="sw-fin-result-card"
+              className={`sw-fin-result-card${isUnlocking ? " is-unlocking" : ""}`}
               aria-live="polite"
               aria-label="Resultado de tu simulación financiera"
             >
@@ -870,25 +1491,72 @@ export function FinanciamientoPageClient() {
                       Valor neto a pagar al mes (cuota menos tu ahorro en luz)
                     </p>
                     <div className="sw-fin-result-amount-row">
-                      <p
-                        className="sw-fin-result-amount"
-                        data-testid="financing-net-payable"
-                      >
-                        {formatClp(simulation.netMonthlyPayableClp)}
-                      </p>
+                      {isSimulationReady ? (
+                        <FinancingOdometerAmount
+                          formattedValue={formatClp(
+                            simulation.netMonthlyPayableClp,
+                          )}
+                          prefersReducedMotion={prefersReducedMotion}
+                          testId="financing-net-payable"
+                        />
+                      ) : (
+                        <p
+                          className="sw-fin-result-amount sw-fin-result-amount--pending"
+                          data-testid="financing-net-payable"
+                        >
+                          —
+                        </p>
+                      )}
                       <span className="sw-fin-result-unit">/ mes</span>
                     </div>
-                    <span
-                      className="sw-fin-coverage-callout"
-                      data-testid="financing-coverage-badge"
-                    >
-                      {coverageBadgeText}
-                    </span>
-                    <p className="sw-fin-result-formula">
-                      Cuota {formatClp(simulation.monthlyInstallmentClp)} −
-                      ahorro solar{" "}
-                      {formatClp(simulation.estimatedMonthlySavingsClp)}
-                    </p>
+
+                    {isSimulationReady ? (
+                      <>
+                        <span
+                          className="sw-fin-coverage-callout"
+                          data-testid="financing-coverage-badge"
+                        >
+                          {coverageBadgeText}
+                        </span>
+                        <p className="sw-fin-result-formula">
+                          Cuota {formatClp(simulation.monthlyInstallmentClp)} −
+                          ahorro solar{" "}
+                          {formatClp(simulation.estimatedMonthlySavingsClp)}
+                        </p>
+                      </>
+                    ) : (
+                      <div
+                        className="sw-fin-pending-checklist"
+                        data-testid="financing-pending-checklist"
+                      >
+                        <span
+                          className={`sw-fin-pending-pill${hasBill ? " is-done" : ""}`}
+                        >
+                          {hasBill ? (
+                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                          ) : (
+                            <span
+                              className="sw-fin-pending-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Ingresa tu gasto mensual</span>
+                        </span>
+                        <span
+                          className={`sw-fin-pending-pill${hasSystem ? " is-done" : ""}`}
+                        >
+                          {hasSystem ? (
+                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                          ) : (
+                            <span
+                              className="sw-fin-pending-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Elige una solución solar</span>
+                        </span>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <>
@@ -896,25 +1564,95 @@ export function FinanciamientoPageClient() {
                       Total final con {TRANSFER_DISCOUNT_PCT} % de descuento
                     </p>
                     <div className="sw-fin-result-amount-row">
-                      <p
-                        className="sw-fin-result-amount"
-                        data-testid="financing-transfer-total"
-                      >
-                        {formatClp(simulation.transferFinalTotalClp)}
-                      </p>
+                      {isSimulationReady ? (
+                        <FinancingOdometerAmount
+                          formattedValue={formatClp(
+                            simulation.transferFinalTotalClp,
+                          )}
+                          prefersReducedMotion={prefersReducedMotion}
+                          testId="financing-transfer-total"
+                        />
+                      ) : (
+                        <p
+                          className="sw-fin-result-amount sw-fin-result-amount--pending"
+                          data-testid="financing-transfer-total"
+                        >
+                          —
+                        </p>
+                      )}
                       <span className="sw-fin-result-unit">CLP</span>
                     </div>
-                    <span className="sw-fin-coverage-callout">
-                      Ahorras {formatClp(simulation.transferDiscountClp)} directo
-                      ({TRANSFER_DISCOUNT_PCT} % dcto.)
-                    </span>
+
+                    {isSimulationReady ? (
+                      <span className="sw-fin-coverage-callout">
+                        Ahorras {formatClp(simulation.transferDiscountClp)}{" "}
+                        directo ({TRANSFER_DISCOUNT_PCT} % dcto.)
+                      </span>
+                    ) : (
+                      <div
+                        className="sw-fin-pending-checklist"
+                        data-testid="financing-pending-checklist"
+                      >
+                        <span
+                          className={`sw-fin-pending-pill${hasBill ? " is-done" : ""}`}
+                        >
+                          {hasBill ? (
+                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                          ) : (
+                            <span
+                              className="sw-fin-pending-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Ingresa tu gasto mensual</span>
+                        </span>
+                        <span
+                          className={`sw-fin-pending-pill${hasSystem ? " is-done" : ""}`}
+                        >
+                          {hasSystem ? (
+                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                          ) : (
+                            <span
+                              className="sw-fin-pending-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Elige una solución solar</span>
+                        </span>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
 
-              {/* Desglose limpio (sin Pie inicial ni Interés total en cuotas) */}
+              {/* Desglose armónico encabezado por el Valor estimado del proyecto */}
               {paymentMode === "cuotas" ? (
                 <div className="sw-fin-breakdown">
+                  <div className="sw-fin-breakdown-item sw-fin-breakdown-item--full">
+                    <div className="sw-fin-breakdown-head-row">
+                      <span className="sw-fin-breakdown-key">
+                        Valor estimado del proyecto
+                      </span>
+                      {isSimulationReady ? (
+                        <span className="sw-fin-breakdown-meta">
+                          {prefilledProjectAmountClp !== null &&
+                          prefilledSystemLabel
+                            ? `Sistema ${prefilledSystemLabel}`
+                            : selectedQuote
+                              ? `${selectedQuote.label} · ${selectedQuote.panels} paneles`
+                              : ""}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span
+                      className="sw-fin-breakdown-val"
+                      data-testid="financing-project-amount"
+                    >
+                      {isSimulationReady
+                        ? `${formatClp(simulation.projectAmountClp)} CLP`
+                        : "—"}
+                    </span>
+                  </div>
                   <div className="sw-fin-breakdown-item">
                     <span className="sw-fin-breakdown-key">
                       Cuota mensual a pagar
@@ -923,7 +1661,9 @@ export function FinanciamientoPageClient() {
                       className="sw-fin-breakdown-val"
                       data-testid="financing-monthly-installment"
                     >
-                      {formatClp(simulation.monthlyInstallmentClp)} / mes
+                      {isSimulationReady
+                        ? `${formatClp(simulation.monthlyInstallmentClp)} / mes`
+                        : "—"}
                     </span>
                   </div>
                   <div className="sw-fin-breakdown-item">
@@ -931,18 +1671,47 @@ export function FinanciamientoPageClient() {
                       Ahorro estimado en luz
                     </span>
                     <span className="sw-fin-breakdown-val sw-fin-breakdown-val--accent">
-                      {formatClp(simulation.estimatedMonthlySavingsClp)} / mes
+                      {isSimulationReady
+                        ? `${formatClp(simulation.estimatedMonthlySavingsClp)} / mes`
+                        : "—"}
                     </span>
                   </div>
                 </div>
               ) : (
                 <div className="sw-fin-breakdown">
+                  <div className="sw-fin-breakdown-item sw-fin-breakdown-item--full">
+                    <div className="sw-fin-breakdown-head-row">
+                      <span className="sw-fin-breakdown-key">
+                        Valor estimado del proyecto
+                      </span>
+                      {isSimulationReady ? (
+                        <span className="sw-fin-breakdown-meta">
+                          {prefilledProjectAmountClp !== null &&
+                          prefilledSystemLabel
+                            ? `Sistema ${prefilledSystemLabel}`
+                            : selectedQuote
+                              ? `${selectedQuote.label} · ${selectedQuote.panels} paneles`
+                              : ""}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span
+                      className="sw-fin-breakdown-val"
+                      data-testid="financing-project-amount"
+                    >
+                      {isSimulationReady
+                        ? `${formatClp(simulation.projectAmountClp)} CLP`
+                        : "—"}
+                    </span>
+                  </div>
                   <div className="sw-fin-breakdown-item">
                     <span className="sw-fin-breakdown-key">
                       75 % al iniciar
                     </span>
                     <span className="sw-fin-breakdown-val">
-                      {formatClp(simulation.transferFirstMilestoneClp)}
+                      {isSimulationReady
+                        ? formatClp(simulation.transferFirstMilestoneClp)
+                        : "—"}
                     </span>
                   </div>
                   <div className="sw-fin-breakdown-item">
@@ -950,7 +1719,9 @@ export function FinanciamientoPageClient() {
                       25 % al finalizar
                     </span>
                     <span className="sw-fin-breakdown-val">
-                      {formatClp(simulation.transferSecondMilestoneClp)}
+                      {isSimulationReady
+                        ? formatClp(simulation.transferSecondMilestoneClp)
+                        : "—"}
                     </span>
                   </div>
                   <div className="sw-fin-breakdown-item">
@@ -958,7 +1729,9 @@ export function FinanciamientoPageClient() {
                       Ahorro solar anual
                     </span>
                     <span className="sw-fin-breakdown-val">
-                      {formatClp(simulation.annualSavingsClp)} / año
+                      {isSimulationReady
+                        ? `${formatClp(simulation.annualSavingsClp)} / año`
+                        : "—"}
                     </span>
                   </div>
                   <div className="sw-fin-breakdown-item">
@@ -966,7 +1739,9 @@ export function FinanciamientoPageClient() {
                       Retorno estimado
                     </span>
                     <span className="sw-fin-breakdown-val sw-fin-breakdown-val--accent">
-                      ~{simulation.transferPaybackYears} años
+                      {isSimulationReady
+                        ? `~${simulation.transferPaybackYears} años`
+                        : "—"}
                     </span>
                   </div>
                 </div>
@@ -984,9 +1759,11 @@ export function FinanciamientoPageClient() {
                     className="sw-fin-selfpay-pct"
                     data-testid="financing-coverage-pct"
                   >
-                    {paymentMode === "cuotas"
-                      ? `${simulation.savingsCoveragePct} %`
-                      : `~${simulation.transferPaybackYears} años`}
+                    {!isSimulationReady
+                      ? "—"
+                      : paymentMode === "cuotas"
+                        ? `${simulation.savingsCoveragePct} %`
+                        : `~${simulation.transferPaybackYears} años`}
                   </span>
                 </div>
 
@@ -994,15 +1771,21 @@ export function FinanciamientoPageClient() {
                   <>
                     <div className="sw-fin-bar-row">
                       <div className="sw-fin-bar-meta">
-                        <span>Cuota mensual ({simulation.installments} cuotas)</span>
+                        <span>
+                          Cuota mensual ({simulation.installments} cuotas)
+                        </span>
                         <strong>
-                          {formatClp(simulation.monthlyInstallmentClp)} / mes
+                          {isSimulationReady
+                            ? `${formatClp(simulation.monthlyInstallmentClp)} / mes`
+                            : "—"}
                         </strong>
                       </div>
                       <div className="sw-fin-bar-track" aria-hidden="true">
                         <span
                           className="sw-fin-bar-fill sw-fin-bar-fill--quota"
-                          style={{ transform: `scaleX(${quotaBarScale})` }}
+                          style={{
+                            transform: `scaleX(${isSimulationReady ? quotaBarScale : 0})`,
+                          }}
                         />
                       </div>
                     </div>
@@ -1011,14 +1794,17 @@ export function FinanciamientoPageClient() {
                       <div className="sw-fin-bar-meta">
                         <span>Ahorro mensual en tu cuenta de luz</span>
                         <strong>
-                          {formatClp(simulation.estimatedMonthlySavingsClp)} /
-                          mes
+                          {isSimulationReady
+                            ? `${formatClp(simulation.estimatedMonthlySavingsClp)} / mes`
+                            : "—"}
                         </strong>
                       </div>
                       <div className="sw-fin-bar-track" aria-hidden="true">
                         <span
                           className="sw-fin-bar-fill sw-fin-bar-fill--savings"
-                          style={{ transform: `scaleX(${savingsBarScale})` }}
+                          style={{
+                            transform: `scaleX(${isSimulationReady ? savingsBarScale : 0})`,
+                          }}
                         />
                       </div>
                     </div>
@@ -1027,7 +1813,13 @@ export function FinanciamientoPageClient() {
                       className="sw-fin-selfpay-summary"
                       data-testid="financing-selfpay-summary"
                     >
-                      {simulation.isSelfFinancing ? (
+                      {!isSimulationReady ? (
+                        <>
+                          Completa tu gasto mensual de luz y la solución solar
+                          que prefieres para descubrir cuánto cubren tus paneles
+                          cada mes.
+                        </>
+                      ) : simulation.isSelfFinancing ? (
                         <>
                           Con el ahorro de tu boleta eléctrica cubres el{" "}
                           <strong>100 % de tu cuota mensual</strong>: tus
@@ -1051,30 +1843,70 @@ export function FinanciamientoPageClient() {
                   </>
                 ) : (
                   <p className="sw-fin-selfpay-summary">
-                    Con el <strong>{TRANSFER_DISCOUNT_PCT} % de descuento</strong>{" "}
-                    (75 % al iniciar y 25 % al finalizar) y un ahorro estimado de{" "}
-                    <strong>
-                      {formatClp(simulation.annualSavingsClp)} al año
-                    </strong>{" "}
-                    en tu cuenta de luz, tu sistema se recupera en aprox.{" "}
-                    <strong>{simulation.transferPaybackYears} años</strong>.
+                    {!isSimulationReady ? (
+                      <>
+                        Completa los pasos 1 y 2 para ver tu ahorro con{" "}
+                        <strong>
+                          {TRANSFER_DISCOUNT_PCT} % de descuento
+                        </strong>{" "}
+                        y el retorno estimado de tu inversión.
+                      </>
+                    ) : (
+                      <>
+                        Con el{" "}
+                        <strong>
+                          {TRANSFER_DISCOUNT_PCT} % de descuento
+                        </strong>{" "}
+                        (75 % al iniciar y 25 % al finalizar) y un ahorro
+                        estimado de{" "}
+                        <strong>
+                          {formatClp(simulation.annualSavingsClp)} al año
+                        </strong>{" "}
+                        en tu cuenta de luz, tu sistema se recupera en aprox.{" "}
+                        <strong>{simulation.transferPaybackYears} años</strong>
+                        .
+                      </>
+                    )}
                   </p>
                 )}
               </div>
 
               <div className="sw-fin-result-actions">
-                <Link
-                  href={cotizadorHref}
-                  className="sw-fin-btn-primary sw-fin-result-cta"
-                  data-testid="financing-cotizador-cta"
-                >
-                  <span>Cotizar con este plan</span>
-                  <ArrowRight
-                    size={17}
-                    strokeWidth={2.2}
-                    aria-hidden="true"
-                  />
-                </Link>
+                {isSimulationReady ? (
+                  <Link
+                    href={cotizadorHref}
+                    className="sw-fin-btn-primary sw-fin-result-cta"
+                    data-testid="financing-cotizador-cta"
+                  >
+                    <span>Cotizar con este plan</span>
+                    <ArrowRight
+                      size={17}
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="sw-fin-cta-disabled"
+                      data-testid="financing-cotizador-cta-disabled"
+                    >
+                      <span>Cotizar con este plan</span>
+                      <ArrowRight
+                        size={17}
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <p className="sw-fin-cta-pending-hint">
+                      Completa tu gasto mensual y elige una solución para
+                      continuar.
+                    </p>
+                  </>
+                )}
               </div>
             </aside>
           </ScrollReveal>

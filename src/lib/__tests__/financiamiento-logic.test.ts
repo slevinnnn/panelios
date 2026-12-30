@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_FINANCING_STATE,
   FINANCING_BANK_OPTIONS,
+  MONTHLY_BILL_MANUAL_MAX_CLP,
+  MONTHLY_BILL_SLIDER_MAX_CLP,
   TRANSFER_DISCOUNT_RATE,
   buildCotizadorPlanHref,
   buildDynamicFinancingPresets,
   buildFinanciamientoSimulatorHref,
+  buildFinancingSystemQuotesForBill,
   buildServerQuoteFinancingPlan,
   clampInstallmentsForBank,
   computeFinancingSimulation,
@@ -190,6 +193,43 @@ describe("financiamiento-logic", () => {
     expect(hybrid.projectAmountClp).toBe(8_600_000);
     // Off-Grid ($160.000 Enel -> 649.1 kWh / 81.25 = 8 paneles * 1.010.000 + 1.500.000 = $9.580.000 -> paso $100k = $9.600.000)
     expect(offGrid.projectAmountClp).toBe(9_600_000);
+  });
+
+  it("buildFinancingSystemQuotesForBill calcula precios exactos en vivo para las 3 soluciones según boleta mensual hasta $1.000.000", () => {
+    expect(MONTHLY_BILL_SLIDER_MAX_CLP).toBe(500_000);
+    expect(MONTHLY_BILL_MANUAL_MAX_CLP).toBe(1_000_000);
+
+    const emptyQuotes = buildFinancingSystemQuotesForBill(0);
+    expect(emptyQuotes).toHaveLength(3);
+    expect(emptyQuotes.every((q) => q.projectAmountClp === 0 && q.panels === 0)).toBe(
+      true,
+    );
+
+    const quotes110k = buildFinancingSystemQuotesForBill(110_000);
+    const onGrid = quotes110k.find((q) => q.id === "on-grid")!;
+    const hibrido = quotes110k.find((q) => q.id === "hibrido")!;
+    const offGrid = quotes110k.find((q) => q.id === "off-grid")!;
+
+    expect(onGrid.panels).toBe(6);
+    expect(onGrid.projectAmountClp).toBe(5_100_000);
+    expect(hibrido.projectAmountClp).toBeGreaterThan(onGrid.projectAmountClp);
+    expect(offGrid.projectAmountClp).toBeGreaterThanOrEqual(
+      hibrido.projectAmountClp,
+    );
+
+    const quotesMax = buildFinancingSystemQuotesForBill(1_500_000);
+    const onGridMax = quotesMax.find((q) => q.id === "on-grid")!;
+    expect(onGridMax.projectAmountClp).toBeGreaterThan(onGrid.projectAmountClp);
+
+    const highBillSim = computeFinancingSimulation({
+      paymentMode: "cuotas",
+      bankId: "santander",
+      installments: 48,
+      projectAmountClp: onGridMax.projectAmountClp,
+      downPaymentPct: 0,
+      monthlyBillClp: 1_000_000,
+    });
+    expect(highBillSim.monthlyBillClp).toBe(1_000_000);
   });
 
   it("construye y parsea la URL del cotizador hacia el simulador de financiamiento (/financiamiento#simulador-financiamiento)", () => {
