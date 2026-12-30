@@ -35,7 +35,8 @@ export interface HomePillarItem {
     | "/soluciones/on-grid"
     | "/soluciones/hibrido"
     | "/soluciones/off-grid"
-    | "/tecnologias";
+    | "/tecnologias"
+    | "#resiliencia";
   readonly imageSrc: string;
   readonly description: string;
 }
@@ -194,7 +195,7 @@ export const HOME_PILLARS: HomePillarsContent = {
       id: "resiliencia",
       iconId: "resiliencia",
       title: "Anclaje antisísmico",
-      href: "/soluciones/hibrido",
+      href: "#resiliencia",
       imageSrc: "/assets/plates/pillar-2-resiliencia.jpg",
       description:
         "Estructura reforzada contra sismos y respaldo híbrido para un hogar siempre con luz.",

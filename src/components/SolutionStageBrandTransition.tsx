@@ -562,8 +562,51 @@ export function SolutionStageBrandTransition({
       applyProgress();
     };
 
-    const handleHashOrScroll = () => {
+    const isTargetingBrandStoryAnchor = (): boolean => {
+      const rawHash = window.location.hash;
+      if (!rawHash || rawHash.length <= 1) return false;
+      try {
+        return decodeURIComponent(rawHash.slice(1)) === brandStory.anchorId;
+      } catch {
+        return rawHash.slice(1) === brandStory.anchorId;
+      }
+    };
+
+    let userInteractedSinceMount = false;
+    const markUserInteracted = () => {
+      userInteractedSinceMount = true;
+    };
+
+    const alignToSettledBrandStory = () => {
+      if (!isTargetingBrandStoryAnchor()) return;
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const rect = runway.getBoundingClientRect();
+      const frameH = Math.max(window.innerHeight, MIN_STICKY_FRAME_PX);
+      const travel = runway.offsetHeight - frameH;
+      if (travel <= 1) return;
+
+      // Posición exacta donde remainingPx === 0 y progress === 1:
+      // el título "oasis de luz" queda ya revelado y listo para bajar por la sección.
+      const settledY = Math.max(0, Math.round(rect.top + window.scrollY + travel));
+      window.scrollTo({ top: settledY, behavior: "instant" as ScrollBehavior });
+      window.dispatchEvent(
+        new CustomEvent("panelios:sync-scroll", { detail: { top: settledY } }),
+      );
       applyProgress();
+    };
+
+    const handleScroll = () => {
+      applyProgress();
+    };
+
+    const handleHashChange = () => {
+      if (isTargetingBrandStoryAnchor()) {
+        userInteractedSinceMount = false;
+        alignToSettledBrandStory();
+      } else {
+        applyProgress();
+      }
     };
 
     let io: IntersectionObserver | null = null;
@@ -581,31 +624,60 @@ export function SolutionStageBrandTransition({
     }
 
     layout = measureLayout();
-    applyProgress();
+    let alignRaf1 = 0;
+    let alignRaf2 = 0;
+    if (isTargetingBrandStoryAnchor()) {
+      alignToSettledBrandStory();
+      alignRaf1 = window.requestAnimationFrame(() => {
+        if (!userInteractedSinceMount) {
+          alignToSettledBrandStory();
+        }
+        alignRaf2 = window.requestAnimationFrame(() => {
+          if (!userInteractedSinceMount) {
+            alignToSettledBrandStory();
+          }
+        });
+      });
+    } else {
+      applyProgress();
+    }
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         layout = measureLayout();
-        applyProgress();
+        if (!userInteractedSinceMount && isTargetingBrandStoryAnchor()) {
+          alignToSettledBrandStory();
+        } else {
+          applyProgress();
+        }
       });
     }
 
+    window.addEventListener("wheel", markUserInteracted, { passive: true });
+    window.addEventListener("touchstart", markUserInteracted, { passive: true });
+    window.addEventListener("keydown", markUserInteracted, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
-    window.addEventListener("scroll", handleHashOrScroll, { passive: true });
-    window.addEventListener("hashchange", handleHashOrScroll, {
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("hashchange", handleHashChange, {
       passive: true,
     });
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      if (alignRaf1) window.cancelAnimationFrame(alignRaf1);
+      if (alignRaf2) window.cancelAnimationFrame(alignRaf2);
       io?.disconnect();
+      window.removeEventListener("wheel", markUserInteracted);
+      window.removeEventListener("touchstart", markUserInteracted);
+      window.removeEventListener("keydown", markUserInteracted);
       window.removeEventListener("resize", handleResize);
-      window.removeEventListener("scroll", handleHashOrScroll);
-      window.removeEventListener("hashchange", handleHashOrScroll);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("hashchange", handleHashChange);
     };
   }, [
     isDesktopZoomActive,
+    brandStory.anchorId,
     brandStory.headingAccent,
     brandStory.headingPrimary,
     brandStory.headingPrimaryAlignPrefix,

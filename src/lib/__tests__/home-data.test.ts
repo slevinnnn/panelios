@@ -159,7 +159,7 @@ describe("home-data", () => {
           id: "resiliencia",
           iconId: "resiliencia",
           title: "Anclaje antisísmico",
-          href: "/soluciones/hibrido",
+          href: "#resiliencia",
           imageSrc: "/assets/plates/pillar-2-resiliencia.jpg",
           description:
             "Estructura reforzada contra sismos y respaldo híbrido para un hogar siempre con luz.",

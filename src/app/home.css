@@ -244,7 +244,7 @@
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--accent-electric, #2a7d81);
+  color: var(--accent-aqua, #85ced1);
 }
 
 .home-metric-label {

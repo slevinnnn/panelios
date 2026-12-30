@@ -224,7 +224,7 @@
 
 .home-postventa-row.is-active .home-postventa-plus {
   transform: rotate(45deg);
-  background-color: var(--accent-electric, #2a7d81);
+  background-color: var(--accent-aqua, #85ced1);
   color: var(--bg-canvas, #ffffff);
 }
 

@@ -18,6 +18,17 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function resolveAnchorOffset(target: HTMLElement): number {
+  const raw = target.getAttribute("data-anchor-offset");
+  if (raw !== null && raw.trim() !== "") {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return SMOOTH_SCROLL_CONFIG.anchorOffsetPx;
+}
+
 export function SmoothScrollProvider() {
   const pathname = usePathname() ?? "/";
   const isEnabled = shouldEnableSmoothScroll(pathname);
@@ -47,6 +58,33 @@ export function SmoothScrollProvider() {
     });
 
     lenisRef.current = lenis;
+
+    const handleSyncScroll = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          top?: number;
+          targetId?: string;
+          immediate?: boolean;
+        }>
+      ).detail;
+      if (typeof detail?.targetId === "string" && detail.targetId.length > 0) {
+        const target = document.getElementById(detail.targetId);
+        if (target) {
+          lenis.resize();
+          lenis.scrollTo(target, {
+            offset: resolveAnchorOffset(target),
+            immediate: detail.immediate ?? false,
+            force: true,
+          });
+        }
+        return;
+      }
+      if (typeof detail?.top === "number" && Number.isFinite(detail.top)) {
+        lenis.resize();
+        lenis.scrollTo(detail.top, { immediate: true, force: true });
+      }
+    };
+    window.addEventListener("panelios:sync-scroll", handleSyncScroll);
 
     const syncLockState = () => {
       const locked = isDocumentScrollLocked(
@@ -88,6 +126,7 @@ export function SmoothScrollProvider() {
     reducedMotionQuery?.addEventListener?.("change", handleMotionChange);
 
     return () => {
+      window.removeEventListener("panelios:sync-scroll", handleSyncScroll);
       reducedMotionQuery?.removeEventListener?.("change", handleMotionChange);
       observer.disconnect();
       lenis.destroy();
@@ -117,8 +156,8 @@ export function SmoothScrollProvider() {
         );
         if (target) {
           lenis.scrollTo(target, {
-            offset: SMOOTH_SCROLL_CONFIG.anchorOffsetPx,
-            immediate: prevPath === null,
+            offset: resolveAnchorOffset(target),
+            immediate: true,
             force: true,
           });
           return;

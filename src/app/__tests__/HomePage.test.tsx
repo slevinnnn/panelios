@@ -413,7 +413,7 @@ describe("HomePage (Inicio)", () => {
 
       const expectedHrefs = [
         "/soluciones/on-grid",
-        "/soluciones/hibrido",
+        "#resiliencia",
         "/soluciones/off-grid",
         "/tecnologias",
       ];
@@ -1254,7 +1254,7 @@ describe("HomePage (Inicio)", () => {
       ).toEqual([
         "/cotizador",
         "/soluciones/on-grid",
-        "/soluciones/hibrido",
+        "#resiliencia",
         "/soluciones/off-grid",
         "/tecnologias",
         "/cotizador",

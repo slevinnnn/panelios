@@ -42,7 +42,7 @@ describe("HomePillarsSection (#pilares — diseño editorial ClearPath + enlaces
 
     const expectedRoutes = [
       { title: "Genera y ahorra", href: "/soluciones/on-grid" },
-      { title: "Anclaje antisísmico", href: "/soluciones/hibrido" },
+      { title: "Anclaje antisísmico", href: "#resiliencia" },
       { title: "Almacenamiento y respaldo", href: "/soluciones/off-grid" },
       { title: "Energía limpia", href: "/tecnologias" },
     ];
@@ -104,7 +104,7 @@ describe("HomePillarsSection (#pilares — diseño editorial ClearPath + enlaces
     ).toBeInTheDocument();
     expect(
       secondCard.querySelector<HTMLAnchorElement>("a.sw-pillar-link"),
-    ).toHaveAttribute("href", "/soluciones/hibrido");
+    ).toHaveAttribute("href", "#resiliencia");
 
     expect(container.querySelectorAll("img.sw-pillar-image")).toHaveLength(3);
   });

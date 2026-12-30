@@ -328,6 +328,7 @@ export function SeismicResilienceSection({
       id="resiliencia"
       data-home-section="resilience"
       data-seismic-sticky={isDesktopSticky ? "true" : "false"}
+      data-anchor-offset={isDesktopSticky ? "0" : undefined}
       className={rootClassName}
       aria-labelledby="resiliencia-heading"
     >

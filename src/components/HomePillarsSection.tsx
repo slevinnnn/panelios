@@ -37,6 +37,62 @@ export function HomePillarsSection() {
     setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   };
 
+  const handleHashLinkClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    if (!href.startsWith("#") || typeof window === "undefined") {
+      return;
+    }
+    const targetId = href.slice(1);
+    const target = document.getElementById(targetId);
+    if (!target) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    try {
+      window.history.pushState(null, "", href);
+    } catch {
+      // Ignore history restrictions
+    }
+
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const rawOffset = target.getAttribute("data-anchor-offset");
+    const parsedOffset =
+      rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : -96;
+    const offset = Number.isFinite(parsedOffset) ? parsedOffset : -96;
+
+    if (prefersReduced) {
+      const top = Math.max(
+        0,
+        Math.round(target.getBoundingClientRect().top + window.scrollY + offset),
+      );
+      window.scrollTo({ top, behavior: "auto" });
+      return;
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("panelios:sync-scroll", {
+        detail: { targetId, immediate: false },
+      }),
+    );
+
+    // Respaldo nativo si Lenis no está activo (por ejemplo en navegadores táctiles/tests)
+    if (!document.documentElement.classList.contains("lenis")) {
+      const top = Math.max(
+        0,
+        Math.round(target.getBoundingClientRect().top + window.scrollY + offset),
+      );
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+  };
+
   useEffect(() => {
     if (
       typeof window === "undefined" ||
@@ -279,64 +335,126 @@ export function HomePillarsSection() {
                   delayMs={SECTION_CASCADE_DELAYS_MS.cards}
                   staggerIndex={index}
                 >
-                  <Link
-                    href={item.href}
-                    className="sw-pillar-link"
-                    aria-label={`${item.title}: ${item.description}`}
-                  >
-                    <div
-                      ref={(el) => {
-                        frameRefs.current[index] = el;
-                      }}
-                      className="sw-pillar-media"
-                      data-image-fallback={hasImageError ? "true" : "false"}
+                  {item.href.startsWith("#") ? (
+                    <a
+                      href={item.href}
+                      className="sw-pillar-link"
+                      aria-label={`${item.title}: ${item.description}`}
+                      onClick={(event) => handleHashLinkClick(event, item.href)}
                     >
                       <div
                         ref={(el) => {
-                          parallaxRefs.current[index] = el;
+                          frameRefs.current[index] = el;
                         }}
-                        className="sw-pillar-parallax-layer"
+                        className="sw-pillar-media"
+                        data-image-fallback={hasImageError ? "true" : "false"}
                       >
-                        {!hasImageError && (
-                          <img
-                            src={item.imageSrc}
-                            alt=""
-                            className="sw-pillar-image"
-                            loading="lazy"
-                            onError={() => handleImageError(item.id)}
-                          />
-                        )}
-                        <span className="sw-pillar-grain" aria-hidden="true" />
-                      </div>
+                        <div
+                          ref={(el) => {
+                            parallaxRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-parallax-layer"
+                        >
+                          {!hasImageError && (
+                            <img
+                              src={item.imageSrc}
+                              alt=""
+                              className="sw-pillar-image"
+                              loading="lazy"
+                              onError={() => handleImageError(item.id)}
+                            />
+                          )}
+                          <span className="sw-pillar-grain" aria-hidden="true" />
+                        </div>
 
-                      <span className="sw-pillar-veil" aria-hidden="true" />
+                        <span className="sw-pillar-veil" aria-hidden="true" />
 
-                      <div
-                        ref={(el) => {
-                          titleWrapRefs.current[index] = el;
-                        }}
-                        className="sw-pillar-title-wrap"
-                      >
-                        <h3 className="sw-pillar-title">{item.title}</h3>
-                      </div>
+                        <div
+                          ref={(el) => {
+                            titleWrapRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-title-wrap"
+                        >
+                          <h3 className="sw-pillar-title">{item.title}</h3>
+                        </div>
 
-                      <div
-                        ref={(el) => {
-                          bottomWrapRefs.current[index] = el;
-                        }}
-                        className="sw-pillar-bottom-wrap"
-                      >
-                        <p className="sw-pillar-description">
-                          {item.description}
-                        </p>
+                        <div
+                          ref={(el) => {
+                            bottomWrapRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-bottom-wrap"
+                        >
+                          <p className="sw-pillar-description">
+                            {item.description}
+                          </p>
 
-                        <div className="sw-pillar-more" aria-hidden="true">
-                          <span className="sw-pillar-more-dot" />
-                          <span className="sw-pillar-more-label">Ver más</span>
+                          <div className="sw-pillar-more" aria-hidden="true">
+                            <span className="sw-pillar-more-dot" />
+                            <span className="sw-pillar-more-label">Ver más</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Link>
+                    </a>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      className="sw-pillar-link"
+                      aria-label={`${item.title}: ${item.description}`}
+                    >
+                      <div
+                        ref={(el) => {
+                          frameRefs.current[index] = el;
+                        }}
+                        className="sw-pillar-media"
+                        data-image-fallback={hasImageError ? "true" : "false"}
+                      >
+                        <div
+                          ref={(el) => {
+                            parallaxRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-parallax-layer"
+                        >
+                          {!hasImageError && (
+                            <img
+                              src={item.imageSrc}
+                              alt=""
+                              className="sw-pillar-image"
+                              loading="lazy"
+                              onError={() => handleImageError(item.id)}
+                            />
+                          )}
+                          <span className="sw-pillar-grain" aria-hidden="true" />
+                        </div>
+
+                        <span className="sw-pillar-veil" aria-hidden="true" />
+
+                        <div
+                          ref={(el) => {
+                            titleWrapRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-title-wrap"
+                        >
+                          <h3 className="sw-pillar-title">{item.title}</h3>
+                        </div>
+
+                        <div
+                          ref={(el) => {
+                            bottomWrapRefs.current[index] = el;
+                          }}
+                          className="sw-pillar-bottom-wrap"
+                        >
+                          <p className="sw-pillar-description">
+                            {item.description}
+                          </p>
+
+                          <div className="sw-pillar-more" aria-hidden="true">
+                            <span className="sw-pillar-more-dot" />
+                            <span className="sw-pillar-more-label">Ver más</span>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  )}
                 </ScrollReveal>
               </li>
             );

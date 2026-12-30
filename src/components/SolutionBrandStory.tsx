@@ -99,6 +99,7 @@ export function SolutionBrandStory({
         zoomCoupled ? " is-zoom-coupled" : ""
       }`}
       data-solution-section="brand-story"
+      data-anchor-offset={zoomCoupled ? "0" : undefined}
       aria-labelledby={headingId}
     >
       {/* Definiciones SVG compartidas para las 4 siluetas orgánicas tipo piedra de río */}
