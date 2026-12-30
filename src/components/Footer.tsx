@@ -272,7 +272,7 @@ export function Footer({ now }: FooterProps) {
                   <a
                     href={FOOTER_CONTACT.emailHref}
                     className="sw-footer-contact-btn sw-footer-contact-btn--gmail"
-                    aria-label="Escribir a Panelios por Gmail"
+                    aria-label="Escribir a Panelios por correo"
                   >
                     <svg
                       className="sw-footer-contact-icon"
@@ -289,7 +289,7 @@ export function Footer({ now }: FooterProps) {
                       <rect x="2" y="4" width="20" height="16" rx="2" />
                       <path d="m22 7-10 6L2 7" />
                     </svg>
-                    <span>Gmail</span>
+                    <span>Correo</span>
                   </a>
                 </div>
 

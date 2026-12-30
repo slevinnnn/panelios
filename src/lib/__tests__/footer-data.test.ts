@@ -82,9 +82,9 @@ describe("footer-data (Spec 010 — RF-22, RF-23, CL-6, CL-8)", () => {
       ]);
     });
 
-    it("almacena los datos oficiales de contacto y sus enlaces accionables (WhatsApp y Gmail)", () => {
-      expect(FOOTER_CONTACT.email).toBe("gmromanivan@gmail.com");
-      expect(FOOTER_CONTACT.emailHref).toBe("mailto:gmromanivan@gmail.com");
+    it("almacena los datos oficiales de contacto y sus enlaces accionables (WhatsApp y correo)", () => {
+      expect(FOOTER_CONTACT.email).toBe("cotizaciones@panelios.cl");
+      expect(FOOTER_CONTACT.emailHref).toBe("mailto:cotizaciones@panelios.cl");
       expect(FOOTER_CONTACT.phoneDisplay).toBe("+569 65919089");
       expect(FOOTER_CONTACT.phoneHref).toBe("tel:+56965919089");
       expect(FOOTER_CONTACT.whatsappHref).toBe("https://wa.me/56965919089");
@@ -94,11 +94,11 @@ describe("footer-data (Spec 010 — RF-22, RF-23, CL-6, CL-8)", () => {
 
   describe("buildMailtoHref, buildTelHref y buildWhatsappHref", () => {
     it("construye enlaces mailto: limpios", () => {
-      expect(buildMailtoHref("gmromanivan@gmail.com")).toBe(
-        "mailto:gmromanivan@gmail.com",
+      expect(buildMailtoHref("cotizaciones@panelios.cl")).toBe(
+        "mailto:cotizaciones@panelios.cl",
       );
-      expect(buildMailtoHref("  gmromanivan@gmail.com  ")).toBe(
-        "mailto:gmromanivan@gmail.com",
+      expect(buildMailtoHref("  cotizaciones@panelios.cl  ")).toBe(
+        "mailto:cotizaciones@panelios.cl",
       );
     });
 

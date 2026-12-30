@@ -117,6 +117,7 @@ describe("SEO técnico de Panelios (sitemap.xml, robots.txt, canonicals, Open Gr
     expect(graph).toHaveLength(3);
 
     const org = graph.find((item) => item["@type"] === "Organization");
+    expect(org?.email).toBe("cotizaciones@panelios.cl");
     const knowsAbout = org?.knowsAbout as string[];
     expect(knowsAbout.some((topic) => /terremotos/i.test(topic))).toBe(true);
     expect(knowsAbout.some((topic) => /antisísmic/i.test(topic))).toBe(true);

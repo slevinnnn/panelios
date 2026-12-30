@@ -63,10 +63,10 @@ export function MaintenanceScreen({ variant }: MaintenanceScreenProps) {
           <span>Canales directos de atención comercial:</span>
           <div className="pnl-maintenance-contact-links">
             <a
-              href="mailto:gmromanivan@gmail.com"
+              href="mailto:cotizaciones@panelios.cl"
               className="pnl-maintenance-contact-link"
             >
-              gmromanivan@gmail.com
+              cotizaciones@panelios.cl
             </a>
             <a
               href="tel:+56965919089"

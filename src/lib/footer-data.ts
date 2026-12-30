@@ -68,7 +68,7 @@ export function buildWhatsappHref(displayPhone: string): string {
 
 /**
  * Construye el enlace mailto: limpio.
- * Ej: "gmromanivan@gmail.com" -> "mailto:gmromanivan@gmail.com"
+ * Ej: "cotizaciones@panelios.cl" -> "mailto:cotizaciones@panelios.cl"
  */
 export function buildMailtoHref(email: string): string {
   return `mailto:${email.trim()}`;
@@ -97,8 +97,8 @@ export function formatCopyrightNotice(hoy: Date): string {
 }
 
 export const FOOTER_CONTACT: FooterContactInfo = {
-  email: "gmromanivan@gmail.com",
-  emailHref: buildMailtoHref("gmromanivan@gmail.com"),
+  email: "cotizaciones@panelios.cl",
+  emailHref: buildMailtoHref("cotizaciones@panelios.cl"),
   phoneDisplay: "+569 65919089",
   phoneHref: buildTelHref("+569 65919089"),
   whatsappHref: buildWhatsappHref("+569 65919089"),

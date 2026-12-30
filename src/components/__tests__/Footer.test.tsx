@@ -231,12 +231,13 @@ describe("Footer panorámico estilo Openbrief (Spec 010 — RF-22, RF-23, RF-25,
       expect(wspLink).toHaveAttribute("target", "_blank");
       expect(wspLink).toHaveTextContent("WhatsApp");
 
-      const gmailLink = within(glass).getByRole("link", {
-        name: /Escribir a Panelios por Gmail/i,
+      const emailLink = within(glass).getByRole("link", {
+        name: /Escribir a Panelios por correo/i,
       });
-      expect(gmailLink).toHaveAttribute("href", "mailto:gmromanivan@gmail.com");
-      expect(gmailLink).toHaveTextContent("Gmail");
+      expect(emailLink).toHaveAttribute("href", "mailto:cotizaciones@panelios.cl");
+      expect(emailLink).toHaveTextContent("Correo");
 
+      expect(glass.textContent ?? "").not.toContain("cotizaciones@panelios.cl");
       expect(glass.textContent ?? "").not.toContain("gmromanivan@gmail.com");
       expect(glass.textContent ?? "").not.toContain("+569 65919089");
 
@@ -407,9 +408,9 @@ describe("Footer panorámico estilo Openbrief (Spec 010 — RF-22, RF-23, RF-25,
         ).toHaveAttribute("href", "https://wa.me/56965919089");
         expect(
           within(footer).getByRole("link", {
-            name: /Escribir a Panelios por Gmail/i,
+            name: /Escribir a Panelios por correo/i,
           }),
-        ).toHaveAttribute("href", "mailto:gmromanivan@gmail.com");
+        ).toHaveAttribute("href", "mailto:cotizaciones@panelios.cl");
 
         unmount();
       }

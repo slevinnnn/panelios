@@ -497,7 +497,7 @@ describe("Financiamiento y Nosotros · Platino & Aqua Splash y cierre unificado 
     expect(footerText).not.toContain("37 comunas · Santiago");
     expect(footerText).toContain("Empresa");
     expect(footerText).toContain("WhatsApp");
-    expect(footerText).toContain("Gmail");
+    expect(footerText).toContain("Correo");
     expect(footerText).toContain("PANELIOS");
     expect(
       screen.getByRole("link", { name: /Cotizar mi casa/i }),

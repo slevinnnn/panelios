@@ -1054,10 +1054,10 @@ describe("HomePage (Inicio)", () => {
       });
       expect(wspLink).toHaveAttribute("href", FOOTER_CONTACT.whatsappHref);
 
-      const gmailLink = within(glassPanel!).getByRole("link", {
-        name: /Escribir a Panelios por Gmail/i,
+      const emailLink = within(glassPanel!).getByRole("link", {
+        name: /Escribir a Panelios por correo/i,
       });
-      expect(gmailLink).toHaveAttribute("href", FOOTER_CONTACT.emailHref);
+      expect(emailLink).toHaveAttribute("href", FOOTER_CONTACT.emailHref);
 
       expect(
         within(glassPanel!).getByText("Lunes a Viernes de 9:00 a 18:00 hrs"),
