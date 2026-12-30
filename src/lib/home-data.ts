@@ -224,7 +224,7 @@ export const HOME_PILLARS: HomePillarsContent = {
 export const HOME_PURPOSE: HomePurposeContent = {
   label: "Quiénes somos",
   primaryStatement:
-    "Especialistas en energía solar residencial. Diseñamos sistemas eficientes que respetan la estética de tu techo.",
+    "Especialistas en energía solar residencial. Diseñamos e instalamos sistemas eficientes que respetan la estética de tu techo.",
   secondaryStatement:
     "Trabajamos con claridad desde el inicio: conoces una estimación transparente antes de coordinar la visita técnica a tu domicilio.",
 };

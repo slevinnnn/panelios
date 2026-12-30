@@ -48,7 +48,7 @@ describe("hero-data (RF-2, RF-4, RF-5, RF-6, RF-7, RF-18)", () => {
     ).toBe(HERO_COPY.headline);
     expect(HERO_COPY.headline).toBe("Tu hogar, un oasis de luz.");
     expect(HERO_COPY.subtitle).toBe(
-      "Paneles solares diseñados para reducir tu cuenta de electricidad, adaptarse a tu techo y con anclaje antisísmico, con batería inteligente para tener independencia eléctrica.",
+      "Instalación de paneles solares diseñados para reducir tu cuenta de electricidad, adaptarse a tu techo con anclaje antisísmico y sumar batería inteligente para tener independencia eléctrica.",
     );
     expect(HERO_COPY.cta).toEqual({
       label: "Cotizar",

@@ -463,7 +463,7 @@ describe("HomePage (Inicio)", () => {
       expect(labelEl).toHaveTextContent("Quiénes somos");
 
       const expectedPrimary =
-        "Especialistas en energía solar residencial. Diseñamos sistemas eficientes que respetan la estética de tu techo.";
+        "Especialistas en energía solar residencial. Diseñamos e instalamos sistemas eficientes que respetan la estética de tu techo.";
       const expectedSecondary =
         "Trabajamos con claridad desde el inicio: conoces una estimación transparente antes de coordinar la visita técnica a tu domicilio.";
       expect(HOME_PURPOSE.primaryStatement).toBe(expectedPrimary);

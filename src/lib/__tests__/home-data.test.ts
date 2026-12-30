@@ -62,7 +62,7 @@ describe("home-data", () => {
     it("expone etiqueta Quiénes somos, declaración en dos tramos sin exclusivamente ni Solar Wave y las tres métricas verificadas", () => {
       expect(HOME_PURPOSE.label).toBe("Quiénes somos");
       expect(HOME_PURPOSE.primaryStatement).toBe(
-        "Especialistas en energía solar residencial. Diseñamos sistemas eficientes que respetan la estética de tu techo.",
+        "Especialistas en energía solar residencial. Diseñamos e instalamos sistemas eficientes que respetan la estética de tu techo.",
       );
       expect(HOME_PURPOSE.secondaryStatement).toBe(
         "Trabajamos con claridad desde el inicio: conoces una estimación transparente antes de coordinar la visita técnica a tu domicilio.",

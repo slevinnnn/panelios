@@ -70,7 +70,7 @@ export const HERO_COPY: HeroCopyContent = {
   titleSuffix: " de luz.",
   headline: "Tu hogar, un oasis de luz.",
   subtitle:
-    "Paneles solares diseñados para reducir tu cuenta de electricidad, adaptarse a tu techo y con anclaje antisísmico, con batería inteligente para tener independencia eléctrica.",
+    "Instalación de paneles solares diseñados para reducir tu cuenta de electricidad, adaptarse a tu techo con anclaje antisísmico y sumar batería inteligente para tener independencia eléctrica.",
   cta: {
     label: "Cotizar",
     href: "/cotizador",
