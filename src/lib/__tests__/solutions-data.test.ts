@@ -136,7 +136,7 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
         `${hibridoHero.titlePrefix}${hibridoHero.titleAccent}${hibridoHero.titleSuffix}`,
       ).toBe(hibridoHero.headline);
       expect(hibridoHero.subtitle).toBe(
-        "Alimenta tu casa y carga tu batería inteligente de día, inyecta excedentes a la red y mantén tu hogar encendido automáticamente si se corta la luz.",
+        "Alimenta tu casa y carga tu batería inteligente de día, vende excedentes a la red y mantén tu hogar encendido automáticamente si se corta la luz con el respaldo de tu batería.",
       );
       expect(hibridoHero.cta).toEqual({ label: "Cotizar", href: "/cotizador" });
     });
@@ -168,11 +168,30 @@ describe("solutions-data y activos aprobados (Spec 008 T1 — RF-1..RF-5, RF-7, 
           (item) => item.id === "hib-battery",
         )?.figureDisplay,
       ).toBe("6.000 ciclos");
+      expect(
+        getSolutionByKey("hibrido").includes.items.find(
+          (item) => item.id === "hib-inverter",
+        ),
+      ).toMatchObject({
+        figureDisplay: "0,01 s",
+        title: "Respaldo ante cortes",
+      });
 
-      expect(getSolutionByKey("hibrido").highlights).toEqual([
-        "Carga prioritaria de tu batería inteligente hasta carga completa antes de inyectar excedentes.",
-        "Inyección de excedentes a la red eléctrica para optimizar tu cuenta mensual.",
-        "Transferencia automática a batería en cortes nocturnos manteniendo tu casa encendida.",
+      const hibrido = getSolutionByKey("hibrido");
+      expect(hibrido.highlights).toEqual([
+        "Durante el día los paneles solares producen energía para el consumo directo del hogar.",
+        "El excedente de energía producida prioriza la carga de las baterías. Con las baterías llenas, los excedentes se venden a la red acumulando crédito.",
+        "De noche y en invierno, tu hogar se abastece de la red consumiendo los créditos acumulados. Ante cortes de luz se cambia automáticamente a la batería.",
+      ]);
+      expect(hibrido.energyFlow.map((card) => card.title)).toEqual([
+        "Generación diurna",
+        "Carga y venta",
+        "Consumo y respaldo",
+      ]);
+      expect(hibrido.energyFlow.map((card) => card.badge)).toEqual([
+        "Consumo directo",
+        "Batería + Net Billing",
+        "Cambio en milisegundos",
       ]);
     });
   });

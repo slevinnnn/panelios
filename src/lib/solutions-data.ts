@@ -726,7 +726,7 @@ export const SOLUTIONS_CATALOG: Readonly<
       titleSuffix: " ante cortes.",
       headline: "Ahorro diario y respaldo inmediato ante cortes.",
       subtitle:
-        "Alimenta tu casa y carga tu batería inteligente de día, inyecta excedentes a la red y mantén tu hogar encendido automáticamente si se corta la luz.",
+        "Alimenta tu casa y carga tu batería inteligente de día, vende excedentes a la red y mantén tu hogar encendido automáticamente si se corta la luz con el respaldo de tu batería.",
       cta: {
         label: "Cotizar",
         href: "/cotizador",
@@ -753,35 +753,35 @@ export const SOLUTIONS_CATALOG: Readonly<
       ],
     },
     summary:
-      "Tus paneles abastecen tu vivienda y priorizan la carga completa de tu batería inteligente antes de inyectar excedentes a la red eléctrica. De noche operas conectado a la red y, si ocurre un corte de luz, tu casa pasa automáticamente a la batería.",
+      "Tus paneles abastecen tu vivienda y priorizan la carga completa de tu batería inteligente antes de vender excedentes a la red eléctrica. De noche operas conectado a la red y, si ocurre un corte de luz, tu casa pasa automáticamente a la batería.",
     shortSummary:
       "Ahorro solar conectado a la red más batería inteligente con respaldo automático ante cortes.",
     highlights: [
-      "Carga prioritaria de tu batería inteligente hasta carga completa antes de inyectar excedentes.",
-      "Inyección de excedentes a la red eléctrica para optimizar tu cuenta mensual.",
-      "Transferencia automática a batería en cortes nocturnos manteniendo tu casa encendida.",
+      "Durante el día los paneles solares producen energía para el consumo directo del hogar.",
+      "El excedente de energía producida prioriza la carga de las baterías. Con las baterías llenas, los excedentes se venden a la red acumulando crédito.",
+      "De noche y en invierno, tu hogar se abastece de la red consumiendo los créditos acumulados. Ante cortes de luz se cambia automáticamente a la batería.",
     ],
     energyFlow: [
       {
         id: "hibrido-flow-1",
         stepNumber: "01",
-        title: "Prioridad a tu batería",
-        badge: "Reserva inteligente",
+        title: "Generación diurna",
+        badge: "Consumo directo",
         tint: "solar",
         iconId: "sun",
       },
       {
         id: "hibrido-flow-2",
         stepNumber: "02",
-        title: "Excedentes a la red",
-        badge: "Crédito Net Billing",
+        title: "Carga y venta",
+        badge: "Batería + Net Billing",
         tint: "electric",
         iconId: "cpu",
       },
       {
         id: "hibrido-flow-3",
         stepNumber: "03",
-        title: "Respaldo inmediato",
+        title: "Consumo y respaldo",
         badge: "Cambio en milisegundos",
         tint: "battery",
         iconId: "shield",
@@ -870,13 +870,14 @@ export const SOLUTIONS_CATALOG: Readonly<
         {
           id: "hib-inverter",
           iconId: "inverter",
-          countTo: 10,
-          countSuffix: " ms",
-          figureDisplay: "10 ms",
+          countTo: 0.01,
+          countDecimals: 2,
+          countSuffix: " s",
+          figureDisplay: "0,01 s",
           figureUnit: "Cambio automático",
-          title: "Inversor híbrido",
+          title: "Respaldo ante cortes",
           detail:
-            "Transfiere tu hogar a batería en milisegundos sin apagar equipos sensibles.",
+            "El inversor híbrido transfiere tu hogar a batería en 0,01 segundos sin apagar equipos sensibles.",
           specNote: "Continuidad eléctrica",
         },
         {
