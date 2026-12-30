@@ -77,14 +77,34 @@
   padding-bottom: clamp(44px, 6vh, 72px);
 }
 
-/* Capa 3: Aterrizaje editorial 1:1 en #2a7d81 / #0b1526 sobre el portal */
+/* Capa 3A: Fondo blanco + GhostFibers persistente desde Fase 2 hasta el scroll de salida */
+.solution-zoom-editorial-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.solution-zoom-fibers-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Capa 3B: Aterrizaje editorial 1:1 del texto en #2a7d81 / #0b1526 sobre el fondo */
 .solution-zoom-editorial-layer {
   position: absolute;
   inset: 0;
   display: flex;
   justify-content: center;
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
 }
 
 .solution-zoom-editorial-layer .solution-brand-story-header {
@@ -106,13 +126,6 @@
 .solution-zoom-editorial-layer .solution-zoom-editorial-slot {
   position: relative;
   z-index: 1;
-}
-
-.solution-zoom-ribbon-fade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
 }
 
 /* Acoplamiento exacto de SolutionBrandStory con el último 100vh del riel sticky */
@@ -167,6 +180,7 @@
   }
 
   .solution-zoom-portal-canvas,
+  .solution-zoom-editorial-bg,
   .solution-zoom-editorial-layer {
     display: none;
   }

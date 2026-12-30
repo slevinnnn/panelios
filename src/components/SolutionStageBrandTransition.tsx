@@ -2,12 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion } from "motion/react";
+import { GhostFibers } from "@/components/GhostFibers";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import {
-  BrandStoryRibbons,
-  SolutionBrandStory,
-} from "@/components/SolutionBrandStory";
+import { SolutionBrandStory } from "@/components/SolutionBrandStory";
 import { SolutionCanvasStage } from "@/components/SolutionCanvasStage";
 import { SECTION_CASCADE_DELAYS_MS } from "@/lib/reveal-logic";
 import type { SolutionKey } from "@/lib/solutions-canvas-logic";
@@ -128,6 +126,8 @@ export function SolutionStageBrandTransition({
   const prefersReducedMotion = useReducedMotion();
   const headingUid = useId().replace(/:/g, "");
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const [isFibersActive, setIsFibersActive] = useState(false);
+  const fibersActiveRef = useRef(false);
 
   // MotionValues conducidos directamente por el bucle rAF sin disparar re-renders React
   const stageHeadingOpacity = useMotionValue(1);
@@ -135,6 +135,7 @@ export function SolutionStageBrandTransition({
   const canvasFrameOpacity = useMotionValue(1);
   const portalCanvasOpacity = useMotionValue(0);
   const editorialBackdropOpacity = useMotionValue(0);
+  const editorialFibersOpacity = useMotionValue(0);
   const editorialHeadlineOpacity = useMotionValue(0);
   const editorialMetaOpacity = useMotionValue(0);
   const editorialMetaY = useMotionValue(18);
@@ -171,11 +172,14 @@ export function SolutionStageBrandTransition({
       canvasFrameOpacity.set(1);
       portalCanvasOpacity.set(0);
       editorialBackdropOpacity.set(0);
+      editorialFibersOpacity.set(0);
       editorialHeadlineOpacity.set(0);
       editorialMetaOpacity.set(0);
       editorialMetaY.set(18);
       stickyEditorialLayerOpacity.set(0);
       realBrandHeaderOpacity.set(1);
+      fibersActiveRef.current = false;
+      setIsFibersActive(false);
       return;
     }
 
@@ -539,11 +543,18 @@ export function SolutionStageBrandTransition({
       canvasFrameOpacity.set(state.solidBackdropActive ? 0 : 1);
       portalCanvasOpacity.set(state.portalActive ? 1 : 0);
       editorialBackdropOpacity.set(state.solidBackdropActive ? 1 : 0);
+      editorialFibersOpacity.set(state.editorialMetaOpacity * 0.78);
       editorialHeadlineOpacity.set(state.editorialHeadlineOpacity);
       editorialMetaOpacity.set(state.editorialMetaOpacity);
       editorialMetaY.set(state.editorialMetaY);
       stickyEditorialLayerOpacity.set(state.handoffToRealSection ? 0 : 1);
       realBrandHeaderOpacity.set(state.handoffToRealSection ? 1 : 0);
+
+      const nextFibersActive = state.editorialMetaOpacity > 0.01;
+      if (fibersActiveRef.current !== nextFibersActive) {
+        fibersActiveRef.current = nextFibersActive;
+        setIsFibersActive(nextFibersActive);
+      }
 
       if (state.portalActive && layout) {
         renderPortalFrame(layout, state);
@@ -686,6 +697,7 @@ export function SolutionStageBrandTransition({
     canvasFrameOpacity,
     portalCanvasOpacity,
     editorialBackdropOpacity,
+    editorialFibersOpacity,
     editorialHeadlineOpacity,
     editorialMetaOpacity,
     editorialMetaY,
@@ -763,27 +775,51 @@ export function SolutionStageBrandTransition({
             />
           ) : null}
 
-          {/* Capa 3: Aterrizaje editorial 1:1 (cambio de color a #2a7d81 / #0b1526 + nota e intro) */}
+          {/* Capa 3A: Fondo blanco + GhostFibers (aparece con el título en Fase 2 y se mantiene sin salto al hacer scroll) */}
+          {isDesktopZoomActive ? (
+            <div className="solution-zoom-editorial-bg" aria-hidden="true">
+              <motion.div
+                className="solution-zoom-solid-backdrop"
+                style={{ opacity: editorialBackdropOpacity }}
+              />
+              <motion.div
+                className="solution-zoom-fibers-layer"
+                data-brand-story-fibers={isFibersActive ? "visible" : "hidden"}
+                style={{ opacity: editorialFibersOpacity }}
+              >
+                <GhostFibers
+                  className="solution-brand-story-fibers-canvas"
+                  glowColor="#85ced1"
+                  lineColor="#81bfc2"
+                  secondaryColor="#a7f0f3"
+                  layers={1}
+                  twist={1.5}
+                  threads={54}
+                  particles={0.15}
+                  sparkle={0.35}
+                  foldGlow={1.5}
+                  glow={0.6}
+                  depthOfField={0.6}
+                  flow={0.05}
+                  volume={0.3}
+                  lightMode={true}
+                  vignette={0.35}
+                  intro={false}
+                  paused={!isFibersActive}
+                />
+              </motion.div>
+            </div>
+          ) : null}
+
+          {/* Capa 3B: Aterrizaje editorial 1:1 del texto (cambio de color a #2a7d81 / #0b1526 + nota e intro) */}
           {isDesktopZoomActive ? (
             <motion.div
               className="solution-zoom-editorial-layer"
               aria-hidden="true"
               style={{ opacity: stickyEditorialLayerOpacity }}
             >
-              <motion.div
-                className="solution-zoom-solid-backdrop"
-                style={{ opacity: editorialBackdropOpacity }}
-              />
-
               <div className="solution-zoom-editorial-slot">
                 <div className="solution-brand-story-header">
-                  <motion.div
-                    className="solution-zoom-ribbon-fade"
-                    style={{ opacity: editorialMetaOpacity }}
-                  >
-                    <BrandStoryRibbons />
-                  </motion.div>
-
                   <div className="solution-brand-story-top">
                     <motion.div
                       ref={mirrorHeadingRef}
@@ -850,6 +886,7 @@ export function SolutionStageBrandTransition({
         coupledHeaderOpacity={
           isDesktopZoomActive ? realBrandHeaderOpacity : undefined
         }
+        renderFibers={!isDesktopZoomActive}
       />
     </>
   );

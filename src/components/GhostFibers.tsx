@@ -740,7 +740,13 @@ export function GhostFibers({
     } catch {
       gl = null;
     }
-    if (!gl) return undefined;
+    if (
+      !gl ||
+      typeof gl.createShader !== "function" ||
+      typeof gl.getExtension !== "function"
+    ) {
+      return undefined;
+    }
 
     const floatTargets = Boolean(gl.getExtension("EXT_color_buffer_float"));
     const dots = link(gl, DOT_VERTEX, DOT_FRAGMENT, DOT_UNIFORMS);

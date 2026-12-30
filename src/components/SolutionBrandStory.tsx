@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { motion, type MotionValue } from "motion/react";
+import { GhostFibers } from "@/components/GhostFibers";
 import { MaskedBrandHeadline } from "@/components/MaskedBrandHeadline";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import {
@@ -20,6 +21,8 @@ export interface SolutionBrandStoryProps {
   readonly zoomCoupled?: boolean;
   /** MotionValue que releva 0 -> 1 en el instante exacto del aterrizaje sticky. */
   readonly coupledHeaderOpacity?: MotionValue<number>;
+  /** Cuando es false, el fondo GhostFibers lo provee la capa sticky de la transición (1 solo WebGL2). */
+  readonly renderFibers?: boolean;
 }
 
 interface PebbleShapeGeometry {
@@ -56,38 +59,11 @@ const PEBBLE_SHAPES: Readonly<Record<BrandStoryShapeVariant, PebbleShapeGeometry
   },
 };
 
-export function BrandStoryRibbons() {
-  return (
-    <svg
-      className="solution-brand-story-ribbon"
-      viewBox="0 0 1440 420"
-      fill="none"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M -60 355 C 120 355, 295 275, 275 118 C 263 26, 178 18, 174 114 C 169 242, 315 316, 488 182 C 638 66, 868 -8, 976 112 C 1072 218, 962 346, 1072 348 C 1182 350, 1345 248, 1500 172"
-        stroke="#2a7d81"
-        strokeOpacity="0.22"
-        strokeWidth="1.15"
-        vectorEffect="non-scaling-stroke"
-      />
-      <path
-        d="M -40 370 C 138 370, 308 286, 286 128 C 274 38, 188 34, 185 126 C 181 250, 326 325, 500 192 C 652 76, 878 6, 986 126 C 1082 232, 972 356, 1082 358 C 1192 360, 1352 260, 1500 186"
-        stroke="#85ced1"
-        strokeOpacity="0.34"
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
 export function SolutionBrandStory({
   story,
   zoomCoupled = false,
   coupledHeaderOpacity,
+  renderFibers = true,
 }: SolutionBrandStoryProps) {
   const uid = useId().replace(/:/g, "");
   const headingId = `solution-brand-story-heading-${uid}`;
@@ -137,8 +113,35 @@ export function SolutionBrandStory({
             : undefined
         }
       >
+        {renderFibers ? (
+          <div
+            className="solution-brand-story-fibers-backdrop is-visible"
+            data-brand-story-fibers="visible"
+            aria-hidden="true"
+          >
+            <GhostFibers
+              className="solution-brand-story-fibers-canvas"
+              glowColor="#85ced1"
+              lineColor="#81bfc2"
+              secondaryColor="#a7f0f3"
+              layers={1}
+              twist={1.5}
+              threads={54}
+              particles={0.15}
+              sparkle={0.35}
+              foldGlow={1.5}
+              glow={0.6}
+              depthOfField={0.6}
+              flow={0.05}
+              volume={0.3}
+              lightMode={true}
+              vignette={0.35}
+              intro={false}
+            />
+          </div>
+        ) : null}
+
         <div className="solution-brand-story-header">
-          <BrandStoryRibbons />
 
           <div className="solution-brand-story-top">
             {zoomCoupled ? (
