@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock, Info, Mail, MessageCircle, Plus, ShieldCheck, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { PostventaPreventiveCareSection } from "@/components/PostventaPreventiveCareSection";
 import { PostventaServiceShowcase } from "@/components/PostventaServiceShowcase";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -13,7 +14,6 @@ import {
   POSTVENTA_FAQS,
   POSTVENTA_HERO,
   POSTVENTA_INCLUDED_SERVICES,
-  POSTVENTA_REASONS,
   POSTVENTA_TECHNICAL_VISIT_CALLOUT,
 } from "@/lib/postventa-data";
 import {
@@ -592,57 +592,8 @@ export function PostventaPageClient() {
         </div>
       </section>
 
-      {/* ── Sección 4: Cuidado preventivo — 3 razones (DEBAJO de Qué incluye) ── */}
-      <section
-        id="razones-mantencion"
-        className="sw-pv-reasons-section"
-        data-postventa-section="reasons"
-        aria-labelledby={`${baseId}-reasons-title`}
-      >
-        <div className="sw-pv-container">
-          <div className="sw-pv-topbar">
-            <p className="sw-pv-side-label">Cuidado preventivo</p>
-          </div>
-
-          <div className="sw-pv-section-header">
-            <div>
-              <RevealText
-                as="h2"
-                id={`${baseId}-reasons-title`}
-                className="sw-pv-section-title"
-                baseDelayMs={SECTION_CASCADE_DELAYS_MS.headingSolo}
-                text="3 razones para mantener tu sistema solar"
-              />
-              <ScrollReveal
-                as="p"
-                className="sw-pv-section-lead"
-                variant="text"
-                delayMs={SECTION_CASCADE_DELAYS_MS.subtitle}
-              >
-                Tu planta solar está construida para acompañarte por décadas; el
-                cuidado preventivo conserva su rendimiento y respaldo intactos.
-              </ScrollReveal>
-            </div>
-          </div>
-
-          <div className="sw-pv-reasons-grid">
-            {POSTVENTA_REASONS.map((reason, index) => (
-              <ScrollReveal
-                key={reason.id}
-                as="article"
-                className="sw-pv-reason-card"
-                variant="card"
-                delayMs={SECTION_CASCADE_DELAYS_MS.cards}
-                staggerIndex={index}
-              >
-                <span className="sw-pv-reason-num">0{index + 1}</span>
-                <h3>{reason.title}</h3>
-                <p>{reason.description}</p>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ── Sección 4: Cuidado preventivo estilo ClearPath + GhostFibers ── */}
+      <PostventaPreventiveCareSection headingId={`${baseId}-reasons-title`} />
 
       {/* ── Sección 5: Preguntas frecuentes ───────────────────────────────── */}
       <section

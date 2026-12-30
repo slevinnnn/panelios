@@ -144,19 +144,19 @@ export const POSTVENTA_REASONS: readonly [
 ] = [
   {
     id: "rendimiento",
-    title: "Protege la producción diaria de energía",
+    title: "Protege tu producción",
     description:
       "En Santiago el polvo fino y la contaminación se depositan sobre los paneles y reducen gradualmente la captación solar. El cuidado periódico recupera la generación esperada.",
   },
   {
     id: "longevidad",
-    title: "Cuida una inversión pensada para décadas",
+    title: "Cuida tu inversión",
     description:
       "Los equipos solares están fabricados para operar más de 25 años y alcanzan toda su vida útil cuando reciben inspección preventiva regular en fijaciones, conectores y protecciones.",
   },
   {
     id: "seguridad",
-    title: "Detecta desvíos antes de que afecten tu ahorro",
+    title: "Anticipa desvíos",
     description:
       "Las mediciones de potencia y el chequeo eléctrico permiten anticipar desgastes o desajustes en inversor y baterías antes de notar bajas en tu cuenta de luz.",
   },

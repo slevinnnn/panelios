@@ -134,6 +134,29 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
     );
     expect(supportSection?.textContent ?? "").not.toMatch(/\$\s?\d/);
     expect(supportSection?.textContent).toContain("Contactar por WhatsApp");
+
+    // Sección Cuidado Preventivo estilo ClearPath + GhostFibers (sin CTA final)
+    const reasonsSection = container.querySelector<HTMLElement>(
+      '[data-postventa-section="reasons"]',
+    );
+    expect(reasonsSection).toBeInTheDocument();
+    expect(reasonsSection?.querySelector("h2")?.textContent).toMatch(
+      /Cuidado\s+Preventivo/,
+    );
+    expect(
+      reasonsSection?.querySelector(".ghost-fibers-canvas"),
+    ).toBeInTheDocument();
+    expect(
+      reasonsSection?.querySelector('[data-testid="care-step-ticker"]'),
+    ).toBeInTheDocument();
+    const careTitles = Array.from(
+      reasonsSection!.querySelectorAll<HTMLHeadingElement>(".sw-pv-care-step-title"),
+    ).map((el) => el.textContent?.trim());
+    expect(careTitles).toEqual([
+      "Protege tu producción",
+      "Cuida tu inversión",
+      "Anticipa desvíos",
+    ]);
   });
 
   it("inicia sesión con N° de venta + verificación y redirige a /postventa/mi-sistema", async () => {
@@ -333,12 +356,18 @@ describe("PostventaPage (/postventa) y PostventaPortalPanel (/postventa/mi-siste
     expect(visitaCard?.textContent ?? "").not.toMatch(/\$\s?\d/);
   });
 
-  it("respeta 100 % la paleta oficial Platino & Aqua Splash y 0 uppercase en postventa.css", () => {
+  it("respeta 100 % la paleta oficial Platino & Aqua Splash y 0 uppercase en postventa.css y postventa-preventive-care.css", () => {
     const css = fs.readFileSync(
       path.resolve(process.cwd(), "src/components/postventa.css"),
       "utf-8",
     );
+    const careCss = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/postventa-preventive-care.css"),
+      "utf-8",
+    );
     expect(findRetiredPaletteMatches(css)).toEqual([]);
     expect(css).not.toMatch(/text-transform:\s*uppercase/i);
+    expect(findRetiredPaletteMatches(careCss)).toEqual([]);
+    expect(careCss).not.toMatch(/text-transform:\s*uppercase/i);
   });
 });
