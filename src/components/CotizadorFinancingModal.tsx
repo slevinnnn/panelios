@@ -319,7 +319,7 @@ export function CotizadorFinancingModal({
           {paymentMode === "cuotas" ? (
             <>
               <div className="fin-modal-result-label">
-                Valor neto estimado a pagar al mes (cuota menos tu ahorro en luz)
+                Valor neto estimado a pagar al mes (cuota mensual menos tu ahorro en luz)
               </div>
               <div className="fin-modal-result-row">
                 <span

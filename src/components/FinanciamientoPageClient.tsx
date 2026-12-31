@@ -1619,7 +1619,7 @@ export function FinanciamientoPageClient() {
                   data-testid="financing-net-section"
                 >
                   <p className="sw-fin-metric-label">
-                    Valor neto a pagar al mes (cuota menos tu ahorro en luz)
+                    Valor neto a pagar al mes (cuota mensual menos tu ahorro en luz)
                   </p>
                   <div className="sw-fin-metric-value-row">
                     {isSimulationReady ? (
