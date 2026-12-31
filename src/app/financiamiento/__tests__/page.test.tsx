@@ -145,7 +145,15 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     ).toBeDisabled();
     expect(screen.queryByTestId("financing-cotizador-cta")).toBeNull();
 
-    // Presionar Enter con valor 0 NO avanza al Paso 2
+    // Presionar Enter con valor 0 NO avanza al Paso 2; barra de progreso muestra Paso 1 de 2 · 50 %
+    const progressEl = screen.getByTestId("financing-wizard-progress");
+    expect(progressEl).toHaveTextContent("Paso 1 de 2");
+    expect(progressEl).toHaveTextContent("50 %");
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+
     const manualInputStep1 = screen.getByTestId("financing-bill-manual-input");
     const nextBtn = screen.getByTestId("financing-step-1-next");
     expect(nextBtn).toBeDisabled();
@@ -158,8 +166,15 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     expect(nextBtn).not.toBeDisabled();
     fireEvent.keyDown(manualInputStep1, { key: "Enter" });
 
-    // Ahora está en Paso 2 (solo la pregunta de solución visible, con precios dinámicos y animación pop)
+    // Ahora está en Paso 2 (solo la pregunta de solución visible, barra en Paso 2 de 2 · 100 %, precios dinámicos y animación pop)
     expect(controlsCard).toHaveAttribute("data-wizard-stage", "solution");
+    const progressStep2 = screen.getByTestId("financing-wizard-progress");
+    expect(progressStep2).toHaveTextContent("Paso 2 de 2");
+    expect(progressStep2).toHaveTextContent("100 %");
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
     expect(screen.queryByTestId("financing-bill-manual-input")).toBeNull();
     expect(screen.queryByLabelText(/Pie inicial/i)).toBeNull();
     expect(
@@ -178,9 +193,10 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     // Aún falta elegir solución -> derecha sigue mostrando "—"
     expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("—");
 
-    // Paso 2: elegir On-Grid -> expande el formulario completo y desbloquea la simulación
+    // Paso 2: elegir On-Grid -> expande el formulario completo, desaparece la barra de progreso y desbloquea la simulación
     fireEvent.click(screen.getByTestId("financing-solution-on-grid"));
     expect(controlsCard).toHaveAttribute("data-wizard-stage", "expanded");
+    expect(screen.queryByTestId("financing-wizard-progress")).toBeNull();
     expect(screen.getByTestId("financing-bill-manual-input")).toHaveValue(
       "110.000",
     );

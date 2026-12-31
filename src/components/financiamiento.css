@@ -597,7 +597,38 @@
   padding: clamp(22px, 3vw, 34px);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
+}
+
+.sw-fin-wizard-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-fin-wizard-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-fin-wizard-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.sw-fin-wizard-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b1526 0%, #85ced1 100%);
+  transition: width 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sw-fin-step-form {
@@ -1219,7 +1250,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sw-fin-controls-card {
+  .sw-fin-controls-card,
+  .sw-fin-wizard-progress-fill {
     transition: none;
   }
 

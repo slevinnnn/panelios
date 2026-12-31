@@ -844,6 +844,37 @@ export function FinanciamientoPageClient() {
               }
             >
               <div ref={controlsInnerRef} className="sw-fin-controls-inner">
+                {wizardStage !== "expanded" ? (
+                  <div
+                    className="sw-fin-wizard-progress"
+                    data-testid="financing-wizard-progress"
+                  >
+                    <div className="sw-fin-wizard-progress-meta">
+                      <span>
+                        {wizardStage === "bill"
+                          ? "Paso 1 de 2"
+                          : "Paso 2 de 2"}
+                      </span>
+                      <span>{wizardStage === "bill" ? "50 %" : "100 %"}</span>
+                    </div>
+                    <div
+                      className="sw-fin-wizard-progress-track"
+                      role="progressbar"
+                      aria-label="Progreso de preguntas del simulador"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={wizardStage === "bill" ? 50 : 100}
+                    >
+                      <div
+                        className="sw-fin-wizard-progress-fill"
+                        style={{
+                          width: wizardStage === "bill" ? "50%" : "100%",
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
                 {wizardStage === "bill" ? (
                   <form
                     key="stage-bill"
