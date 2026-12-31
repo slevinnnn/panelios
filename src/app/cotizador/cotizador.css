@@ -1390,10 +1390,43 @@
   color: rgba(226, 232, 240, 0.82);
 }
 
+.panelios-cotizador-root .fin-modal-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.panelios-cotizador-root .fin-modal-metric-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.panelios-cotizador-root .fin-modal-metric-col + .fin-modal-metric-col {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  padding-left: 14px;
+}
+
+.panelios-cotizador-root .fin-modal-metric-num {
+  font-size: clamp(1.28rem, 2.5vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelios-cotizador-root .fin-modal-metric-num--aqua {
+  color: #85ced1;
+}
+
 .panelios-cotizador-root .fin-modal-result-row {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .panelios-cotizador-root .fin-modal-result-big {
@@ -1406,7 +1439,7 @@
 }
 
 .panelios-cotizador-root .fin-modal-result-unit {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   color: rgba(226, 232, 240, 0.82);
   font-weight: 500;
 }
@@ -1423,16 +1456,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.panelios-cotizador-root .fin-modal-result-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
+.panelios-cotizador-root .fin-modal-result-note {
+  margin: 0;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 0.78rem;
-  color: rgba(226, 232, 240, 0.85);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(226, 232, 240, 0.82);
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 460px) {
+  .panelios-cotizador-root .fin-modal-metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .panelios-cotizador-root .fin-modal-metric-col + .fin-modal-metric-col {
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-left: 0;
+    padding-top: 10px;
+  }
 }
 
 .panelios-cotizador-root .fin-modal-footer {

@@ -318,39 +318,51 @@ export function CotizadorFinancingModal({
         <div className="fin-modal-result" aria-live="polite">
           {paymentMode === "cuotas" ? (
             <>
-              <div className="fin-modal-result-label">
-                Valor neto estimado a pagar al mes (cuota mensual menos tu ahorro en luz)
+              <div className="fin-modal-metrics-grid">
+                <div className="fin-modal-metric-col">
+                  <div className="fin-modal-result-label">Cuota mensual</div>
+                  <div className="fin-modal-result-row">
+                    <span
+                      className="fin-modal-metric-num"
+                      data-testid="cotizador-modal-installment"
+                    >
+                      {formatClp(simulation.monthlyInstallmentClp)}
+                    </span>
+                    <span className="fin-modal-result-unit">/ mes</span>
+                  </div>
+                </div>
+                <div className="fin-modal-metric-col">
+                  <div className="fin-modal-result-label">Pago neto</div>
+                  <div className="fin-modal-result-row">
+                    <span
+                      className="fin-modal-metric-num fin-modal-metric-num--aqua"
+                      data-testid="cotizador-modal-net-payable"
+                    >
+                      {formatClp(simulation.netMonthlyPayableClp)}
+                    </span>
+                    <span className="fin-modal-result-unit">/ mes</span>
+                  </div>
+                </div>
               </div>
-              <div className="fin-modal-result-row">
-                <span
-                  className="fin-modal-result-big"
-                  data-testid="cotizador-modal-net-payable"
-                >
-                  {formatClp(simulation.netMonthlyPayableClp)}
-                </span>
-                <span className="fin-modal-result-unit">/ mes</span>
-              </div>
-              <div className="fin-modal-result-pill">
+              <div
+                className="fin-modal-result-pill"
+                data-testid="cotizador-modal-coverage"
+              >
                 {simulation.isSelfFinancing
                   ? simulation.monthlyPositiveBalanceClp > 0
                     ? `+${formatClp(simulation.monthlyPositiveBalanceClp)} a favor / mes · 100 % cubierto por tus paneles`
                     : "100 % cubierto por tus paneles"
                   : `${simulation.savingsCoveragePct} % cubierto por tus paneles`}
               </div>
-              <div className="fin-modal-result-meta">
-                <span>
-                  Cuota:{" "}
-                  <strong data-testid="cotizador-modal-installment">
-                    {formatClp(simulation.monthlyInstallmentClp)} / mes
-                  </strong>
-                </span>
-                <span>
-                  Ahorro boleta:{" "}
-                  <strong>
-                    {formatClp(simulation.estimatedMonthlySavingsClp)} / mes
-                  </strong>
-                </span>
-              </div>
+              <p
+                className="fin-modal-result-note"
+                data-testid="cotizador-modal-net-note"
+              >
+                Pago neto = cuota mensual (
+                {formatClp(simulation.monthlyInstallmentClp)}) menos ahorro
+                estimado de tus paneles (
+                {formatClp(simulation.estimatedMonthlySavingsClp)} / mes).
+              </p>
             </>
           ) : (
             <>

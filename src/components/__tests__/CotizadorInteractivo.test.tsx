@@ -1093,9 +1093,21 @@ describe("CotizadorInteractivo (Spec 007 T4: RF-2 a RF-14, RNF-1 a RNF-4, CL-1 a
       });
 
       // Cuota = Math.round((6.550.000 * 0.8) / 36) = $145.556 -> Neto = $55.556
-      expect(
-        screen.getByTestId("cotizador-modal-net-payable")
-      ).toHaveTextContent("$55.556");
+      const modalInstallment = screen.getByTestId("cotizador-modal-installment");
+      const modalNet = screen.getByTestId("cotizador-modal-net-payable");
+      expect(modalInstallment).toHaveTextContent("$145.556");
+      expect(modalInstallment).toHaveClass("fin-modal-metric-num");
+      expect(modalNet).toHaveTextContent("$55.556");
+      expect(modalNet).toHaveClass(
+        "fin-modal-metric-num",
+        "fin-modal-metric-num--aqua"
+      );
+      expect(screen.getByTestId("cotizador-modal-coverage")).toHaveTextContent(
+        "62 % cubierto por tus paneles"
+      );
+      expect(screen.getByTestId("cotizador-modal-net-note")).toHaveTextContent(
+        /Pago neto = cuota mensual \(\$145\.556\) menos ahorro estimado de tus paneles \(\$90\.000 \/ mes\)/
+      );
       expect(screen.getByTestId("cotizador-modal-back")).toHaveTextContent(
         "Volver al cotizador"
       );
