@@ -123,10 +123,12 @@ function FinancingOdometerAmount({
   formattedValue,
   prefersReducedMotion,
   testId,
+  className = "sw-fin-result-amount",
 }: {
   readonly formattedValue: string;
   readonly prefersReducedMotion: boolean;
-  readonly testId: string;
+  readonly testId?: string;
+  readonly className?: string;
 }) {
   const [settled, setSettled] = useState(prefersReducedMotion);
 
@@ -151,7 +153,7 @@ function FinancingOdometerAmount({
 
   if (prefersReducedMotion) {
     return (
-      <p className="sw-fin-result-amount" data-testid={testId}>
+      <p className={className} data-testid={testId}>
         {formattedValue}
       </p>
     );
@@ -160,7 +162,7 @@ function FinancingOdometerAmount({
   const chars = Array.from(formattedValue);
   return (
     <p
-      className="sw-fin-result-amount sw-fin-odo-root"
+      className={`${className} sw-fin-odo-root`}
       data-testid={testId}
       aria-label={formattedValue}
     >
@@ -995,12 +997,6 @@ export function FinanciamientoPageClient() {
                               : `${formatGroupedInteger(MONTHLY_KWH_SLIDER_MAX)} kWh / mes`}
                           </span>
                         </div>
-
-                        <p className="sw-fin-field-hint">
-                          {billMode === "clp"
-                            ? `También puedes ingresar manualmente hasta ${formatClp(MONTHLY_BILL_MANUAL_MAX_CLP)} / mes.`
-                            : `También puedes ingresar manualmente hasta ${formatGroupedInteger(MONTHLY_KWH_MANUAL_MAX)} kWh / mes.`}
-                        </p>
                       </div>
                     </div>
 
@@ -1231,12 +1227,6 @@ export function FinanciamientoPageClient() {
                               : `${formatGroupedInteger(MONTHLY_KWH_SLIDER_MAX)} kWh / mes`}
                           </span>
                         </div>
-
-                        <p className="sw-fin-field-hint">
-                          {billMode === "clp"
-                            ? `También puedes ingresar manualmente hasta ${formatClp(MONTHLY_BILL_MANUAL_MAX_CLP)} / mes.`
-                            : `También puedes ingresar manualmente hasta ${formatGroupedInteger(MONTHLY_KWH_MANUAL_MAX)} kWh / mes.`}
-                        </p>
                       </div>
                     </div>
 
@@ -1419,10 +1409,6 @@ export function FinanciamientoPageClient() {
                             <span>0 % (sin pie)</span>
                             <span>50 % (pago mixto)</span>
                           </div>
-                          <p className="sw-fin-field-hint">
-                            Útil para bajar tu cuota mensual o ajustar el saldo
-                            al cupo disponible de tu tarjeta de crédito.
-                          </p>
                         </div>
                       </>
                     ) : (
@@ -1486,78 +1472,79 @@ export function FinanciamientoPageClient() {
                 </span>
 
                 {paymentMode === "cuotas" ? (
-                  <>
-                    <p className="sw-fin-result-label">
-                      Valor neto a pagar al mes (cuota menos tu ahorro en luz)
-                    </p>
-                    <div className="sw-fin-result-amount-row">
+                  /* 1er tercio: Cuota mensual (izq.) + Valor del proyecto (der.) */
+                  <div className="sw-fin-primary-metrics">
+                    <div className="sw-fin-primary-metric-col">
+                      <p className="sw-fin-metric-label">Cuota mensual</p>
+                      <div
+                        className="sw-fin-metric-value-row"
+                        data-testid="financing-monthly-installment"
+                      >
+                        {isSimulationReady ? (
+                          <>
+                            <FinancingOdometerAmount
+                              formattedValue={formatClp(
+                                simulation.monthlyInstallmentClp,
+                              )}
+                              prefersReducedMotion={prefersReducedMotion}
+                              className="sw-fin-metric-amount"
+                            />
+                            <span className="sw-fin-result-unit sw-fin-result-unit--sm">
+                              {" "}
+                              / mes
+                            </span>
+                          </>
+                        ) : (
+                          <span className="sw-fin-metric-amount sw-fin-result-amount--pending">
+                            —
+                          </span>
+                        )}
+                      </div>
                       {isSimulationReady ? (
-                        <FinancingOdometerAmount
-                          formattedValue={formatClp(
-                            simulation.netMonthlyPayableClp,
-                          )}
-                          prefersReducedMotion={prefersReducedMotion}
-                          testId="financing-net-payable"
-                        />
-                      ) : (
-                        <p
-                          className="sw-fin-result-amount sw-fin-result-amount--pending"
-                          data-testid="financing-net-payable"
-                        >
-                          —
+                        <p className="sw-fin-metric-meta">
+                          {simulation.installments} cuotas · 0 % interés
                         </p>
-                      )}
-                      <span className="sw-fin-result-unit">/ mes</span>
+                      ) : null}
                     </div>
 
-                    {isSimulationReady ? (
-                      <>
-                        <span
-                          className="sw-fin-coverage-callout"
-                          data-testid="financing-coverage-badge"
-                        >
-                          {coverageBadgeText}
-                        </span>
-                        <p className="sw-fin-result-formula">
-                          Cuota {formatClp(simulation.monthlyInstallmentClp)} −
-                          ahorro solar{" "}
-                          {formatClp(simulation.estimatedMonthlySavingsClp)}
-                        </p>
-                      </>
-                    ) : (
+                    <div className="sw-fin-primary-metric-col">
+                      <p className="sw-fin-metric-label">Valor del proyecto</p>
                       <div
-                        className="sw-fin-pending-checklist"
-                        data-testid="financing-pending-checklist"
+                        className="sw-fin-metric-value-row"
+                        data-testid="financing-project-amount"
                       >
-                        <span
-                          className={`sw-fin-pending-pill${hasBill ? " is-done" : ""}`}
-                        >
-                          {hasBill ? (
-                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
-                          ) : (
-                            <span
-                              className="sw-fin-pending-dot"
-                              aria-hidden="true"
+                        {isSimulationReady ? (
+                          <>
+                            <FinancingOdometerAmount
+                              formattedValue={formatClp(
+                                simulation.projectAmountClp,
+                              )}
+                              prefersReducedMotion={prefersReducedMotion}
+                              className="sw-fin-metric-amount"
                             />
-                          )}
-                          <span>Ingresa tu gasto mensual</span>
-                        </span>
-                        <span
-                          className={`sw-fin-pending-pill${hasSystem ? " is-done" : ""}`}
-                        >
-                          {hasSystem ? (
-                            <Check size={13} strokeWidth={2.6} aria-hidden="true" />
-                          ) : (
-                            <span
-                              className="sw-fin-pending-dot"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>Elige una solución solar</span>
-                        </span>
+                            <span className="sw-fin-result-unit sw-fin-result-unit--sm">
+                              {" "}
+                              CLP
+                            </span>
+                          </>
+                        ) : (
+                          <span className="sw-fin-metric-amount sw-fin-result-amount--pending">
+                            —
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </>
+                      {isSimulationReady ? (
+                        <p className="sw-fin-metric-meta">
+                          {prefilledProjectAmountClp !== null &&
+                          prefilledSystemLabel
+                            ? `Sistema ${prefilledSystemLabel}`
+                            : selectedQuote
+                              ? `${selectedQuote.label} · ${selectedQuote.panels} paneles`
+                              : ""}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <p className="sw-fin-result-label">
@@ -1625,57 +1612,85 @@ export function FinanciamientoPageClient() {
                 )}
               </div>
 
-              {/* Desglose armónico encabezado por el Valor estimado del proyecto */}
+              {/* 2do tercio: Valor neto a pagar en Aqua Splash (Cuotas) o desglose 75/25 (Transferencia) */}
               {paymentMode === "cuotas" ? (
-                <div className="sw-fin-breakdown">
-                  <div className="sw-fin-breakdown-item sw-fin-breakdown-item--full">
-                    <div className="sw-fin-breakdown-head-row">
-                      <span className="sw-fin-breakdown-key">
-                        Valor estimado del proyecto
+                <div
+                  className="sw-fin-net-section"
+                  data-testid="financing-net-section"
+                >
+                  <p className="sw-fin-metric-label">
+                    Valor neto a pagar al mes (cuota menos tu ahorro en luz)
+                  </p>
+                  <div className="sw-fin-metric-value-row">
+                    {isSimulationReady ? (
+                      <FinancingOdometerAmount
+                        formattedValue={formatClp(
+                          simulation.netMonthlyPayableClp,
+                        )}
+                        prefersReducedMotion={prefersReducedMotion}
+                        testId="financing-net-payable"
+                        className="sw-fin-metric-amount sw-fin-metric-amount--aqua"
+                      />
+                    ) : (
+                      <p
+                        className="sw-fin-metric-amount sw-fin-result-amount--pending"
+                        data-testid="financing-net-payable"
+                      >
+                        —
+                      </p>
+                    )}
+                    <span className="sw-fin-result-unit sw-fin-result-unit--sm">
+                      / mes
+                    </span>
+                  </div>
+
+                  {isSimulationReady ? (
+                    <>
+                      <span
+                        className="sw-fin-coverage-callout"
+                        data-testid="financing-coverage-badge"
+                      >
+                        {coverageBadgeText}
                       </span>
-                      {isSimulationReady ? (
-                        <span className="sw-fin-breakdown-meta">
-                          {prefilledProjectAmountClp !== null &&
-                          prefilledSystemLabel
-                            ? `Sistema ${prefilledSystemLabel}`
-                            : selectedQuote
-                              ? `${selectedQuote.label} · ${selectedQuote.panels} paneles`
-                              : ""}
-                        </span>
-                      ) : null}
+                      <p className="sw-fin-result-formula">
+                        Cuota {formatClp(simulation.monthlyInstallmentClp)} −
+                        ahorro solar{" "}
+                        {formatClp(simulation.estimatedMonthlySavingsClp)}
+                      </p>
+                    </>
+                  ) : (
+                    <div
+                      className="sw-fin-pending-checklist"
+                      data-testid="financing-pending-checklist"
+                    >
+                      <span
+                        className={`sw-fin-pending-pill${hasBill ? " is-done" : ""}`}
+                      >
+                        {hasBill ? (
+                          <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                        ) : (
+                          <span
+                            className="sw-fin-pending-dot"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>Ingresa tu gasto mensual</span>
+                      </span>
+                      <span
+                        className={`sw-fin-pending-pill${hasSystem ? " is-done" : ""}`}
+                      >
+                        {hasSystem ? (
+                          <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                        ) : (
+                          <span
+                            className="sw-fin-pending-dot"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>Elige una solución solar</span>
+                      </span>
                     </div>
-                    <span
-                      className="sw-fin-breakdown-val"
-                      data-testid="financing-project-amount"
-                    >
-                      {isSimulationReady
-                        ? `${formatClp(simulation.projectAmountClp)} CLP`
-                        : "—"}
-                    </span>
-                  </div>
-                  <div className="sw-fin-breakdown-item">
-                    <span className="sw-fin-breakdown-key">
-                      Cuota mensual a pagar
-                    </span>
-                    <span
-                      className="sw-fin-breakdown-val"
-                      data-testid="financing-monthly-installment"
-                    >
-                      {isSimulationReady
-                        ? `${formatClp(simulation.monthlyInstallmentClp)} / mes`
-                        : "—"}
-                    </span>
-                  </div>
-                  <div className="sw-fin-breakdown-item">
-                    <span className="sw-fin-breakdown-key">
-                      Ahorro estimado en luz
-                    </span>
-                    <span className="sw-fin-breakdown-val sw-fin-breakdown-val--accent">
-                      {isSimulationReady
-                        ? `${formatClp(simulation.estimatedMonthlySavingsClp)} / mes`
-                        : "—"}
-                    </span>
-                  </div>
+                  )}
                 </div>
               ) : (
                 <div className="sw-fin-breakdown">

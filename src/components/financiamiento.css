@@ -1122,7 +1122,7 @@
   left: 0;
   width: 100%;
   line-height: 1;
-  color: #85ced1;
+  color: var(--odo-color, #85ced1);
   transform: translate3d(0, calc(var(--odo-digit, 0) * -1em), 0);
   transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
@@ -1292,6 +1292,83 @@
   font-size: 1rem;
   font-weight: 500;
   color: #b6c2cc;
+}
+
+.sw-fin-result-unit--sm {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #b6c2cc;
+}
+
+/* 1er tercio (Cuotas): Cuota mensual a la izquierda + Valor del proyecto a la derecha */
+.sw-fin-primary-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.sw-fin-primary-metric-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sw-fin-primary-metric-col + .sw-fin-primary-metric-col {
+  border-left: 1px solid rgba(182, 194, 204, 0.16);
+  padding-left: 16px;
+}
+
+.sw-fin-metric-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #b6c2cc;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.sw-fin-metric-meta {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin: 2px 0 0;
+  line-height: 1.3;
+}
+
+.sw-fin-metric-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Tamaño unificado para Cuota mensual, Valor del proyecto y Valor neto a pagar */
+.sw-fin-metric-amount {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(1.42rem, 1.9vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #ffffff;
+  --odo-color: #ffffff;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-fin-metric-amount--aqua {
+  color: #85ced1;
+  --odo-color: #85ced1;
+}
+
+/* 2do tercio (Cuotas): Valor neto a pagar destacado en Aqua Splash */
+.sw-fin-net-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(182, 194, 204, 0.2);
+  border-bottom: 1px solid rgba(182, 194, 204, 0.2);
 }
 
 /* Insignia muy notoria de % cubierto / saldo a favor */
@@ -1671,8 +1748,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .sw-fin-breakdown {
+  .sw-fin-breakdown,
+  .sw-fin-primary-metrics {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sw-fin-primary-metric-col + .sw-fin-primary-metric-col {
+    border-left: 0;
+    border-top: 1px solid rgba(182, 194, 204, 0.16);
+    padding-left: 0;
+    padding-top: 14px;
   }
 }
 

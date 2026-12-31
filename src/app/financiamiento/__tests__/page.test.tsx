@@ -186,17 +186,29 @@ describe("FinanciamientoPage (/financiamiento)", () => {
     );
 
     // On-Grid ($110.000 Enel -> 6 paneles * $850.000 = $5.100.000), Santander, 48 cuotas, pie 0 %, cuenta $110.000
-    // Cuota = $106.250 -> Valor neto = $0 / mes y +$3.750 a favor / mes · 100 % cubierto
-    expect(screen.getByTestId("financing-project-amount")).toHaveTextContent(
-      "$5.100.000 CLP",
-    );
-    expect(screen.getByTestId("financing-net-payable")).toHaveTextContent("$0");
+    // 1er tercio: Cuota mensual (izq.) + Valor del proyecto (der.) preceden al 2do tercio (Valor neto en Aqua Splash)
+    const installmentEl = screen.getByTestId("financing-monthly-installment");
+    const projectEl = screen.getByTestId("financing-project-amount");
+    const netEl = screen.getByTestId("financing-net-payable");
+    expect(
+      Boolean(
+        installmentEl.compareDocumentPosition(netEl) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      Boolean(
+        projectEl.compareDocumentPosition(netEl) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(netEl).toHaveClass("sw-fin-metric-amount", "sw-fin-metric-amount--aqua");
+    expect(projectEl).toHaveTextContent("$5.100.000 CLP");
+    expect(netEl).toHaveTextContent("$0");
     expect(screen.getByTestId("financing-coverage-badge")).toHaveTextContent(
       "+$3.750 a favor / mes · 100 % cubierto por tus paneles",
     );
-    expect(screen.getByTestId("financing-monthly-installment")).toHaveTextContent(
-      "$106.250 / mes",
-    );
+    expect(installmentEl).toHaveTextContent("$106.250 / mes");
     expect(screen.getByTestId("financing-coverage-pct")).toHaveTextContent(
       "100 %",
     );
