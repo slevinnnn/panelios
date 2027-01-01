@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useAssistant } from "@/components/AssistantContext";
 import { usePlatformConfig } from "@/components/PanelWattsContext";
 import { RevealText } from "@/components/RevealText";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -355,6 +356,34 @@ export function FinanciamientoPageClient() {
       monthlyBillClp,
     ],
   );
+
+  const { setLiveContext: setAssistantLiveContext } = useAssistant();
+
+  useEffect(() => {
+    if (!isSimulationReady || !selectedQuote) return;
+    setAssistantLiveContext({
+      source: "financiamiento",
+      system: selectedQuote.label,
+      monthlyBillClp: Math.round(simulation.monthlyBillClp),
+      panels: selectedQuote.panels,
+      panelWatts: selectedQuote.panelWatts,
+      projectAmountClp: simulation.projectAmountClp,
+      annualSavingsClp: simulation.annualSavingsClp,
+      paybackYears: simulation.transferPaybackYears,
+      paymentMode: simulation.paymentMode,
+      bankName: simulation.bank.name,
+      bankId: simulation.bank.id,
+      installments: simulation.installments,
+      downPaymentPct: simulation.downPaymentPct,
+      downPaymentClp: simulation.downPaymentClp,
+      monthlyInstallmentClp: simulation.monthlyInstallmentClp,
+      netMonthlyPayableClp: simulation.netMonthlyPayableClp,
+      savingsCoveragePct: simulation.savingsCoveragePct,
+      monthlyPositiveBalanceClp: simulation.monthlyPositiveBalanceClp,
+      transferFinalTotalClp: simulation.transferFinalTotalClp,
+      transferDiscountClp: simulation.transferDiscountClp,
+    });
+  }, [isSimulationReady, selectedQuote, simulation, setAssistantLiveContext]);
 
   const cotizadorHref = useMemo(
     () =>

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "assistant:index": "node scripts/index-assistant-rag.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

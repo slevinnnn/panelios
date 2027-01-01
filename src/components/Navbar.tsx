@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AssistantTriggerButton } from "@/components/AssistantTriggerButton";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
 import {
   DEFAULT_NAVBAR_BOTTOM_OFFSET_PX,
@@ -383,6 +384,11 @@ export function Navbar({ variant: _variant }: NavbarProps) {
               {NAVBAR_LOGIN_ITEM.label}
             </Link>
           )}
+
+          <AssistantTriggerButton
+            animated={isPill}
+            onBeforeOpen={closeMenus}
+          />
 
           <Link
             href={NAVBAR_CTA_ITEM.href}

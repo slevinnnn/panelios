@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import Script from "next/script";
 import "@/app/cotizador/cotizador.css";
+import { useAssistant } from "@/components/AssistantContext";
+import { AssistantTriggerButton } from "@/components/AssistantTriggerButton";
 import { CotizadorFinancingModal } from "@/components/CotizadorFinancingModal";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { PaneliosLogo } from "@/components/PaneliosLogo";
@@ -269,6 +271,64 @@ export function CotizadorInteractivo({
     quote.totalCostClp,
     state.billClp,
     selectedFinancingPlan,
+  ]);
+
+  const { setLiveContext: setAssistantLiveContext } = useAssistant();
+
+  useEffect(() => {
+    if (
+      !showPricesToClient ||
+      !state.system ||
+      quote.panels <= 0 ||
+      quote.totalCostClp <= 0 ||
+      state.billClp <= 0
+    ) {
+      return;
+    }
+
+    setAssistantLiveContext({
+      source: "cotizador",
+      system: state.system,
+      monthlyBillClp: Math.round(state.billClp),
+      panels: quote.panels,
+      panelWatts: quote.panelWatts,
+      kwp: quote.kwp,
+      estKwhMonth: quote.estKwhMonth,
+      comuna: state.comuna || undefined,
+      utility: state.utility || undefined,
+      roof: state.roof || undefined,
+      projectAmountClp: Math.round(quote.totalCostClp),
+      annualSavingsClp: Math.round(quote.annualSavingsClp),
+      paybackYears: quote.paybackYears,
+      paymentMode: financingPreview?.paymentMode ?? "cuotas",
+      bankName: financingPreview?.bank.name,
+      bankId: financingPreview?.bank.id ?? null,
+      installments: financingPreview?.installments ?? null,
+      downPaymentPct: financingPreview?.downPaymentPct,
+      downPaymentClp: financingPreview?.downPaymentClp,
+      monthlyInstallmentClp: financingPreview?.monthlyInstallmentClp,
+      netMonthlyPayableClp: financingPreview?.netMonthlyPayableClp,
+      savingsCoveragePct: financingPreview?.savingsCoveragePct,
+      monthlyPositiveBalanceClp: financingPreview?.monthlyPositiveBalanceClp,
+      transferFinalTotalClp: financingPreview?.transferFinalTotalClp,
+      transferDiscountClp: financingPreview?.transferDiscountClp,
+    });
+  }, [
+    showPricesToClient,
+    state.system,
+    state.billClp,
+    state.comuna,
+    state.utility,
+    state.roof,
+    quote.panels,
+    quote.panelWatts,
+    quote.kwp,
+    quote.estKwhMonth,
+    quote.totalCostClp,
+    quote.annualSavingsClp,
+    quote.paybackYears,
+    financingPreview,
+    setAssistantLiveContext,
   ]);
 
   const filteredComunas = useMemo(
@@ -1129,7 +1189,10 @@ export function CotizadorInteractivo({
                   ? "Resumen final"
                   : `Paso ${state.step} de ${TOTAL_STEPS}`}
               </span>
-              <span id="stepPct">{`${pct}%`}</span>
+              <div className="progress-meta-right">
+                <span id="stepPct">{`${pct}%`}</span>
+                <AssistantTriggerButton animated compact />
+              </div>
             </div>
             <div className="progress-track">
               <div

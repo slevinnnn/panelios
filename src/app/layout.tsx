@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { AssistantProvider } from "@/components/AssistantContext";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { PageTransitionProvider } from "@/components/PageTransitionProvider";
@@ -117,7 +118,7 @@ export default async function RootLayout({
             <MaintenanceGate
               initialMaintenanceMode={config.switches.maintenanceMode}
             >
-              {children}
+              <AssistantProvider>{children}</AssistantProvider>
             </MaintenanceGate>
           </PageTransitionProvider>
         </PanelWattsProvider>
