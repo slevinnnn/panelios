@@ -3,18 +3,14 @@
  * en Supabase (`assistant_knowledge_chunks`) usando embeddings `@cf/baai/bge-m3`
  * de Cloudflare Workers AI (1024 dimensiones, gratis en tus 10.000 Neurons/día).
  *
+ * Usa exactamente `computeKnowledgeChunkHash` de `assistant-knowledge.ts` y limpia
+ * slugs obsoletos para quedar 100 % sincronizado con el runtime.
+ *
  * Uso:
  *   npm run assistant:index
- *
- * Requiere en `.env.local` (o variables de entorno):
- *   CLOUDFLARE_ACCOUNT_ID
- *   CLOUDFLARE_AI_TOKEN
- *   NEXT_PUBLIC_SUPABASE_URL
- *   SUPABASE_SECRET_KEY (o SUPABASE_SERVICE_ROLE_KEY)
  */
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 function loadEnvLocal() {
@@ -63,21 +59,8 @@ if (!supabaseUrl || !supabaseSecret) {
   process.exit(1);
 }
 
-// Cargamos los chunks directamente desde TypeScript vía transpiler ligero de Node/Vitest o snapshot exportado
 const { default: ts } = await import("typescript");
-const knowledgePath = path.resolve(
-  process.cwd(),
-  "src/lib/assistant-knowledge.ts",
-);
-const source = fs.readFileSync(knowledgePath, "utf8");
-const transpiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-});
 
-// Extraer chunks base y FAQs leyendo los archivos fuente de datos sin bundling complejo
 function loadTsDataModule(relPath) {
   const full = path.resolve(process.cwd(), relPath);
   const code = fs.readFileSync(full, "utf8");
@@ -96,24 +79,6 @@ function loadTsDataModule(relPath) {
     return undefined;
   });
   return mod.exports;
-}
-
-void transpiled;
-
-function computeHash(chunk) {
-  return crypto
-    .createHash("sha256")
-    .update(
-      JSON.stringify({
-        slug: chunk.slug,
-        category: chunk.category,
-        title: chunk.title,
-        content: chunk.content,
-        sourceRoute: chunk.sourceRoute,
-        keywords: chunk.keywords,
-      }),
-    )
-    .digest("hex");
 }
 
 async function embedText(text) {
@@ -141,6 +106,7 @@ async function embedText(text) {
 
 const knowledgeMod = loadTsDataModule("src/lib/assistant-knowledge.ts");
 const chunks = knowledgeMod.ASSISTANT_KNOWLEDGE_CHUNKS;
+const computeHash = knowledgeMod.computeKnowledgeChunkHash;
 
 const supabase = createClient(supabaseUrl, supabaseSecret, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -155,10 +121,12 @@ for (const row of existingRows ?? []) {
   existingMap.set(row.slug, row.content_hash);
 }
 
+const activeSlugs = new Set();
 let indexed = 0;
 let skipped = 0;
 
 for (const chunk of chunks) {
+  activeSlugs.add(chunk.slug);
   const hash = computeHash(chunk);
   if (existingMap.get(chunk.slug) === hash) {
     skipped += 1;
@@ -191,6 +159,21 @@ for (const chunk of chunks) {
   console.log(`✓ Indexado: ${chunk.slug}`);
 }
 
+const obsoleteSlugs = Array.from(existingMap.keys()).filter(
+  (slug) => !activeSlugs.has(slug),
+);
+let deleted = 0;
+if (obsoleteSlugs.length > 0) {
+  const { error } = await supabase
+    .from("assistant_knowledge_chunks")
+    .delete()
+    .in("slug", obsoleteSlugs);
+  if (!error) {
+    deleted = obsoleteSlugs.length;
+    console.log(`✓ Eliminados obsoletos: ${obsoleteSlugs.join(", ")}`);
+  }
+}
+
 console.log(
-  `\nIndexación RAG completada: ${indexed} actualizados, ${skipped} sin cambios (total ${chunks.length}).`,
+  `\nIndexación RAG completada: ${indexed} actualizados, ${skipped} sin cambios, ${deleted} eliminados (total activo: ${chunks.length}).`,
 );

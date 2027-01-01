@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowRight,
+  CheckCircle2,
   MessageCircle,
+  PhoneCall,
   RotateCcw,
   Send,
   Sparkles,
@@ -26,6 +28,7 @@ const STORAGE_KEY = "panelios_assistant_history_v1";
 interface UiMessage extends AssistantChatMessage {
   readonly id: string;
   readonly actions?: readonly AssistantActionLink[];
+  readonly offerContactCapture?: boolean;
 }
 
 export interface AssistantDrawerProps {
@@ -68,6 +71,12 @@ export function AssistantDrawer({
   const [isSending, setIsSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [contactName, setContactName] = useState("");
+  const [contactValue, setContactValue] = useState("");
+  const [contactHoneypot, setContactHoneypot] = useState("");
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [contactSuccess, setContactSuccess] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -160,6 +169,7 @@ export function AssistantDrawer({
         reply?: string;
         error?: string;
         actions?: AssistantActionLink[];
+        offerContactCapture?: boolean;
       };
 
       if (!response.ok || !data.reply) {
@@ -186,6 +196,7 @@ export function AssistantDrawer({
               role: "assistant" as const,
               content: data.reply!,
               actions: Array.isArray(data.actions) ? data.actions : undefined,
+              offerContactCapture: Boolean(data.offerContactCapture),
             },
           ].slice(-ASSISTANT_MAX_HISTORY_MESSAGES),
         );
@@ -199,10 +210,61 @@ export function AssistantDrawer({
     }
   };
 
+  const handleContactSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (contactSubmitting) return;
+    setContactError(null);
+    setContactSubmitting(true);
+
+    const lastUserMessage = [...messages]
+      .reverse()
+      .find((m) => m.role === "user")?.content;
+
+    try {
+      const response = await fetch("/api/asistente/contacto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contactName.trim(),
+          contact: contactValue.trim(),
+          website: contactHoneypot,
+          routeOrigin: pathname,
+          conversationSnippet: lastUserMessage ?? "",
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        setContactError(
+          data.error ||
+            "No pudimos enviar tus datos. Intenta nuevamente o escríbenos por WhatsApp.",
+        );
+      } else {
+        setContactSuccess(
+          data.message ||
+            "¡Listo! Recibimos tus datos y te contactaremos pronto.",
+        );
+        setContactName("");
+        setContactValue("");
+      }
+    } catch {
+      setContactError("Problema de conexión. Intenta nuevamente o usa WhatsApp.");
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
+
   const handleReset = () => {
     setMessages([]);
     setErrorMsg(null);
     setDraft("");
+    setContactName("");
+    setContactValue("");
+    setContactError(null);
+    setContactSuccess(null);
     if (typeof window !== "undefined") {
       try {
         window.sessionStorage.removeItem(STORAGE_KEY);
@@ -352,6 +414,76 @@ export function AssistantDrawer({
                         </Link>
                       );
                     })}
+                  </div>
+                ) : null}
+                {msg.role === "assistant" && msg.offerContactCapture ? (
+                  <div
+                    className="sw-assistant-contact-card"
+                    data-testid="assistant-contact-card"
+                  >
+                    {contactSuccess ? (
+                      <div className="sw-assistant-contact-success">
+                        <CheckCircle2 size={16} aria-hidden="true" />
+                        <span>{contactSuccess}</span>
+                      </div>
+                    ) : (
+                      <form
+                        className="sw-assistant-contact-form"
+                        onSubmit={(event) => void handleContactSubmit(event)}
+                      >
+                        <p className="sw-assistant-contact-heading">
+                          <PhoneCall size={14} aria-hidden="true" />
+                          <span>¿Prefieres que un asesor te contacte?</span>
+                        </p>
+                        <input
+                          type="text"
+                          tabIndex={-1}
+                          autoComplete="off"
+                          aria-hidden="true"
+                          className="sw-assistant-contact-hp"
+                          value={contactHoneypot}
+                          onChange={(e) => setContactHoneypot(e.target.value)}
+                        />
+                        <input
+                          type="text"
+                          className="sw-assistant-contact-input"
+                          placeholder="Tu nombre"
+                          maxLength={80}
+                          required
+                          value={contactName}
+                          onChange={(e) => setContactName(e.target.value)}
+                          disabled={contactSubmitting}
+                        />
+                        <input
+                          type="text"
+                          className="sw-assistant-contact-input"
+                          placeholder="Teléfono (+56 9 ...) o correo"
+                          maxLength={120}
+                          required
+                          value={contactValue}
+                          onChange={(e) => setContactValue(e.target.value)}
+                          disabled={contactSubmitting}
+                        />
+                        {contactError ? (
+                          <p className="sw-assistant-contact-error" role="alert">
+                            {contactError}
+                          </p>
+                        ) : null}
+                        <button
+                          type="submit"
+                          className="sw-assistant-contact-submit"
+                          disabled={
+                            contactSubmitting ||
+                            contactName.trim().length < 2 ||
+                            contactValue.trim().length < 6
+                          }
+                        >
+                          {contactSubmitting
+                            ? "Enviando..."
+                            : "Enviar mis datos"}
+                        </button>
+                      </form>
+                    )}
                   </div>
                 ) : null}
               </div>

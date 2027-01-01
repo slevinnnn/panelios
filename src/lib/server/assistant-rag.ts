@@ -31,12 +31,13 @@ export interface RetrieveAssistantContextResult {
   readonly topSimilarity: number;
 }
 
-let autoSyncAttempted = false;
+let differentialSyncTriggered = false;
 
 /**
  * Recupera los fragmentos más relevantes de Panelios:
- * 1) Intenta búsqueda híbrida en Supabase pgvector (`match_assistant_chunks`) con embedding `bge-m3`.
- * 2) Si la tabla aún está vacía en producción, dispara una sincronización idempotente en segundo plano.
+ * 1) Al primer request del proceso, lanza una verificación diferencial no bloqueante por `content_hash`
+ *    para que cualquier cambio en `assistant-knowledge.ts` tras un deploy se refleje solo en Supabase.
+ * 2) Intenta búsqueda híbrida en Supabase pgvector (`match_assistant_chunks`) con embedding `bge-m3`.
  * 3) Si Supabase no está configurado o el embedding falla, cae sin fricción al índice léxico local.
  */
 export async function retrieveAssistantContext(
@@ -47,6 +48,13 @@ export async function retrieveAssistantContext(
   if (shouldUseSupabaseStorage(undefined, env)) {
     const supabase = getSupabaseAdminClient(env);
     if (supabase) {
+      if (!differentialSyncTriggered && env.NODE_ENV !== "test") {
+        differentialSyncTriggered = true;
+        void syncAssistantKnowledgeToSupabase(env).catch(() => {
+          // Si falla la red en el arranque, se reintentará en el próximo inicio
+        });
+      }
+
       const embedding = await generateCloudflareEmbedding(query, env);
       if (embedding) {
         try {
@@ -75,13 +83,6 @@ export async function retrieveAssistantContext(
               source: "pgvector",
               topSimilarity: chunks[0]?.similarity ?? 0,
             };
-          }
-
-          if (!error && Array.isArray(data) && data.length === 0 && !autoSyncAttempted) {
-            autoSyncAttempted = true;
-            void syncAssistantKnowledgeToSupabase(env).catch(() => {
-              // Se reintentará en el próximo arranque si falló la red
-            });
           }
         } catch {
           // Cae limpiamente al índice local
@@ -149,14 +150,17 @@ export async function logAssistantQuery(
 }
 
 /**
- * Sincroniza de forma idempotente todos los chunks de `ASSISTANT_KNOWLEDGE_CHUNKS`
- * con Supabase `assistant_knowledge_chunks`, generando embeddings solo para filas nuevas o modificadas.
+ * Sincroniza de forma idempotente y diferencial todos los chunks de `ASSISTANT_KNOWLEDGE_CHUNKS`
+ * con Supabase `assistant_knowledge_chunks`:
+ * - Re-embebe únicamente filas nuevas o cuyo `content_hash` cambió.
+ * - Elimina slugs obsoletos que ya no existan en el catálogo.
  */
 export async function syncAssistantKnowledgeToSupabase(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{
   readonly indexed: number;
   readonly skipped: number;
+  readonly deleted: number;
   readonly failed: number;
 }> {
   const supabase = getSupabaseAdminClient(env);
@@ -180,11 +184,14 @@ export async function syncAssistantKnowledgeToSupabase(
     }
   }
 
+  const activeSlugs = new Set<string>();
   let indexed = 0;
   let skipped = 0;
+  let deleted = 0;
   let failed = 0;
 
   for (const chunk of ASSISTANT_KNOWLEDGE_CHUNKS) {
+    activeSlugs.add(chunk.slug);
     const contentHash = computeKnowledgeChunkHash(chunk);
     if (existingMap.get(chunk.slug) === contentHash) {
       skipped += 1;
@@ -222,5 +229,19 @@ export async function syncAssistantKnowledgeToSupabase(
     }
   }
 
-  return { indexed, skipped, failed };
+  // Limpiar chunks obsoletos que hayan sido divididos o eliminados del catálogo
+  const obsoleteSlugs = Array.from(existingMap.keys()).filter(
+    (slug) => !activeSlugs.has(slug),
+  );
+  if (obsoleteSlugs.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("assistant_knowledge_chunks")
+      .delete()
+      .in("slug", obsoleteSlugs);
+    if (!deleteError) {
+      deleted = obsoleteSlugs.length;
+    }
+  }
+
+  return { indexed, skipped, deleted, failed };
 }

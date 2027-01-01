@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "assistant:index": "node scripts/index-assistant-rag.mjs"
+    "assistant:index": "node scripts/index-assistant-rag.mjs",
+    "assistant:eval": "node scripts/eval-assistant.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

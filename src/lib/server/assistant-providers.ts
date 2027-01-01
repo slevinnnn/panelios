@@ -4,6 +4,7 @@ export type AssistantProviderUsed = "cloudflare" | "groq" | "fallback";
 
 export const CLOUDFLARE_EMBEDDING_MODEL = "@cf/baai/bge-m3";
 export const CLOUDFLARE_CHAT_MODELS: readonly string[] = [
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
   "@cf/meta/llama-3.1-8b-instruct",
 ];
@@ -123,8 +124,9 @@ async function callCloudflareChat(
           },
           body: JSON.stringify({
             messages,
-            max_tokens: 420,
-            temperature: 0.25,
+            max_tokens: 460,
+            temperature: 0.15,
+            repetition_penalty: 1.15,
           }),
         },
       );
@@ -179,7 +181,7 @@ async function callGroqChat(
         model,
         messages,
         max_tokens: 600,
-        temperature: 0.25,
+        temperature: 0.15,
       };
       if (model.startsWith("openai/gpt-oss")) {
         payload.reasoning_effort = "low";

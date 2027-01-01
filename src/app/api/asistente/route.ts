@@ -10,6 +10,7 @@ import {
   detectPromptInjection,
   extractCalculationIntent,
   sanitizeAssistantLiveContext,
+  sanitizeAssistantReply,
   type AssistantActionLink,
   type AssistantChatMessage,
   type AssistantDeterministicEstimate,
@@ -199,11 +200,28 @@ export async function POST(request: Request) {
   const enelBuyRate =
     platformConfig.tariffs?.Enel?.buyRate ?? UTILITY_TARIFFS.Enel.buyRate;
 
-  const intent = extractCalculationIntent(message, history, enelBuyRate);
-  const estimate = computeAssistantDeterministicEstimate(
-    intent,
-    platformConfig,
+  const intent = extractCalculationIntent(
+    message,
+    history,
+    enelBuyRate,
+    routeOrigin,
   );
+  // Si ya hay liveContext en pantalla y el usuario no ingresó una nueva boleta o sistema distinto,
+  // respetamos exactamente los montos en vivo sin duplicar/contradecir con otro cálculo.
+  const shouldComputeSeparateEstimate =
+    !liveContext ||
+    (intent.monthlyBillClp !== null &&
+      intent.monthlyBillClp !== liveContext.monthlyBillClp) ||
+    (intent.system !== null && intent.system !== liveContext.system);
+
+  const estimate = shouldComputeSeparateEstimate
+    ? computeAssistantDeterministicEstimate(
+        liveContext && intent.monthlyBillClp === null
+          ? { ...intent, monthlyBillClp: liveContext.monthlyBillClp }
+          : intent,
+        platformConfig,
+      )
+    : null;
   const techSimulation = computeAssistantTechSimulation({
     message,
     liveContext,
@@ -223,6 +241,7 @@ export async function POST(request: Request) {
     estimate,
     liveContext,
     techSimulation,
+    intent,
     routeOrigin,
   });
 
@@ -233,12 +252,13 @@ export async function POST(request: Request) {
     message,
   });
 
-  const finalReply =
+  const finalReply = sanitizeAssistantReply(
     llmResult.reply ??
-    buildGracefulFallbackReply({
-      estimate,
-      chunks: retrieval.chunks,
-    });
+      buildGracefulFallbackReply({
+        estimate,
+        chunks: retrieval.chunks,
+      }),
+  );
 
   // Garantiza botones útiles cuando se cayó al fallback
   const finalActions: AssistantActionLink[] =
@@ -280,6 +300,7 @@ export async function POST(request: Request) {
       actions: finalActions,
       provider: llmResult.provider,
       hasEstimate: estimate !== null,
+      offerContactCapture: intent.wantsContactCapture,
     },
     { status: 200, headers: NO_STORE_HEADERS },
   );

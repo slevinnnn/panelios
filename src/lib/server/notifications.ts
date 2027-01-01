@@ -646,3 +646,67 @@ export async function sendDocumentResubmissionEmail(
   );
   return result;
 }
+
+export interface AssistantContactLeadInput {
+  readonly name: string;
+  readonly contact: string;
+  readonly note?: string;
+  readonly routeOrigin?: string;
+  readonly conversationSnippet?: string;
+}
+
+export async function sendAssistantContactLeadEmail(
+  lead: AssistantContactLeadInput,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<NotificationDeliveryResult> {
+  const companyEmails = getCompanyQuoteEmails(env);
+  const recipients = Array.from(
+    new Set(["cotizaciones@panelios.cl", ...companyEmails]),
+  );
+
+  const rows: [string, string][] = [
+    ["Nombre", lead.name],
+    ["Teléfono o correo", lead.contact],
+    ["Ruta de origen", lead.routeOrigin || "/"],
+  ];
+
+  if (lead.note && lead.note.trim().length > 0) {
+    rows.push(["Mensaje / interés", lead.note.trim()]);
+  }
+  if (lead.conversationSnippet && lead.conversationSnippet.trim().length > 0) {
+    rows.push(["Última consulta en chat", lead.conversationSnippet.trim()]);
+  }
+
+  const replyTo = lead.contact.includes("@") ? lead.contact.trim() : undefined;
+
+  const text = [
+    "Nuevo contacto rápido desde Asesor Panelios (IA)",
+    "",
+    ...rows.map(([k, v]) => `- ${k}: ${v}`),
+    "",
+    "Este visitante solicitó ser contactado directamente desde el asistente virtual de panelios.cl.",
+  ].join("\n");
+
+  const html = renderBrandedHtmlEmail({
+    preheader: `Nuevo contacto desde Asesor IA: ${lead.name}`,
+    title: "Nuevo contacto desde Asesor Panelios",
+    intro:
+      "Un visitante dejó sus datos en la tarjeta rápida del Asesor IA para que un especialista de Panelios lo contacte:",
+    rows,
+    footerNote:
+      "Solicitud originada en el chat de Asesor Panelios (panelios.cl). Contáctalo a la brevedad para continuar con su proyecto.",
+  });
+
+  const result = await sendEmailNotification(
+    {
+      to: recipients,
+      subject: `Contacto desde Asesor IA · ${lead.name} — Panelios`,
+      html,
+      text,
+      ...(replyTo ? { replyTo } : {}),
+    },
+    env,
+  );
+  logNotificationFailure("assistant_contact_lead", result, env);
+  return result;
+}
