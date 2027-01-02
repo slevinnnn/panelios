@@ -199,11 +199,54 @@ describe("assistant-knowledge & assistant-logic", () => {
     expect(p6.offGridUrbanMisconception).toBe(true);
     expect(p6.mentionsBusiness).toBe(false);
 
-    // Captura de contacto P2 (P4 T3)
+    // Captura de contacto P2 (P4 T3 + P20/P22/P27 visita técnica)
     const p4 = extractCalculationIntent(
       "¿Puedo dejarles mi teléfono aquí en el chat para que me llamen?",
     );
     expect(p4.wantsContactCapture).toBe(true);
+
+    const p20Visit = extractCalculationIntent(
+      "Genial, quiero coordinar la visita técnica para cuando me entreguen las llaves",
+    );
+    expect(p20Visit.wantsContactCapture).toBe(true);
+
+    // Parcela con red inestable -> Híbrido (NO Off-Grid), mientras parcela sin red -> Off-Grid
+    const p23Unstable = extractCalculationIntent(
+      "Tengo casa en parcela en Calera de Tango; sí llega la red eléctrica pero es inestable y se corta cada semana",
+    );
+    expect(p23Unstable.system).toBe("Híbrido");
+
+    const p28NoGrid = extractCalculationIntent(
+      "Tengo casa en parcela en Paine donde no llega la red eléctrica",
+    );
+    expect(p28NoGrid.system).toBe("Off-Grid");
+
+    // Teletrabajo / equipo médico -> Híbrido
+    const p21Medical = extractCalculationIntent(
+      "Mi papá usa un concentrador de oxígeno y no podemos quedarnos sin luz ni un minuto",
+    );
+    expect(p21Medical.system).toBe("Híbrido");
+
+    // Consumo expresado en kWh (P27) + negación de cortes (P19) + "consumo equivalente a unos $100.000" (P28)
+    const p27Kwh = extractCalculationIntent(
+      "Consumimos 450 kWh al mes y queremos On-Grid",
+    );
+    expect(p27Kwh.kwhMonth).toBe(450);
+    expect(p27Kwh.monthlyBillClp).toBeGreaterThan(50_000);
+    expect(p27Kwh.system).toBe("On-Grid");
+
+    const p19Negated = extractCalculationIntent(
+      "Pagamos como $170.000 de luz al mes y acá casi nunca se corta la luz, buscamos ahorrar lo máximo posible.",
+    );
+    expect(p19Negated.monthlyBillClp).toBe(170_000);
+    expect(p19Negated.system).toBe("On-Grid");
+
+    const p28Equiv = extractCalculationIntent(
+      "Estimo un consumo equivalente a unos $100.000 al mes",
+      [{ role: "user", content: "Tengo parcela en Paine donde no llega la red eléctrica" }],
+    );
+    expect(p28Equiv.monthlyBillClp).toBe(100_000);
+    expect(p28Equiv.system).toBe("Off-Grid");
   });
 
   it("cierra el drawer en vez de navegar si el usuario ya está dentro de /cotizador", () => {
@@ -277,6 +320,11 @@ describe("assistant-knowledge & assistant-logic", () => {
     expect(
       sanitizeAssistantReply("Consulta el CONOCIMIENTO_PANELIOS para ver más."),
     ).not.toContain("CONOCIMIENTO_PANELIOS");
+    expect(
+      sanitizeAssistantReply(
+        "Escríbenos por [WhatsApp](https://wa.me/message/FAKE123) o en https://www.panelios.cl/contacto/",
+      ),
+    ).toBe("Escríbenos por WhatsApp o en panelios.cl/cotizador");
   });
 
   it("recupera la definición de Pago neto como presupuesto extra mensual y valida contexto en vivo + simulador de /tecnologias", () => {

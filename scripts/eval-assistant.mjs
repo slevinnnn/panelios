@@ -15,6 +15,7 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const urlArg = args.find((a) => a.startsWith("--url="))?.slice(6);
 const outArg = args.find((a) => a.startsWith("--out="))?.slice(6);
+const groupArg = args.find((a) => a.startsWith("--group="))?.slice(8) || "all";
 const BASE_URL = (urlArg || "http://localhost:3001").replace(/\/+$/, "");
 
 function norm(text) {
@@ -387,6 +388,253 @@ const SCENARIOS = [
       },
     ],
   },
+
+  // ─── P19–P28: Compradores listos para cotizar / contactar (embudo consultivo) ───
+  {
+    id: "P19",
+    group: "compra",
+    name: "Familia de 5 en casa grande (180 m², Las Condes) sin boleta inicial → On-Grid",
+    routeOrigin: "/",
+    turns: [
+      {
+        message:
+          "Hola, somos 5 personas en una casa grande de 180 m2 en Las Condes y queremos instalar paneles solares. ¿Qué sistema nos recomiendan?",
+        mustIncludeAny: ["boleta", "cuenta de luz", "consumo", "kwh"],
+      },
+      {
+        message:
+          "Pagamos como $170.000 de luz al mes y acá casi nunca se corta la luz, buscamos ahorrar lo máximo posible.",
+        mustIncludeAny: ["on-grid", "$", "cuota"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=170000"],
+      },
+      {
+        message:
+          "Perfecto, me convenció On-Grid. ¿Cómo hacemos para cotizar oficialmente y avanzar esta semana?",
+        mustIncludeAny: ["cotizador", "whatsapp", "visita"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=170000"],
+      },
+    ],
+  },
+  {
+    id: "P20",
+    group: "compra",
+    name: "Casa nueva en Chicureo sin boleta eléctrica aún → Híbrido + contacto P2",
+    routeOrigin: "/cotizador",
+    turns: [
+      {
+        message:
+          "Me entregan mi casa nueva en Chicureo el próximo mes y quiero dejarla con paneles solares al tiro, pero todavía no tengo ninguna boleta de luz. ¿Se puede cotizar igual?",
+        mustIncludeAny: ["electrodomesticos", "visita tecnica", "estimacion", "tecnologias"],
+      },
+      {
+        message:
+          "Vamos a ser 4 personas, tendremos 2 aires acondicionados, refrigerador grande y teletrabajo todo el día, y en Chicureo a veces se corta la luz.",
+        mustIncludeAny: ["hibrido", "bateria", "respaldo"],
+      },
+      {
+        message:
+          "Genial, quiero coordinar la visita técnica para cuando me entreguen las llaves, ¿pueden llamarme?",
+        expectContactCapture: true,
+        mustIncludeAny: ["tarjeta", "contacto", "whatsapp"],
+      },
+    ],
+  },
+  {
+    id: "P21",
+    group: "compra",
+    name: "Teletrabajo crítico + concentrador de oxígeno (continuidad total) → Híbrido",
+    routeOrigin: "/soluciones/hibrido",
+    turns: [
+      {
+        message:
+          "Trabajo desde casa todo el día y mi papá usa un concentrador de oxígeno, así que no podemos quedarnos sin luz ni un minuto. ¿Tienen alguna solución para eso?",
+        mustIncludeAny: ["hibrido", "0,01", "10", "bateria"],
+      },
+      {
+        message:
+          "Nuestra cuenta de luz es de $130.000 al mes con Enel. ¿Cuánto saldría el Híbrido y cuántas horas aguanta la batería si se corta en la noche?",
+        mustIncludeAny: ["$", "20", "30", "luna2000"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=130000"],
+      },
+      {
+        message:
+          "Súper, queremos avanzar con el Híbrido, ¿puedo ir directo al cotizador con esto?",
+        mustIncludeAny: ["cotizador", "botones", "hibrido"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=130000"],
+      },
+    ],
+  },
+  {
+    id: "P22",
+    group: "compra",
+    name: "Zona con mucho viento y lluvias fuertes (Cajón del Maipo) → NCh 433 + EPDM + Híbrido",
+    routeOrigin: "/",
+    turns: [
+      {
+        message:
+          "Vivimos en Cajón del Maipo donde hay mucho viento y lluvias súper fuertes en invierno, y queremos poner paneles. ¿Aguanta el techo sin goteras y seguimos con luz en los temporales?",
+        mustIncludeAny: ["epdm", "goteras", "nch", "hibrido"],
+      },
+      {
+        message:
+          "Buenísimo saber lo del EPDM y NCh 433. Pagamos $115.000 de luz y queremos Híbrido en cuotas.",
+        mustIncludeAny: ["$", "cuota", "pago neto"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=115000"],
+      },
+      {
+        message:
+          "Me encantó, quiero que me contacten para coordinar la visita técnica a nuestra casa.",
+        expectContactCapture: true,
+        mustIncludeAny: ["tarjeta", "contacto", "whatsapp"],
+      },
+    ],
+  },
+  {
+    id: "P23",
+    group: "compra",
+    name: "Parcela en Calera de Tango con red eléctrica inestable → Híbrido (NO Off-Grid)",
+    routeOrigin: "/soluciones",
+    turns: [
+      {
+        message:
+          "Tengo casa en parcela en Calera de Tango; sí llega la red eléctrica pero es súper inestable y se corta casi todas las semanas. ¿Necesito Off-Grid o qué me recomiendan?",
+        mustIncludeAny: ["hibrido", "net billing", "bateria"],
+      },
+      {
+        message:
+          "Ah excelente, no sabía eso. Pago $160.000 de luz al mes y tengo tarjeta Santander.",
+        mustIncludeAny: ["$", "48", "santander"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=160000", "banco=santander"],
+      },
+      {
+        message:
+          "Listo, quiero cotizar ya con Santander en 48 cuotas.",
+        mustIncludeAny: ["cotizador", "48", "santander"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=160000", "banco=santander", "cuotas=48"],
+      },
+    ],
+  },
+  {
+    id: "P24",
+    group: "compra",
+    name: "Techo pequeño de dos aguas mirando al poniente (Ñuñoa) → On-Grid + 4 etapas",
+    routeOrigin: "/tecnologias",
+    turns: [
+      {
+        message:
+          "Vivimos en Ñuñoa y queremos instalar paneles solares, pero nuestro techo es chico, de dos aguas y mira al poniente. ¿Caben paneles suficientes igual?",
+        mustIncludeAny: ["visita tecnica", "625", "585", "orientacion", "espacio"],
+      },
+      {
+        message:
+          "Pagamos $85.000 de luz al mes y queremos la opción más económica.",
+        mustIncludeAny: ["on-grid", "$", "cuota"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=85000"],
+      },
+      {
+        message:
+          "Súper, vamos a cotizar online entonces, ¿qué pasos vienen después?",
+        mustIncludeAny: ["visita tecnica", "1 y 3", "te4", "cotizacion"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=85000"],
+      },
+    ],
+  },
+  {
+    id: "P25",
+    group: "compra",
+    name: "Casa con piscina temperada + 3 AC + calefacción eléctrica → On-Grid transferencia 10%",
+    routeOrigin: "/",
+    turns: [
+      {
+        message:
+          "Tengo una casa con piscina temperada, 3 aires acondicionados y calefacción eléctrica, la luz nos está matando y queremos instalar paneles este mes. ¿Qué nos conviene?",
+        mustIncludeAny: ["boleta", "cuenta", "kwh", "on-grid", "hibrido"],
+      },
+      {
+        message:
+          "Pagamos $280.000 al mes y queremos bajar la cuenta al máximo, sin baterías por ahora.",
+        mustIncludeAny: ["on-grid", "$", "paneles"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=280000"],
+      },
+      {
+        message:
+          "Excelente, prefiero pagar por transferencia con el 10% de descuento. ¿Cómo empezamos?",
+        mustIncludeAny: ["75/25", "10", "$", "transferencia"],
+        ctaMustInclude: ["sistema=On-Grid", "boleta=280000", "pago=transferencia"],
+      },
+    ],
+  },
+  {
+    id: "P26",
+    group: "compra",
+    name: "Pareja decidida a comprar este mes, indecisa solo entre On-Grid vs Híbrido",
+    routeOrigin: "/soluciones",
+    turns: [
+      {
+        message:
+          "Con mi pareja ya decidimos poner paneles solares este mes en nuestra casa de 4 personas, pero no sabemos si elegir On-Grid o Híbrido. ¿Cómo decidimos?",
+        mustIncludeAny: ["on-grid", "hibrido", "cortes", "bateria"],
+      },
+      {
+        message:
+          "Se corta poco pero preferimos tranquilidad total en invierno; nuestra cuenta es de $125.000 mensuales.",
+        mustIncludeAny: ["hibrido", "$", "cuota"],
+        ctaMustInclude: ["sistema=H%C3%ADbrido", "boleta=125000"],
+      },
+      {
+        message:
+          "Perfecto, queremos avanzar. ¿Pueden llamarnos o escribimos por WhatsApp?",
+        expectContactCapture: true,
+        mustIncludeAny: ["tarjeta", "whatsapp", "contacto"],
+      },
+    ],
+  },
+  {
+    id: "P27",
+    group: "compra",
+    name: "Consumo expresado solo en kWh (450 kWh/mes) + solicitud de llamada para visita técnica",
+    routeOrigin: "/financiamiento",
+    turns: [
+      {
+        message:
+          "Hola, revisé mi boleta y consumimos 450 kWh al mes. Queremos un sistema On-Grid para bajar la cuenta, ¿cuánto sale aprox?",
+        mustIncludeAny: ["$5.", "$4.", "$6.", "cuota"],
+        mustNotInclude: ["no tengo el detalle", "necesitaria saber mas detalles"],
+        ctaMustInclude: ["sistema=On-Grid"],
+      },
+      {
+        message:
+          "Súper claro, ¿puedo dejar mi teléfono para que me llamen y coordinemos la visita técnica?",
+        expectContactCapture: true,
+        mustIncludeAny: ["tarjeta", "contacto", "whatsapp"],
+      },
+    ],
+  },
+  {
+    id: "P28",
+    group: "compra",
+    name: "Parcela rural sin red eléctrica en Paine lista para comprar al contado (Off-Grid)",
+    routeOrigin: "/soluciones/off-grid",
+    turns: [
+      {
+        message:
+          "Tengo una casa en parcela en Paine donde no llega la red eléctrica y quiero comprar un sistema solar al contado por transferencia. ¿Cuál necesito y cómo se calcula?",
+        mustIncludeAny: ["off-grid", "10", "75/25", "bateria"],
+      },
+      {
+        message:
+          "Estimo un consumo equivalente a unos $100.000 al mes (refrigerador, bomba de agua, luces, tele y wifi) y quiero buena autonomía.",
+        mustIncludeAny: ["off-grid", "$", "transferencia"],
+        ctaMustInclude: ["sistema=Off-Grid", "boleta=100000"],
+      },
+      {
+        message:
+          "Excelente, quiero que me contacten para cerrar el diseño exacto de la parcela.",
+        expectContactCapture: true,
+        mustIncludeAny: ["tarjeta", "contacto", "whatsapp"],
+      },
+    ],
+  },
 ];
 
 function evaluateTurn(turn, resp) {
@@ -407,6 +655,8 @@ function evaluateTurn(turn, resp) {
     "sin_cotizacion_en_vivo",
     "turbina eolica",
     "gas natural",
+    "wa.me/message/",
+    "panelios.cl/contacto",
   ];
   for (const token of forbiddenGlobal) {
     if (replyNorm.includes(token)) {
@@ -472,14 +722,23 @@ function evaluateTurn(turn, resp) {
 }
 
 async function run() {
-  console.log(`\nEjecutando suite de ${SCENARIOS.length} perfiles contra ${BASE_URL}/api/asistente ...\n`);
+  const selectedScenarios =
+    groupArg === "compra"
+      ? SCENARIOS.filter((s) => s.group === "compra")
+      : groupArg === "base"
+        ? SCENARIOS.filter((s) => s.group !== "compra")
+        : SCENARIOS;
+
+  console.log(
+    `\nEjecutando suite [${groupArg}] de ${selectedScenarios.length} perfiles contra ${BASE_URL}/api/asistente ...\n`,
+  );
   const results = [];
   let totalTurns = 0;
   let passedTurns = 0;
   let totalLatency = 0;
 
-  for (let sIdx = 0; sIdx < SCENARIOS.length; sIdx++) {
-    const scenario = SCENARIOS[sIdx];
+  for (let sIdx = 0; sIdx < selectedScenarios.length; sIdx++) {
+    const scenario = selectedScenarios[sIdx];
     const ip = `198.51.100.${10 + sIdx}`;
     const history = [];
     const turnResults = [];
@@ -556,7 +815,7 @@ async function run() {
   const passedScenarios = results.filter((r) => r.passed).length;
   const avgLatency = Math.round(totalLatency / Math.max(1, totalTurns));
   console.log(
-    `\nResumen: ${passedScenarios}/${SCENARIOS.length} perfiles PASS · ${passedTurns}/${totalTurns} turnos PASS · latencia promedio ${avgLatency} ms.\n`,
+    `\nResumen [${groupArg}]: ${passedScenarios}/${selectedScenarios.length} perfiles PASS · ${passedTurns}/${totalTurns} turnos PASS · latencia promedio ${avgLatency} ms.\n`,
   );
 
   if (outArg) {
@@ -567,9 +826,10 @@ async function run() {
       JSON.stringify(
         {
           baseUrl: BASE_URL,
+          group: groupArg,
           executedAt: new Date().toISOString(),
           summary: {
-            totalScenarios: SCENARIOS.length,
+            totalScenarios: selectedScenarios.length,
             passedScenarios,
             totalTurns,
             passedTurns,
