@@ -26,6 +26,7 @@ function createMock2DContext(): CanvasRenderingContext2D {
     translate: vi.fn(),
     rotate: vi.fn(),
     setLineDash: vi.fn(),
+    fillText: vi.fn(),
     createLinearGradient: vi.fn(() => grad),
     createRadialGradient: vi.fn(() => grad),
     fillStyle: "",
@@ -35,8 +36,12 @@ function createMock2DContext(): CanvasRenderingContext2D {
     lineJoin: "miter",
     shadowColor: "",
     shadowBlur: 0,
+    shadowOffsetY: 0,
     globalAlpha: 1,
     filter: "none",
+    font: "",
+    textAlign: "left",
+    textBaseline: "alphabetic",
   } as unknown as CanvasRenderingContext2D;
 }
 
@@ -76,6 +81,20 @@ describe("SolutionCanvasStage — escenario isométrico 2.5D limpio para /soluci
     expect(canvas).not.toBeNull();
     expect(canvas).toHaveAttribute("aria-hidden", "true");
     expect(mockCtx.fillRect).toHaveBeenCalled();
+    expect(mockCtx.fillText).toHaveBeenCalledWith(
+      "Crédito Net Billing",
+      expect.any(Number),
+      expect.any(Number),
+    );
+  });
+
+  it("no dibuja el HUD de Crédito Net Billing en Off-Grid (sin conexión a red)", () => {
+    render(<SolutionCanvasStage solution="off-grid" ariaLabel="Off-Grid" />);
+    expect(mockCtx.fillText).not.toHaveBeenCalledWith(
+      "Crédito Net Billing",
+      expect.any(Number),
+      expect.any(Number),
+    );
   });
 
   it("re-renderiza limpiamente al alternar entre on-grid, off-grid e hibrido", () => {

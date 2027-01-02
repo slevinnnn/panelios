@@ -76,6 +76,27 @@ function renderSolutionScene(
     }
   }
 
+  function drawRoundedRect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+  ): void {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
   function drawBox(
     x: number,
     y: number,
@@ -1128,6 +1149,109 @@ function renderSolutionScene(
       }
       ctx.restore();
     }
+
+    // Micro-destellos "+$" (día vendiendo excedentes) y "−$" (noche pagando con crédito) en el poste
+    if (typeof ctx.fillText === "function" && !m.gridFaultActive && m.blackout < 0.2) {
+      const canEmitEarn = m.flowInverterToGrid > 0.12;
+      const canEmitSpend = m.flowGridToInverter > 0.12;
+
+      if (canEmitEarn) {
+        const haloR = 30 * unit;
+        const eg = ctx.createRadialGradient(
+          transCenter.x,
+          transCenter.y - 6 * unit,
+          2,
+          transCenter.x,
+          transCenter.y - 6 * unit,
+          haloR,
+        );
+        eg.addColorStop(0, `rgba(52, 211, 153, ${0.34 * m.flowInverterToGrid})`);
+        eg.addColorStop(1, "rgba(52, 211, 153, 0)");
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(transCenter.x, transCenter.y - 6 * unit, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const badgeCount = reducedMotion ? 1 : 3;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const fontPx = Math.max(9.5, 10.5 * unit);
+        ctx.font = `700 ${fontPx}px Inter, system-ui, -apple-system, sans-serif`;
+
+        for (let k = 0; k < badgeCount; k++) {
+          const p = reducedMotion ? 0.45 : ((m.t * 0.42 + k / badgeCount) % 1 + 1) % 1;
+          const alpha = Math.sin(p * Math.PI) * m.flowInverterToGrid;
+          if (alpha <= 0.04) continue;
+          const sway = Math.sin(p * Math.PI * 2 + k * 2.1) * 7 * unit;
+          const px = transCenter.x + sway + (k - 1) * 5 * unit;
+          const py = transCenter.y - (12 + p * 36) * unit;
+          const r = (9.5 + 1.2 * Math.sin(p * Math.PI)) * Math.max(0.82, unit * 0.92);
+
+          ctx.globalAlpha = Math.min(1, alpha);
+          ctx.fillStyle =
+            m.nf < 0.5 ? "rgba(236, 253, 245, 0.94)" : "rgba(6, 78, 59, 0.88)";
+          ctx.strokeStyle = "#34d399";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = m.nf < 0.5 ? "#065f46" : "#a7f3d0";
+          ctx.fillText("+$", px, py + 0.5);
+        }
+        ctx.restore();
+      }
+
+      if (canEmitSpend) {
+        const lineMid = iso(poleX - 58, poleY - 18, 76);
+        const haloR = 28 * unit;
+        const sg = ctx.createRadialGradient(
+          transCenter.x,
+          transCenter.y - 4 * unit,
+          2,
+          transCenter.x,
+          transCenter.y - 4 * unit,
+          haloR,
+        );
+        sg.addColorStop(0, `rgba(133, 206, 209, ${0.32 * m.flowGridToInverter})`);
+        sg.addColorStop(1, "rgba(133, 206, 209, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(transCenter.x, transCenter.y - 4 * unit, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const badgeCount = reducedMotion ? 1 : 2;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const fontPx = Math.max(9.5, 10.5 * unit);
+        ctx.font = `700 ${fontPx}px Inter, system-ui, -apple-system, sans-serif`;
+
+        for (let k = 0; k < badgeCount; k++) {
+          const p = reducedMotion ? 0.45 : ((m.t * 0.36 + k / badgeCount) % 1 + 1) % 1;
+          const alpha = Math.sin(p * Math.PI) * m.flowGridToInverter;
+          if (alpha <= 0.04) continue;
+          const px = lerp(transCenter.x - 4 * unit, lineMid.x, p);
+          const py = lerp(transCenter.y - 10 * unit, lineMid.y - 16 * unit, p) - Math.sin(p * Math.PI) * 10 * unit;
+          const r = 9.2 * Math.max(0.82, unit * 0.92);
+
+          ctx.globalAlpha = Math.min(1, alpha);
+          ctx.fillStyle = "rgba(11, 21, 38, 0.86)";
+          ctx.strokeStyle = "#85ced1";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#a7f0f3";
+          ctx.fillText("−$", px, py + 0.5);
+        }
+        ctx.restore();
+      }
+    }
   }
 
   function drawTree(tr: IsometricTreeSpec): void {
@@ -1267,6 +1391,180 @@ function renderSolutionScene(
     ctx.fillRect(0, 0, viewW, viewH);
   }
 
+  function drawNetBillingCreditHud(): void {
+    if (!m.hasGrid || typeof ctx.fillText !== "function") return;
+
+    const scale = Math.max(0.74, Math.min(1.06, viewW / 760));
+    const hudW = Math.round(238 * scale);
+    const hudH = Math.round(64 * scale);
+    const hudX = viewW - hudW - Math.round(16 * scale);
+    const hudY = Math.round(14 * scale);
+    const radius = 14 * scale;
+
+    const isDark = m.nf > 0.45;
+    const isEarning = m.gridCreditPhase === "earning";
+    const isStored = m.gridCreditPhase === "stored";
+    const isSpending = m.gridCreditPhase === "spending";
+    const isPaused = m.gridCreditPhase === "paused";
+    const isBatteryFirst = m.gridCreditPhase === "battery-first";
+
+    let statusText = "En espera";
+    let subText = "Generación solar directa";
+    let accentHex = isDark ? "#94a3b8" : "#64748b";
+    let badgeBg = isDark ? "rgba(148, 163, 184, 0.18)" : "rgba(11, 21, 38, 0.07)";
+
+    if (isEarning) {
+      statusText = "+$ Vendiendo";
+      subText = "Acumulando crédito en la red";
+      accentHex = isDark ? "#34d399" : "#059669";
+      badgeBg = isDark ? "rgba(16, 185, 129, 0.24)" : "rgba(16, 185, 129, 0.16)";
+    } else if (isStored) {
+      statusText = "Acumulado";
+      subText = "Crédito listo para la noche";
+      accentHex = isDark ? "#34d399" : "#059669";
+      badgeBg = isDark ? "rgba(52, 211, 153, 0.22)" : "rgba(16, 185, 129, 0.14)";
+    } else if (isSpending) {
+      statusText = "−$ En uso";
+      subText = "Pagando consumo nocturno";
+      accentHex = isDark ? "#a7f0f3" : "#0284c7";
+      badgeBg = isDark ? "rgba(133, 206, 209, 0.22)" : "rgba(2, 132, 199, 0.14)";
+    } else if (isPaused) {
+      statusText = "En pausa";
+      subText = "Red caída · respaldo batería";
+      accentHex = isDark ? "#f87171" : "#ef4444";
+      badgeBg = "rgba(239, 68, 68, 0.18)";
+    } else if (isBatteryFirst) {
+      statusText = "Batería primero";
+      subText = "Cargando respaldo al 100 %";
+      accentHex = isDark ? "#34d399" : "#059669";
+      badgeBg = isDark ? "rgba(52, 211, 153, 0.18)" : "rgba(16, 185, 129, 0.12)";
+    }
+
+    ctx.save();
+
+    // Soft glass backdrop adapted smoothly to day/night sky
+    const bgFill = mixRGB([255, 255, 255], [11, 21, 38], m.nf);
+    const bgAlpha = lerp(0.88, 0.82, m.nf);
+    const borderCol = isPaused
+      ? "rgba(248, 113, 113, 0.45)"
+      : isEarning
+        ? `rgba(52, 211, 153, ${lerp(0.55, 0.62, m.nf)})`
+        : isSpending
+          ? `rgba(133, 206, 209, ${lerp(0.50, 0.58, m.nf)})`
+          : isDark
+            ? "rgba(148, 163, 184, 0.24)"
+            : "rgba(11, 21, 38, 0.11)";
+
+    ctx.shadowColor = isDark ? "rgba(2, 6, 14, 0.46)" : "rgba(11, 21, 38, 0.12)";
+    ctx.shadowBlur = 16 * scale;
+    ctx.shadowOffsetY = 4 * scale;
+    drawRoundedRect(hudX, hudY, hudW, hudH, radius);
+    ctx.fillStyle = bgFill.replace("rgb(", "rgba(").replace(")", `, ${bgAlpha})`);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Left circular "$" icon badge with gentle live pulse
+    const iconR = 14 * scale;
+    const iconCx = hudX + 14 * scale + iconR;
+    const iconCy = hudY + hudH * 0.5;
+
+    if ((isEarning || isSpending) && !reducedMotion) {
+      const pulse = 0.5 + 0.5 * Math.sin(m.t * 4.4);
+      ctx.strokeStyle = isEarning
+        ? `rgba(52, 211, 153, ${0.38 * pulse})`
+        : `rgba(133, 206, 209, ${0.42 * pulse})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(iconCx, iconCy, iconR + (2.2 + pulse * 2.4) * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = badgeBg;
+    ctx.beginPath();
+    ctx.arc(iconCx, iconCy, iconR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = accentHex;
+    ctx.font = `700 ${Math.round(13.5 * scale)}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("$", iconCx, iconCy + 0.5);
+
+    // Content column to the right of the "$" badge
+    const contentX = iconCx + iconR + 10 * scale;
+    const contentRight = hudX + hudW - 12 * scale;
+    const contentW = Math.max(40, contentRight - contentX);
+
+    // Top row: title on left + semantic status on right
+    const titleY = hudY + 17 * scale;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = isDark ? "#f8fafc" : "#0b1526";
+    ctx.font = `600 ${Math.round(10.5 * scale)}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.fillText("Crédito Net Billing", contentX, titleY);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = accentHex;
+    ctx.font = `700 ${Math.round(10 * scale)}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.fillText(statusText, contentRight, titleY);
+
+    // Middle row: sleek credit level bar
+    const barY = hudY + 31 * scale;
+    const barH = Math.max(5, Math.round(6 * scale));
+    const barR = barH / 2;
+
+    drawRoundedRect(contentX, barY, contentW, barH, barR);
+    ctx.fillStyle = isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(11, 21, 38, 0.10)";
+    ctx.fill();
+
+    const fillW = Math.max(0, contentW * m.gridCreditLevel);
+    if (fillW > 1.5) {
+      const barGrad = ctx.createLinearGradient(contentX, barY, contentX + contentW, barY);
+      if (isPaused) {
+        barGrad.addColorStop(0, "#64748b");
+        barGrad.addColorStop(1, "#94a3b8");
+      } else if (isSpending) {
+        barGrad.addColorStop(0, "#0284c7");
+        barGrad.addColorStop(0.55, "#85ced1");
+        barGrad.addColorStop(1, "#a7f0f3");
+      } else {
+        barGrad.addColorStop(0, "#059669");
+        barGrad.addColorStop(0.6, "#34d399");
+        barGrad.addColorStop(1, "#85ced1");
+      }
+
+      drawRoundedRect(contentX, barY, Math.max(barH, fillW), barH, barR);
+      ctx.fillStyle = barGrad;
+      ctx.fill();
+
+      // Active leading spark dot when credit is rising or draining
+      if ((isEarning || isSpending) && fillW > barH) {
+        const tipX = contentX + fillW - barR * 0.5;
+        const tipY = barY + barH * 0.5;
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = isEarning ? "#34d399" : "#85ced1";
+        ctx.shadowBlur = 7 * scale;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, Math.max(2, 2.4 * scale), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // Bottom micro-caption
+    const subY = hudY + 49 * scale;
+    ctx.textAlign = "left";
+    ctx.fillStyle = isDark ? "#cbd5e1" : "#475569";
+    ctx.font = `500 ${Math.round(9.5 * scale)}px Inter, system-ui, -apple-system, sans-serif`;
+    ctx.fillText(subText, contentX, subY);
+
+    ctx.restore();
+  }
+
   // Render pipeline in strict painter's depth order
   drawSkyAndGrid();
   drawPropertyBase();
@@ -1295,6 +1593,9 @@ function renderSolutionScene(
 
   // Subtle oasis blackout contrast vignette (Híbrido blackout only)
   drawBlackoutContrast();
+
+  // Net Billing credit HUD pill in top-right sky (On-Grid & Híbrido only)
+  drawNetBillingCreditHud();
 }
 
 export function SolutionCanvasStage({

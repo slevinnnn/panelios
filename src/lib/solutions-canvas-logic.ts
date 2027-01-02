@@ -20,6 +20,14 @@ export type { EffectiveCanvasRunningFlags, IsometricTreeSpec, RGBTuple, SkyStarS
 
 export type SolutionKey = "on-grid" | "off-grid" | "hibrido";
 export type HousePowerSource = "solar" | "grid" | "battery";
+export type NetBillingCreditPhase =
+  | "none"
+  | "idle"
+  | "battery-first"
+  | "earning"
+  | "stored"
+  | "spending"
+  | "paused";
 
 // Timeline (seconds) — smooth continuous 19.2 s day-dusk-night-dawn cycle
 export const SOLUTION_CYCLE_DURATION = 19.2;
@@ -84,6 +92,10 @@ export interface SolutionCanvasMetrics {
   /** Iluminación interior cálida de ventanas de la casa [0..1] */
   readonly houseLit: number;
   readonly housePowerSource: HousePowerSource;
+  /** Saldo y estado del crédito Net Billing acumulado en la red (On-Grid e Híbrido) */
+  readonly gridCreditLevel: number;
+  readonly gridCreditPhase: NetBillingCreditPhase;
+  readonly gridCreditPulse: number;
 }
 
 export function clamp01(v: number): number {
@@ -204,6 +216,11 @@ export function getSolutionMetrics(
   let blackout = 0;
   let backupActive = false;
 
+  // Grid credit (Net Billing) accumulation & nighttime consumption
+  let gridCreditLevel = 0;
+  let gridCreditPhase: NetBillingCreditPhase = hasGrid ? "idle" : "none";
+  let gridCreditPulse = 0;
+
   if (solution === "on-grid") {
     // Day: panels -> inverter -> house + surplus to grid
     if (t >= 1.6 && t < SOL_DAY_END + 1.2) {
@@ -216,6 +233,27 @@ export function getSolutionMetrics(
       const rampIn = smoothstep(SOL_NIGHT_START - 0.3, SOL_NIGHT_START + 0.3, t);
       const rampOut = t > SOL_DAWN_START - 0.3 ? 1 - smoothstep(SOL_DAWN_START - 0.3, SOL_DAWN_START + 0.5, t) : 1;
       flowGridToInverter = rampIn * rampOut;
+    }
+
+    // Net Billing credit cycle for On-Grid:
+    // 1.6 -> 8.6s: earns credit 0 -> 1 while injecting surplus
+    // 8.6 -> 9.7s: stored at 100% during dusk
+    // 9.7 -> 17.7s: spends credit 1 -> 0 while powering the house at night
+    if (t >= 1.6 && t < SOL_DAY_END + 1.2) {
+      gridCreditLevel = smoothstep(1.6, SOL_DAY_END + 0.8, t);
+      gridCreditPhase = "earning";
+      if (t >= SOL_DAY_END + 0.4) {
+        gridCreditPulse = Math.sin(((t - (SOL_DAY_END + 0.4)) / 0.8) * Math.PI);
+      }
+    } else if (t >= SOL_DAY_END + 1.2 && t < SOL_NIGHT_START - 0.3) {
+      gridCreditLevel = 1;
+      gridCreditPhase = "stored";
+    } else if (t >= SOL_NIGHT_START - 0.3 && t < SOL_DAWN_START + 0.5) {
+      gridCreditLevel = 1 - smoothstep(SOL_NIGHT_START - 0.3, SOL_DAWN_START + 0.3, t);
+      gridCreditPhase = "spending";
+    } else {
+      gridCreditLevel = 0;
+      gridCreditPhase = "idle";
     }
   } else if (solution === "off-grid") {
     // Battery charge 28% -> 100% during day (1.6 -> 4.5s), full until night, discharge 100% -> 32% at night (10.0 -> 17.2s)
@@ -247,16 +285,20 @@ export function getSolutionMetrics(
   } else {
     // Híbrido:
     // 1.6 -> 4.3s: Priority battery charge 28% -> 100%
-    // 4.3 -> 8.4s: Battery 100% full pulse + surplus diverted to grid
-    // 10.0 -> 12.2s: Night drawing from grid (battery waiting at 100%)
-    // 12.2 -> 13.3s: Grid instability & transformer sparks (flickering power, no camera shake)
-    // 13.3 -> 17.2s: Grid blackout -> instant battery emerald backup discharging 100% -> 34%
+    // 4.3 -> 8.4s: Battery 100% full pulse + surplus diverted to grid (earning Net Billing credit)
+    // 10.0 -> 12.2s: Night drawing from grid (spending credit 1 -> 0.52, battery waiting at 100%)
+    // 12.2 -> 13.3s: Grid instability & transformer sparks (credit pauses at 0.52)
+    // 13.3 -> 17.2s: Grid blackout -> instant battery emerald backup (credit safely paused at 0.52)
     if (t < 1.6) {
       batteryPct = 28;
+      gridCreditLevel = 0;
+      gridCreditPhase = "idle";
     } else if (t < 4.3) {
       const k = (t - 1.6) / (4.3 - 1.6);
       batteryPct = lerp(28, 100, k);
       flowInverterToBattery = smoothstep(1.6, 2.0, t) * (1 - smoothstep(4.0, 4.35, t));
+      gridCreditLevel = 0;
+      gridCreditPhase = "battery-first";
     } else if (t < HIBRIDO_BLACKOUT_START) {
       batteryPct = 100;
       if (t >= 4.25 && t < 5.55) {
@@ -267,10 +309,23 @@ export function getSolutionMetrics(
         const rampIn = smoothstep(4.35, 4.95, t);
         const rampOut = t > SOL_DAY_END ? 1 - smoothstep(SOL_DAY_END, SOL_DAY_END + 1.1, t) : 1;
         flowInverterToGrid = rampIn * rampOut;
+        gridCreditLevel = smoothstep(4.35, SOL_DAY_END + 0.8, t);
+        gridCreditPhase = "earning";
+        if (t >= SOL_DAY_END + 0.4) {
+          gridCreditPulse = Math.sin(((t - (SOL_DAY_END + 0.4)) / 0.7) * Math.PI);
+        }
+      } else if (t >= SOL_DAY_END + 1.1 && t < SOL_NIGHT_START - 0.3) {
+        gridCreditLevel = 1;
+        gridCreditPhase = "stored";
+      } else if (t >= 4.3 && t < 4.35) {
+        gridCreditLevel = 0;
+        gridCreditPhase = "battery-first";
       }
       // Night Phase A: drawing from grid cleanly (10.0 -> 12.2s)
       if (t >= SOL_NIGHT_START - 0.3 && t < HIBRIDO_FAULT_START) {
         flowGridToInverter = smoothstep(SOL_NIGHT_START - 0.3, SOL_NIGHT_START + 0.3, t);
+        gridCreditLevel = lerp(1, 0.52, smoothstep(SOL_NIGHT_START - 0.3, HIBRIDO_FAULT_START, t));
+        gridCreditPhase = "spending";
       } else if (t >= HIBRIDO_FAULT_START && t < HIBRIDO_BLACKOUT_START) {
         // Night Phase B1: Grid instability warning + sparks + voltage flicker
         gridFaultActive = true;
@@ -279,6 +334,8 @@ export function getSolutionMetrics(
         const flicker = Math.sin(t * 52) > -0.15 ? 0.85 : 0.18;
         gridPower = flicker * (1 - gridFaultProgress * 0.72);
         flowGridToInverter = gridPower;
+        gridCreditLevel = 0.52;
+        gridCreditPhase = "paused";
       }
     } else if (t < SOL_DAWN_START) {
       // Night Phase B2: Blackout + immediate emerald battery backup!
@@ -286,6 +343,8 @@ export function getSolutionMetrics(
       gridPower = 0;
       blackout = smoothstep(HIBRIDO_BLACKOUT_START, HIBRIDO_BLACKOUT_START + 0.45, t);
       backupActive = true;
+      gridCreditLevel = 0.52;
+      gridCreditPhase = "paused";
       if (t < HIBRIDO_BLACKOUT_START + 0.55) {
         sparksActive = true;
         gridFaultProgress = 1;
@@ -305,6 +364,10 @@ export function getSolutionMetrics(
       blackout = 1 - smoothstep(SOL_DAWN_START, SOL_DAWN_START + 1.1, t);
       gridOnline = k > 0.35;
       gridPower = smoothstep(SOL_DAWN_START + 0.5, SOLUTION_CYCLE_DURATION, t);
+      gridCreditLevel = gridOnline
+        ? lerp(0.52, 0, smoothstep(SOL_DAWN_START + 0.7, SOLUTION_CYCLE_DURATION - 0.1, t))
+        : 0.52;
+      gridCreditPhase = gridOnline ? "idle" : "paused";
     }
   }
 
@@ -358,6 +421,9 @@ export function getSolutionMetrics(
     backupActive,
     houseLit,
     housePowerSource,
+    gridCreditLevel: clamp01(gridCreditLevel),
+    gridCreditPhase,
+    gridCreditPulse: clamp01(gridCreditPulse),
   };
 }
 

@@ -83,6 +83,13 @@ describe("solutions-canvas-logic — simulación determinista 2.5D para On-Grid,
     expect(day.flowBatteryToInverter).toBe(0);
     expect(day.gridFaultActive).toBe(false);
     expect(day.blackout).toBe(0);
+    expect(day.gridCreditPhase).toBe("earning");
+    expect(day.gridCreditLevel).toBeGreaterThan(0.1);
+    expect(day.gridCreditLevel).toBeLessThan(1);
+
+    const duskStored = getSolutionMetrics("on-grid", 9.1);
+    expect(duskStored.gridCreditPhase).toBe("stored");
+    expect(duskStored.gridCreditLevel).toBe(1);
 
     const night = getSolutionMetrics("on-grid", 13.0);
     expect(night.nf).toBe(1);
@@ -95,6 +102,12 @@ describe("solutions-canvas-logic — simulación determinista 2.5D para On-Grid,
     expect(night.housePowerSource).toBe("grid");
     expect(night.gridOnline).toBe(true);
     expect(night.blackout).toBe(0);
+    expect(night.gridCreditPhase).toBe("spending");
+    expect(night.gridCreditLevel).toBeGreaterThan(0.1);
+    expect(night.gridCreditLevel).toBeLessThan(0.9);
+
+    const nightLate = getSolutionMetrics("on-grid", 16.5);
+    expect(nightLate.gridCreditLevel).toBeLessThan(night.gridCreditLevel);
   });
 
   it("Off-Grid: sin poste de red, carga batería 1→3 de día y descarga 3→1 de noche alimentando la casa", () => {
@@ -105,6 +118,8 @@ describe("solutions-canvas-logic — simulación determinista 2.5D para On-Grid,
     expect(startCharge.flowInverterToBattery).toBeGreaterThan(0.7);
     expect(startCharge.flowInverterToGrid).toBe(0);
     expect(startCharge.flowGridToInverter).toBe(0);
+    expect(startCharge.gridCreditPhase).toBe("none");
+    expect(startCharge.gridCreditLevel).toBe(0);
     expect(fullCharge.batteryPct).toBe(100);
     expect(fullCharge.batteryBars).toBe(3);
     expect(fullCharge.batteryFullPulse).toBeGreaterThan(0);
@@ -126,12 +141,16 @@ describe("solutions-canvas-logic — simulación determinista 2.5D para On-Grid,
     expect(charging.hasGrid).toBe(true);
     expect(charging.flowInverterToBattery).toBeGreaterThan(0.7);
     expect(charging.flowInverterToGrid).toBe(0);
+    expect(charging.gridCreditPhase).toBe("battery-first");
+    expect(charging.gridCreditLevel).toBe(0);
 
     const diverting = getSolutionMetrics("hibrido", 5.8);
     expect(diverting.batteryPct).toBe(100);
     expect(diverting.batteryBars).toBe(3);
     expect(diverting.flowInverterToBattery).toBe(0);
     expect(diverting.flowInverterToGrid).toBeGreaterThan(0.8);
+    expect(diverting.gridCreditPhase).toBe("earning");
+    expect(diverting.gridCreditLevel).toBeGreaterThan(0.1);
 
     const nightGrid = getSolutionMetrics("hibrido", 11.2);
     expect(nightGrid.nf).toBe(1);
@@ -140,15 +159,21 @@ describe("solutions-canvas-logic — simulación determinista 2.5D para On-Grid,
     expect(nightGrid.housePowerSource).toBe("grid");
     expect(nightGrid.gridOnline).toBe(true);
     expect(nightGrid.gridFaultActive).toBe(false);
+    expect(nightGrid.gridCreditPhase).toBe("spending");
+    expect(nightGrid.gridCreditLevel).toBeGreaterThan(0.5);
+    expect(nightGrid.gridCreditLevel).toBeLessThan(1);
 
     const fault = getSolutionMetrics("hibrido", 12.7);
     expect(fault.gridFaultActive).toBe(true);
     expect(fault.sparksActive).toBe(true);
+    expect(fault.gridCreditPhase).toBe("paused");
 
     const backup = getSolutionMetrics("hibrido", 15.0);
     expect(backup.gridOnline).toBe(false);
     expect(backup.blackout).toBeGreaterThan(0.9);
     expect(backup.backupActive).toBe(true);
+    expect(backup.gridCreditPhase).toBe("paused");
+    expect(backup.gridCreditLevel).toBeCloseTo(0.52, 2);
     expect(backup.flowGridToInverter).toBe(0);
     expect(backup.flowBatteryToInverter).toBeGreaterThan(0.8);
     expect(backup.flowInverterToHouse).toBeGreaterThan(0.8);
